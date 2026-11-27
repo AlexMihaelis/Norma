@@ -1,6 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  HostListener,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { Recipe, RecipeSummary, RecipeTag } from '../../core/api.models';
@@ -11,9 +19,9 @@ import { RecipePhotoComponent } from './recipe-photo.component';
 import { RecipesService } from './recipes.service';
 
 /**
- * Экран рецептов: поиск, фильтры-чипсы, список карточек и модалки формы и
- * карточки рецепта. Автоматические метки приходят с сервера, ручные ставит
- * человек в форме.
+ * Экран рецептов: поиск, быстрые чипсы, панель фильтров, список карточек и
+ * модалки формы и карточки рецепта. Автоматические метки приходят с сервера,
+ * ручные ставит человек в форме.
  */
 @Component({
   selector: 'app-recipes-page',
@@ -25,6 +33,9 @@ export class RecipesPage implements OnInit {
   private readonly recipes = inject(RecipesService);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Сколько минут считается «быстро»: так помечены быстрые рецепты в макете. */
+  protected readonly quickMinutes = 20;
+
   protected readonly catalog = signal<RecipeTag[]>([]);
   protected readonly items = signal<RecipeSummary[]>([]);
   protected readonly loading = signal(true);
@@ -33,7 +44,9 @@ export class RecipesPage implements OnInit {
 
   protected readonly query = signal('');
   protected readonly favoritesOnly = signal(false);
+  protected readonly quickOnly = signal(false);
   protected readonly activeFilter = signal<RecipeTag | null>(null);
+  protected readonly filterOpen = signal(false);
 
   protected readonly formOpen = signal(false);
   protected readonly editing = signal<Recipe | null>(null);
@@ -45,8 +58,55 @@ export class RecipesPage implements OnInit {
     Object.fromEntries(this.catalog().map((tag) => [tag.code, tag.title])),
   );
 
-  /** Фильтры-чипсы: только ручные метки, автоматические оставляем карточкам. */
+  /** Чипсы как в макете: четыре приема пищи, духовка и «Быстро». */
+  private readonly chipCodes = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Oven'] as const;
+
+  protected readonly chips = computed(() =>
+    this.chipCodes.map((code) => ({ code, title: this.chipTitle(code) })),
+  );
+
+  /** Остальные метки живут в панели фильтров, чтобы не растягивать строку чипсов. */
   protected readonly manualTags = computed(() => this.catalog().filter((tag) => !tag.auto));
+
+  protected readonly tagGroups = computed(() => {
+    const groups = new Map<string, RecipeTag[]>();
+
+    for (const tag of this.manualTags()) {
+      const tags = groups.get(tag.group) ?? [];
+      tags.push(tag);
+      groups.set(tag.group, tags);
+    }
+
+    return [...groups].map(([title, tags]) => ({ title, tags }));
+  });
+
+  /** «Быстро» режем на клиенте: сервер не знает про такой фильтр. */
+  protected readonly visibleItems = computed(() => {
+    if (!this.quickOnly()) {
+      return this.items();
+    }
+
+    return this.items().filter(
+      (item) => item.cookingMinutes !== null && item.cookingMinutes <= this.quickMinutes,
+    );
+  });
+
+  protected readonly hasFilter = computed(
+    () => this.favoritesOnly() || this.quickOnly() || this.activeFilter() !== null,
+  );
+
+  protected readonly allActive = computed(() => !this.hasFilter());
+
+  /** Метка из панели не входит в быстрые чипсы: показываем ее отдельно и даем снять. */
+  protected readonly extraChip = computed(() => {
+    const active = this.activeFilter();
+
+    if (!active || (this.chipCodes as readonly string[]).includes(active.code)) {
+      return null;
+    }
+
+    return { code: active.code, title: this.chipTitle(active.code) };
+  });
 
   private readonly queries = new Subject<string>();
 
@@ -68,23 +128,69 @@ export class RecipesPage implements OnInit {
     this.queries.next(value.trim());
   }
 
+  /** Панель фильтров закрывается кликом мимо и по Escape. */
+  @HostListener('document:click')
+  protected closeFilters(): void {
+    this.filterOpen.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  protected closeFiltersOnEscape(): void {
+    this.filterOpen.set(false);
+  }
+
+  protected toggleFilters(event: MouseEvent): void {
+    event.stopPropagation();
+    this.filterOpen.update((open) => !open);
+  }
+
   protected toggleFavorites(): void {
     this.favoritesOnly.update((value) => !value);
     this.load();
   }
 
-  protected toggleFilter(tag: RecipeTag): void {
+  protected toggleQuick(): void {
+    this.quickOnly.update((value) => !value);
+  }
+
+  protected toggleTag(tag: RecipeTag): void {
     this.activeFilter.update((current) => (current?.code === tag.code ? null : tag));
+    this.filterOpen.set(false);
     this.load();
+  }
+
+  /** Чипсы знают только код метки: саму метку берем из справочника. */
+  protected toggleChip(code: string): void {
+    const tag = this.manualTags().find((item) => item.code === code) ?? {
+      code,
+      title: this.chipTitle(code),
+      group: '',
+      auto: false,
+    };
+
+    this.toggleTag(tag);
   }
 
   protected clearFilter(): void {
     this.activeFilter.set(null);
+    this.quickOnly.set(false);
+    this.favoritesOnly.set(false);
     this.load();
   }
 
+  /** Снять метку, выбранную в панели фильтров. */
+  protected clearTagFilter(): void {
+    this.activeFilter.set(null);
+    this.load();
+  }
+
+  protected resetFilters(): void {
+    this.clearFilter();
+    this.filterOpen.set(false);
+  }
+
   /** Подписи чипсов во множественном числе, как в макете: «Обеды», а не «обед». */
-  protected chipTitle(tag: RecipeTag): string {
+  protected chipTitle(code: string): string {
     const plural: Record<string, string> = {
       Breakfast: 'Завтраки',
       Lunch: 'Обеды',
@@ -100,7 +206,13 @@ export class RecipesPage implements OnInit {
       Pan: 'Сковорода',
     };
 
-    return plural[tag.code] ?? tag.title.charAt(0).toUpperCase() + tag.title.slice(1);
+    if (plural[code]) {
+      return plural[code];
+    }
+
+    const title = this.catalog().find((tag) => tag.code === code)?.title ?? code;
+
+    return title.charAt(0).toUpperCase() + title.slice(1);
   }
 
   protected load(): void {

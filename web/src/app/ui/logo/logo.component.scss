@@ -35,3 +35,10 @@
 .lockup.compact .mark {
   height: 34px;
 }
+
+/* На 1200 сайдбар сжимается до иконок: подпись не помещается и лезет в шапку. */
+@media (max-width: 1200px) {
+  .wordmark {
+    display: none;
+  }
+}
