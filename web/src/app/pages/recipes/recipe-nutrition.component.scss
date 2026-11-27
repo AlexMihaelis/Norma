@@ -1,0 +1,120 @@
+/* КБЖУ на 100 г справа в форме: живая сводка, которая остается на виду. */
+
+:host {
+  position: sticky;
+  top: 0;
+  display: block;
+  min-width: 0;
+}
+
+.nutrition {
+  padding: 16px;
+  border: 1px solid #ede9f9;
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: 0 14px 34px rgb(76 60 160 / 8%);
+}
+
+.nutrition-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a29dbb;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.nutrition-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--color-violet-soft);
+  color: var(--color-violet);
+  font-size: 10px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.nutrition-kcal {
+  margin: 4px 0 10px;
+  color: var(--color-text);
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+
+  span {
+    margin-left: 4px;
+    color: #9a94b3;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+}
+
+.nutrition-list {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #7a7496;
+    font-size: 12px;
+  }
+
+  b {
+    margin-left: auto;
+    color: var(--color-text);
+    font-weight: 700;
+  }
+}
+
+.dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+
+  &.protein {
+    background: var(--color-protein);
+  }
+
+  &.fat {
+    background: var(--color-fat-pastel);
+  }
+
+  &.carbs {
+    background: var(--color-carbs-pastel);
+  }
+}
+
+.nutrition-weight {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid #f2eefb;
+  color: #9a94b3;
+  font-size: 11.5px;
+
+  b {
+    color: var(--color-text);
+  }
+}
+
+.nutrition-hint {
+  margin: 10px 2px 0;
+  color: #a29dbb;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+@media (max-width: 980px) {
+  :host {
+    display: none;
+  }
+}

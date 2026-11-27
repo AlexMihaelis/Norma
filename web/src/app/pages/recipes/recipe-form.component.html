@@ -1,50 +1,153 @@
 <div class="overlay" (click)="close()">
-  <div class="dialog" (click)="$event.stopPropagation()">
+  <div
+    class="dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="recipe-form-title"
+    (click)="$event.stopPropagation()"
+  >
     <header class="dialog-head">
-      <h2>{{ recipe() ? 'Изменить рецепт' : 'Новый рецепт' }}</h2>
-      <button type="button" class="icon-button" aria-label="Закрыть" (click)="close()">×</button>
+      <div class="head-copy">
+        <p class="eyebrow">{{ recipe() ? 'Рецепты · редактирование' : 'Рецепты · новый' }}</p>
+        <h2 id="recipe-form-title">{{ recipe() ? 'Изменить рецепт' : 'Создать рецепт' }}</h2>
+        <p class="subtitle">
+          @if (recipe()) {
+            Поправь состав или шаги - карточка в списке обновится.
+          } @else {
+            Заполни основное, а детали можно добавить потом.
+          }
+        </p>
+      </div>
+
+      <button type="button" class="close-button" aria-label="Закрыть" (click)="close()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
     </header>
 
-    @if (error(); as message) {
-      <p class="error">{{ message }}</p>
-    }
+    <div class="dialog-body">
+      <div class="form-col">
+        <section class="panel basics">
+          <header class="panel-head">
+            <span class="step-no">1</span>
+            <div class="panel-titles">
+              <h3>Фото и название</h3>
+              <p class="panel-sub">Пара слов о блюде - остальное соберем ниже</p>
+            </div>
+          </header>
 
-    <div class="layout">
-      <label class="photo-field">
-        <app-recipe-photo class="photo" [photo]="photo()" [name]="name() || 'Рецепт'" />
-        <input type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onPhoto($event)" />
-        <span class="photo-hint">
-          {{ photoBusy() ? 'Готовлю фото…' : photo() ? 'Заменить фото' : 'Добавить фото' }}
-        </span>
-      </label>
+          <div class="basics-grid">
+            <div class="photo-column">
+              <label class="photo-field">
+                <app-recipe-photo class="photo" [photo]="photo()" [name]="name() || 'Рецепт'" />
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  hidden
+                  (change)="onPhoto($event)"
+                />
 
-      <div class="fields">
-        <label class="field">
-          Название блюда
-          <input
-            type="text"
-            [value]="name()"
-            maxlength="100"
-            placeholder="Например, куриная грудка с рисом"
-            (input)="onName($any($event.target).value)"
-          />
-        </label>
+                <span class="photo-cta">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 8h3l1.5-2h7L17 8h3v11H4z" />
+                    <circle cx="12" cy="13.5" r="3.2" />
+                  </svg>
+                  {{ photoBusy() ? 'Готовлю фото…' : photo() ? 'Заменить фото' : 'Добавить фото' }}
+                </span>
+              </label>
 
-        <div class="field">
-          <span class="field-label">Ингредиенты</span>
+              @if (photo()) {
+                <button type="button" class="photo-remove" (click)="clearPhoto()">Убрать фото</button>
+              }
+            </div>
+
+            <div class="basics-fields">
+              <label class="field">
+                <span class="label-row">
+                  <span>Название блюда</span>
+                  <span class="counter">{{ name().length }}/100</span>
+                </span>
+
+                <input
+                  type="text"
+                  [value]="name()"
+                  maxlength="100"
+                  placeholder="Например, куриная грудка с рисом"
+                  autocomplete="off"
+                  (input)="onName($any($event.target).value)"
+                />
+              </label>
+
+              <div class="time-block">
+                <div class="label-row">
+                  <span class="field-label">Время приготовления</span>
+                  <span class="optional-badge">необязательно</span>
+                </div>
+
+                <div class="time-row">
+                  <label class="time-input">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="12" cy="12" r="8.2" />
+                      <path d="M12 7.6v4.8l3.2 1.9" />
+                    </svg>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      [value]="cooking()"
+                      placeholder="—"
+                      aria-label="Время приготовления, минут"
+                      (input)="onCooking($any($event.target).value)"
+                    />
+                    <span class="time-unit">мин</span>
+                  </label>
+
+                  <div class="time-chips">
+                    @for (minutes of quickTimes; track minutes) {
+                      <button
+                        type="button"
+                        class="time-chip"
+                        [class.active]="cooking() === minutes.toString()"
+                        [attr.aria-pressed]="cooking() === minutes.toString()"
+                        (click)="chooseCooking(minutes)"
+                      >
+                        {{ minutes }}
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <p class="field-hint">Покажем на карточке, если укажешь. Можно оставить пустым.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel ingredients">
+          <header class="panel-head">
+            <span class="step-no">2</span>
+            <div class="panel-titles">
+              <h3>Состав</h3>
+              <p class="panel-sub">Из чего готовим: продукты и граммовки</p>
+            </div>
+            <span class="panel-note">
+              Продуктов: {{ rows().length }} · {{ computedTotals().grams | number: '1.0-0' }} г
+            </span>
+          </header>
 
           @if (rows().length > 0) {
             <ol class="rows">
               @for (row of rows(); track row.food.id; let index = $index) {
                 <li class="row">
-                  <span class="row-number">{{ index + 1 }}.</span>
-                  <span class="row-name">{{ row.food.name }}</span>
+                  <span class="row-index">{{ index + 1 }}</span>
+                  <span class="row-name" [attr.title]="row.food.name">{{ row.food.name }}</span>
 
                   <label class="row-grams">
                     <input
                       type="text"
                       inputmode="decimal"
                       [value]="row.grams"
+                      [attr.aria-label]="'Граммовка: ' + row.food.name"
                       (input)="onGrams(index, $any($event.target).value)"
                     />
                     <span class="unit">{{ row.food.baseUnit === 'Milliliter' ? 'мл' : 'г' }}</span>
@@ -56,23 +159,38 @@
 
                   <button
                     type="button"
-                    class="icon-button small"
-                    aria-label="Убрать продукт"
+                    class="row-remove"
+                    [attr.aria-label]="'Убрать продукт: ' + row.food.name"
                     (click)="removeRow(index)"
                   >
-                    ×
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 7h14M10 7V4.8h4V7M8 7l.8 12h6.4L16 7M10.5 10.5v5M13.5 10.5v5" />
+                    </svg>
                   </button>
                 </li>
               }
             </ol>
+          } @else {
+            <div class="rows-empty">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              <span>Пока пусто. Найди первый продукт ниже - КБЖУ посчитаем сами.</span>
+            </div>
           }
 
           <div class="add-row">
             <div class="search">
+              <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m16 16 4 4" />
+              </svg>
               <input
                 type="text"
                 [value]="query()"
-                placeholder="Продукт из базы: курица, рис, молоко…"
+                placeholder="Найти продукт: курица, рис, молоко…"
+                aria-label="Найти продукт"
+                autocomplete="off"
                 (input)="onQuery($any($event.target).value)"
               />
 
@@ -98,26 +216,37 @@
                 type="text"
                 inputmode="decimal"
                 [value]="gramsInput()"
+                aria-label="Граммовка продукта"
                 (input)="onGramsInput($any($event.target).value)"
+                (keydown.enter)="addIngredient()"
               />
               <span class="unit">{{ unit() }}</span>
             </label>
 
-            <button type="button" class="plus" aria-label="Добавить продукт" (click)="addIngredient()">
-              +
+            <button type="button" class="add-btn" (click)="addIngredient()">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Добавить
             </button>
           </div>
 
           <p class="field-hint">
-            Если продукта нет в базе, набери название и нажми «+» - откроется быстрая форма с КБЖУ.
+            Если продукта нет в базе, набери название и нажми «Добавить» - откроется быстрая
+            форма с КБЖУ.
           </p>
 
           @if (quickOpen()) {
             <div class="quick">
               <div class="quick-head">
-                <span>Новый продукт</span>
+                <div>
+                  <h4>Новый продукт</h4>
+                  <p>Его нет в каталоге - сохраним и сразу добавим в состав</p>
+                </div>
                 <button type="button" class="icon-button small" aria-label="Закрыть" (click)="closeQuick()">
-                  ×
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 7l10 10M17 7 7 17" />
+                  </svg>
                 </button>
               </div>
 
@@ -184,141 +313,185 @@
               <div class="quick-actions">
                 <button type="button" class="ghost-dark" (click)="closeQuick()">Отмена</button>
                 <button type="button" class="primary" [disabled]="quickBusy()" (click)="saveQuickFood()">
-                  {{ quickBusy() ? 'Сохраняю…' : 'Сохранить продукт и добавить' }}
+                  {{ quickBusy() ? 'Сохраняю…' : 'Сохранить и добавить' }}
                 </button>
               </div>
             </div>
           }
-        </div>
+        </section>
 
-        <label class="field">
-          Способ приготовления
+        <section class="panel steps">
+          <header class="panel-head">
+            <span class="step-no">3</span>
+            <div class="panel-titles">
+              <h3>Как готовить</h3>
+              <p class="panel-sub">По шагам, чтобы потом не вспоминать</p>
+            </div>
+            <span class="panel-note">{{ instructions().length }}/2000</span>
+          </header>
+
           <textarea
-            rows="3"
+            class="instructions"
+            rows="5"
             [value]="instructions()"
             maxlength="2000"
-            placeholder="Что сделать по шагам"
+            aria-label="Как готовить"
+            placeholder="Например:
+1. Нарежь овощи и обжарь курицу 10 минут.
+2. Добавь овощи и туши еще 15 минут."
             (input)="onInstructions($any($event.target).value)"
           ></textarea>
-        </label>
+        </section>
 
-        <label class="field">
-          Время приготовления, мин
-          <input
-            type="text"
-            inputmode="numeric"
-            [value]="cooking()"
-            placeholder="Например, 25"
-            (input)="onCooking($any($event.target).value)"
-          />
-        </label>
-      </div>
-    </div>
+        <section class="panel tags">
+          <header class="panel-head">
+            <span class="step-no">4</span>
+            <div class="panel-titles">
+              <h3>Метки</h3>
+              <p class="panel-sub">Помогут найти рецепт в списке</p>
+            </div>
+            <span class="optional-badge">необязательно</span>
+          </header>
 
-    @if (photo()) {
-      <button type="button" class="link" (click)="clearPhoto()">Убрать фото</button>
-    }
-
-    <section class="block">
-      <h3>Метки</h3>
-
-      @for (group of groups(); track group.title) {
-        <div class="tag-group">
-          <span class="tag-group-title">{{ group.title }}</span>
-          <div class="chips">
-            @for (tag of group.items; track tag.code) {
-              <button
-                type="button"
-                class="chip"
-                [class.active]="tags().includes(tag.code)"
-                (click)="toggleTag(tag.code)"
-              >
-                {{ tag.title }}
-              </button>
+          <div class="tag-groups">
+            @for (group of groups(); track group.title) {
+              <div class="tag-group">
+                <span class="tag-group-title">{{ group.title }}</span>
+                <div class="tag-chips">
+                  @for (tag of group.items; track tag.code) {
+                    <button
+                      type="button"
+                      class="tag-chip"
+                      [class.active]="tags().includes(tag.code)"
+                      [attr.aria-pressed]="tags().includes(tag.code)"
+                      (click)="toggleTag(tag.code)"
+                    >
+                      {{ tag.title }}
+                    </button>
+                  }
+                </div>
+              </div>
             }
           </div>
-        </div>
-      }
-    </section>
+        </section>
 
-    <section class="block">
-      <h3>КБЖУ на 100 г</h3>
-      <p class="field-hint">
-        Не заполняй - посчитаем примерно из состава. Свои цифры важнее, если знаешь точные.
-      </p>
+        <section class="panel manual" [class.open]="manualOpen()">
+          <button
+            type="button"
+            class="manual-toggle"
+            [attr.aria-expanded]="manualOpen()"
+            (click)="manualOpen.set(!manualOpen())"
+          >
+            <span class="manual-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 19V9M12 19V5M19 19v-6" />
+              </svg>
+            </span>
+            <span class="manual-title">Свои КБЖУ на 100 г</span>
+            <span class="optional-badge">необязательно</span>
+            @if (manualActive()) {
+              <span class="manual-state">заполнены</span>
+            }
+            <svg class="chevron" [class.open]="manualOpen()" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
 
-      <div class="manual-grid">
-        <label class="field">
-          Ккал
-          <input
-            type="text"
-            inputmode="decimal"
-            [value]="manual().kcal"
-            [placeholder]="computedTotals().kcalPer100 | number: '1.0-0'"
-            (input)="onManual('kcal', $any($event.target).value)"
-          />
-        </label>
+          @if (manualOpen()) {
+            <div class="manual-body">
+              <p class="field-hint">
+                Не заполняй - посчитаем примерно из состава. Свои цифры важнее, если знаешь
+                точные.
+              </p>
 
-        <label class="field">
-          Белки
-          <input
-            type="text"
-            inputmode="decimal"
-            [value]="manual().protein"
-            [placeholder]="computedTotals().proteinPer100 | number: '1.0-0'"
-            (input)="onManual('protein', $any($event.target).value)"
-          />
-        </label>
+              <div class="manual-grid">
+                <label class="field">
+                  Ккал
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    [value]="manual().kcal"
+                    [placeholder]="computedTotals().kcalPer100 | number: '1.0-0'"
+                    (input)="onManual('kcal', $any($event.target).value)"
+                  />
+                </label>
 
-        <label class="field">
-          Жиры
-          <input
-            type="text"
-            inputmode="decimal"
-            [value]="manual().fat"
-            [placeholder]="computedTotals().fatPer100 | number: '1.0-0'"
-            (input)="onManual('fat', $any($event.target).value)"
-          />
-        </label>
+                <label class="field">
+                  Белки
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    [value]="manual().protein"
+                    [placeholder]="computedTotals().proteinPer100 | number: '1.0-0'"
+                    (input)="onManual('protein', $any($event.target).value)"
+                  />
+                </label>
 
-        <label class="field">
-          Углеводы
-          <input
-            type="text"
-            inputmode="decimal"
-            [value]="manual().carbs"
-            [placeholder]="computedTotals().carbsPer100 | number: '1.0-0'"
-            (input)="onManual('carbs', $any($event.target).value)"
-          />
-        </label>
+                <label class="field">
+                  Жиры
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    [value]="manual().fat"
+                    [placeholder]="computedTotals().fatPer100 | number: '1.0-0'"
+                    (input)="onManual('fat', $any($event.target).value)"
+                  />
+                </label>
+
+                <label class="field">
+                  Углеводы
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    [value]="manual().carbs"
+                    [placeholder]="computedTotals().carbsPer100 | number: '1.0-0'"
+                    (input)="onManual('carbs', $any($event.target).value)"
+                  />
+                </label>
+              </div>
+
+              @if (manualActive()) {
+                <button type="button" class="clear-manual" (click)="clearManual()">
+                  Считать из состава
+                </button>
+              }
+            </div>
+          }
+        </section>
       </div>
-    </section>
 
-    <section class="totals">
-      <div class="total">
-        <span class="total-label">Вес блюда</span>
-        <span class="total-value">{{ effectivePer100().grams | number: '1.0-0' }} г</span>
-      </div>
-      <div class="total">
-        <span class="total-label">
-          Ккал на 100 г{{ manualActive() ? ' (свои)' : ', примерно из состава' }}
-        </span>
-        <span class="total-value">{{ effectivePer100().kcalPer100 | number: '1.0-0' }}</span>
-      </div>
-      <div class="total">
-        <span class="total-label">Белки / жиры / углеводы на 100 г</span>
-        <span class="total-value">
-          {{ effectivePer100().proteinPer100 | number: '1.0-0' }} /
-          {{ effectivePer100().fatPer100 | number: '1.0-0' }} /
-          {{ effectivePer100().carbsPer100 | number: '1.0-0' }}
-        </span>
-      </div>
-    </section>
+      <app-recipe-nutrition
+        [grams]="computedTotals().grams"
+        [kcalPer100]="effectivePer100().kcalPer100"
+        [proteinPer100]="effectivePer100().proteinPer100"
+        [fatPer100]="effectivePer100().fatPer100"
+        [carbsPer100]="effectivePer100().carbsPer100"
+        [hasNutrition]="hasNutrition()"
+        [manualActive]="manualActive()"
+      />
+    </div>
+
+    @if (error(); as message) {
+      <p class="form-error" role="alert">{{ message }}</p>
+    }
 
     <footer class="actions">
+      <div class="summary">
+        <span>Продуктов: <b>{{ rows().length }}</b></span>
+        <span class="summary-sep">·</span>
+        <span><b>{{ computedTotals().grams | number: '1.0-0' }} г</b></span>
+        <span class="summary-sep">·</span>
+        <span>
+          <b>{{ hasNutrition() ? (effectivePer100().kcalPer100 | number: '1.0-0') : '—' }}</b>
+          ккал на 100 г
+        </span>
+      </div>
+
+      <span class="spacer"></span>
+
       <button type="button" class="ghost-dark" (click)="close()">Отмена</button>
-      <button type="button" class="primary" [disabled]="busy()" (click)="save()">
-        {{ busy() ? 'Сохраняю…' : recipe() ? 'Сохранить' : 'Создать рецепт' }}
+      <button type="button" class="primary" [disabled]="busy() || photoBusy()" (click)="save()">
+        {{ busy() ? 'Сохраняю…' : recipe() ? 'Сохранить изменения' : 'Создать рецепт' }}
       </button>
     </footer>
   </div>

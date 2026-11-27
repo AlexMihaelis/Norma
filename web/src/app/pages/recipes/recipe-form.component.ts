@@ -6,6 +6,7 @@ import { Subject, debounceTime, distinctUntilChanged, map, of, switchMap } from 
 import { CreateFoodRequest, FoodSummary, Recipe, RecipeRequest, RecipeTag } from '../../core/api.models';
 import { preparePhoto } from '../../core/image-file';
 import { describeProblem } from '../../core/problem';
+import { RecipeNutritionComponent } from './recipe-nutrition.component';
 import { RecipePhotoComponent } from './recipe-photo.component';
 import { RecipesService } from './recipes.service';
 
@@ -28,7 +29,7 @@ interface ManualNutrition {
  */
 @Component({
   selector: 'app-recipe-form',
-  imports: [DecimalPipe, RecipePhotoComponent],
+  imports: [DecimalPipe, RecipePhotoComponent, RecipeNutritionComponent],
   templateUrl: './recipe-form.component.html',
   styleUrl: './recipe-form.component.scss',
 })
@@ -76,6 +77,12 @@ export class RecipeFormComponent implements OnInit {
     fat: '',
     carbs: '',
   });
+
+  /** Блок своих КБЖУ свернут, пока человек сам его не откроет. */
+  protected readonly manualOpen = signal(false);
+
+  /** Быстрые варианты времени: подсказки под полем, не обязательные к выбору. */
+  protected readonly quickTimes = [15, 25, 40, 60];
 
   private readonly queries = new Subject<string>();
 
@@ -155,6 +162,11 @@ export class RecipeFormComponent implements OnInit {
     this.selected()?.baseUnit === 'Milliliter' ? 'мл' : 'г',
   );
 
+  /** Есть ли что показывать в превью: без состава и своих цифр там нули. */
+  protected readonly hasNutrition = computed(
+    () => this.rows().length > 0 || this.manualActive(),
+  );
+
   ngOnInit(): void {
     const current = this.recipe();
 
@@ -187,6 +199,7 @@ export class RecipeFormComponent implements OnInit {
           fat: String(Math.round(current.fatPer100g * 10) / 10),
           carbs: String(Math.round(current.carbsPer100g * 10) / 10),
         });
+        this.manualOpen.set(true);
       }
     }
 
@@ -215,6 +228,12 @@ export class RecipeFormComponent implements OnInit {
 
   protected onCooking(value: string): void {
     this.cooking.set(value);
+  }
+
+  /** Быстрые кнопки времени: повторный клик по выбранной цифре снимает время. */
+  protected chooseCooking(minutes: number): void {
+    const value = String(minutes);
+    this.cooking.set(this.cooking() === value ? '' : value);
   }
 
   protected onInstructions(value: string): void {
@@ -351,6 +370,11 @@ export class RecipeFormComponent implements OnInit {
 
   protected onManual(field: keyof ManualNutrition, value: string): void {
     this.manual.update((manual) => ({ ...manual, [field]: value }));
+  }
+
+  /** Вернуться к цифрам из состава: все четыре поля очищаются. */
+  protected clearManual(): void {
+    this.manual.set({ kcal: '', protein: '', fat: '', carbs: '' });
   }
 
   protected onPhoto(event: Event): void {
