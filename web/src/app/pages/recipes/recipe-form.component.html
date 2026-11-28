@@ -460,15 +460,19 @@
         </section>
       </div>
 
-      <app-recipe-nutrition
-        [grams]="computedTotals().grams"
-        [kcalPer100]="effectivePer100().kcalPer100"
-        [proteinPer100]="effectivePer100().proteinPer100"
-        [fatPer100]="effectivePer100().fatPer100"
-        [carbsPer100]="effectivePer100().carbsPer100"
-        [hasNutrition]="hasNutrition()"
-        [manualActive]="manualActive()"
-      />
+      <div class="nutrition-aside">
+        <app-recipe-nutrition
+          [grams]="computedTotals().grams"
+          [kcalPer100]="effectivePer100().kcalPer100"
+          [proteinPer100]="effectivePer100().proteinPer100"
+          [fatPer100]="effectivePer100().fatPer100"
+          [carbsPer100]="effectivePer100().carbsPer100"
+          [hasNutrition]="hasNutrition()"
+          [manualActive]="manualActive()"
+        />
+
+        <p class="nutrition-hint">Цифры считаем из состава. Свои можно открыть в форме.</p>
+      </div>
     </div>
 
     @if (error(); as message) {

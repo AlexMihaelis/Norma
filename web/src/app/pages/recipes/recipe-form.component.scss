@@ -145,6 +145,23 @@
   min-width: 0;
 }
 
+/* Сводка КБЖУ справа: на узких экранах прячем, цифры остаются в подвале. */
+.nutrition-aside {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+}
+
+.nutrition-hint {
+  margin: 0 2px;
+  color: #a29dbb;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
 /* ---------- Блоки формы ---------- */
 
 .panel {
@@ -1042,6 +1059,10 @@
 
   .dialog-body {
     grid-template-columns: 1fr;
+  }
+
+  .nutrition-aside {
+    display: none;
   }
 }
 
