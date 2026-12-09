@@ -400,6 +400,15 @@ export class ProfilePage implements OnInit {
       });
   }
 
+  /** Стрелки у темпа: шаг 0,05 кг/нед, без выхода за 0-1,5. */
+  protected bumpPace(delta: number): void {
+    const current = parseDecimal(this.form.controls.kgPerWeek.value) ?? 0.25;
+    const next = Math.min(1.5, Math.max(0, Math.round((current + delta) * 100) / 100));
+    const text = String(Number(next.toFixed(2))).replace('.', ',');
+
+    this.form.controls.kgPerWeek.setValue(text);
+  }
+
   protected nextStep(): void {
     if (this.step() < this.totalSteps) {
       this.step.update((value) => value + 1);

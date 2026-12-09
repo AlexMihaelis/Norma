@@ -204,7 +204,17 @@
           </span>
           <span class="row-value">
             @if (editing()) {
-              <input type="text" inputmode="decimal" autocomplete="off" formControlName="kgPerWeek" placeholder="0,25" />
+              <span class="stepper">
+                <input type="text" inputmode="decimal" autocomplete="off" formControlName="kgPerWeek" placeholder="0,25" />
+                <span class="stepper-buttons">
+                  <button type="button" class="stepper-button" aria-label="Прибавить 0,05" (click)="bumpPace(0.05)">
+                    <svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 6 5-5 5 5" /></svg>
+                  </button>
+                  <button type="button" class="stepper-button" aria-label="Убавить 0,05" (click)="bumpPace(-0.05)">
+                    <svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 2 5 5 5-5" /></svg>
+                  </button>
+                </span>
+              </span>
             } @else {
               <span class="value">{{ paceLabel() }}</span>
             }
@@ -417,7 +427,17 @@
 
                 <label class="field">
                   <span>Темп, кг/нед</span>
-                  <input type="text" inputmode="decimal" formControlName="kgPerWeek" placeholder="0,25" />
+                  <span class="stepper">
+                    <input type="text" inputmode="decimal" formControlName="kgPerWeek" placeholder="0,25" />
+                    <span class="stepper-buttons">
+                      <button type="button" class="stepper-button" aria-label="Прибавить 0,05" (click)="bumpPace(0.05)">
+                        <svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 6 5-5 5 5" /></svg>
+                      </button>
+                      <button type="button" class="stepper-button" aria-label="Убавить 0,05" (click)="bumpPace(-0.05)">
+                        <svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 2 5 5 5-5" /></svg>
+                      </button>
+                    </span>
+                  </span>
                 </label>
 
                 <label class="field">

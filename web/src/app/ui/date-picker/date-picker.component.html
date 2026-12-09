@@ -1,16 +1,34 @@
 <div class="picker" (click)="$event.stopPropagation()">
-  <button
-    type="button"
-    class="field"
-    [class.empty]="value() === null"
-    [attr.aria-expanded]="open()"
-    (click)="toggle()"
-  >
-    <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM8 3v4M16 3v4M4 11h16" />
-    </svg>
-    <span class="field-label">{{ label() }}</span>
-  </button>
+  <div class="field" [class.empty]="value() === null" [class.invalid]="invalid()">
+    <button
+      type="button"
+      class="field-icon-button"
+      aria-label="Открыть календарь"
+      [attr.aria-expanded]="open()"
+      (click)="toggle()"
+    >
+      <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM8 3v4M16 3v4M4 11h16" />
+      </svg>
+    </button>
+
+    <input
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      [value]="text()"
+      [attr.placeholder]="placeholder()"
+      (input)="onInput($any($event.target).value)"
+      (blur)="onBlur()"
+      (keydown.enter)="onBlur()"
+    />
+
+    <button type="button" class="field-calendar-button" aria-label="Открыть календарь" (click)="toggle()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </button>
+  </div>
 
   @if (open()) {
     <div class="popup" role="dialog" aria-label="Выбор даты">

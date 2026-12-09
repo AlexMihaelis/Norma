@@ -24,9 +24,9 @@ const MONTHS = [
 ];
 
 /**
- * Поле даты с календарем в стиле макета: показывает «14 августа 1994», по клику
- * раскрывает месяц. Месяц и год выбираются списками - чтобы ввести дату
- * рождения, не нужно листать сотню месяцев стрелками.
+ * Поле даты: можно набрать руками («10.11.2001», «10/11/01», «2001-11-10») или
+ * выбрать в календаре. Месяц и год в календаре выбираются списками, чтобы дату
+ * рождения не приходилось листать десятки раз.
  */
 @Component({
   selector: 'app-date-picker',
@@ -37,16 +37,20 @@ export class DatePickerComponent {
   /** Значение в ISO (yyyy-MM-dd) или null. */
   readonly value = input<string | null>(null);
 
-  /** Верхняя граница: дни позже не выбираются (например, дата не в будущем). */
+  /** Верхняя граница: даты позже не принимаются (например, дата не в будущем). */
   readonly max = input<string | null>(null);
 
-  readonly placeholder = input('Выбери дату');
+  readonly placeholder = input('дд.мм.гггг');
 
   readonly valueChange = output<string | null>();
 
   protected readonly open = signal(false);
   protected readonly month = signal(this.startOfMonth(new Date()));
   protected readonly todayIso = toLocalIso(new Date());
+
+  /** Что человек набрал руками: показываем ровно это, пока он печатает. */
+  protected readonly text = signal('');
+  protected readonly invalid = signal(false);
 
   protected readonly months = MONTHS;
 
@@ -58,25 +62,18 @@ export class DatePickerComponent {
   })();
 
   constructor() {
-    // Открыли календарь - показываем месяц выбранной даты, а не текущий.
+    // Значение поменяли снаружи (календарь, форма) - обновляем текст поля.
     effect(() => {
       const value = this.value();
 
-      if (value) {
+      this.text.set(value === null ? '' : this.formatInput(value));
+      this.invalid.set(false);
+
+      if (value !== null) {
         this.month.set(this.startOfMonth(this.parseIso(value)));
       }
     });
   }
-
-  protected readonly label = computed(() => {
-    const value = this.value();
-
-    return value ? this.formatLong(value) : this.placeholder();
-  });
-
-  protected readonly monthLabel = computed(() =>
-    this.month().toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }),
-  );
 
   protected readonly monthValue = computed(() => this.month().getMonth());
   protected readonly yearValue = computed(() => this.month().getFullYear());
@@ -104,6 +101,41 @@ export class DatePickerComponent {
 
     return cells;
   });
+
+  /** Ручной ввод: принимаем дату, когда она сложилась в полную и допустимую. */
+  protected onInput(raw: string): void {
+    this.text.set(raw);
+
+    if (raw.trim() === '') {
+      this.invalid.set(false);
+      this.valueChange.emit(null);
+
+      return;
+    }
+
+    const iso = this.parseText(raw);
+
+    if (iso === null) {
+      this.invalid.set(true);
+
+      return;
+    }
+
+    this.invalid.set(false);
+    this.valueChange.emit(iso);
+  }
+
+  /** Ушли из поля с недописанной датой - возвращаем последнее нормальное значение. */
+  protected onBlur(): void {
+    if (!this.invalid()) {
+      return;
+    }
+
+    const value = this.value();
+
+    this.text.set(value === null ? '' : this.formatInput(value));
+    this.invalid.set(false);
+  }
 
   protected toggle(): void {
     this.open.update((open) => !open);
@@ -178,11 +210,55 @@ export class DatePickerComponent {
     return new Date(year, month - 1, day);
   }
 
-  private formatLong(iso: string): string {
-    return this.parseIso(iso).toLocaleDateString('ru-RU', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
+  private formatInput(iso: string): string {
+    const [year, month, day] = iso.split('-');
+
+    return `${day}.${month}.${year}`;
+  }
+
+  /**
+   * Ручной разбор: «10.11.2001», «10,11,2001», «10/11/01», «10-11-2001»,
+   * «2001-11-10». Двузначный год считаем 20xx.
+   */
+  private parseText(raw: string): string | null {
+    const normalized = raw.trim().replace(/[,\s]+/g, '.').replace(/[/-]/g, '.');
+    const parts = normalized.split('.').filter((part) => part !== '');
+
+    let day: number;
+    let month: number;
+    let year: number;
+
+    if (parts.length !== 3) {
+      return null;
+    }
+
+    if (parts[0].length === 4) {
+      year = Number(parts[0]);
+      month = Number(parts[1]);
+      day = Number(parts[2]);
+    } else {
+      day = Number(parts[0]);
+      month = Number(parts[1]);
+      year = Number(parts[2]);
+    }
+
+    if (!Number.isInteger(day) || !Number.isInteger(month) || !Number.isInteger(year)) {
+      return null;
+    }
+
+    if (year < 100) {
+      year += 2000;
+    }
+
+    const date = new Date(year, month - 1, day);
+
+    // Проверка «30 февраля»: Date молча переносит день в следующий месяц.
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+      return null;
+    }
+
+    const iso = toLocalIso(date);
+
+    return iso > this.todayIso || (this.max() !== null && iso > this.max()!) ? null : iso;
   }
 }
