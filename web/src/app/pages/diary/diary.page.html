@@ -98,45 +98,78 @@
   </div>
 </header>
 
-<section class="nutrition">
+<section class="card summary-card">
   <app-nutrition-ring
+    size="lg"
     [kcal]="totals().kcal"
     [protein]="totals().protein"
     [fat]="totals().fat"
     [carbs]="totals().carbs"
   />
 
-  <div class="nutrition-cells">
-    <div class="cells-row goal-row">
-      <div class="cell">
-        <span class="cell-label">Цель</span>
-        <span class="cell-value">{{ formatNumber(plan()?.targetKcal) }} ккал</span>
-      </div>
-      <div class="cell">
-        <span class="cell-label">Осталось</span>
-        <span class="cell-value">{{ formatNumber(remainingKcal()) }} ккал</span>
-      </div>
+  <div class="summary-facts">
+    <div class="fact">
+      <span class="fact-label">Цель</span>
+      <span class="fact-value">
+        {{ formatNumber(plan()?.targetKcal) }}<span class="unit">ккал</span>
+      </span>
     </div>
 
-    <div class="cells-row macros-row">
-      <div class="cell">
-        <span class="cell-label"><span class="swatch protein"></span>Белки</span>
-        <span class="cell-value">
-          {{ formatNumber(remainingMacros()?.protein) }} / {{ formatNumber(plan()?.macros?.proteinG) }} г
-        </span>
+    <div class="fact">
+      <span class="fact-label">Осталось</span>
+      <span class="fact-value" [class.over]="(remainingKcal() ?? 0) < 0">
+        {{ formatNumber(remainingKcal()) }}<span class="unit">ккал</span>
+      </span>
+    </div>
+
+    <div class="macro-row">
+      <div class="macro">
+        <span class="macro-label"><span class="swatch protein"></span>Белки</span>
+        <span class="macro-value">{{ round(totals().protein) }} / {{ formatNumber(plan()?.macros?.proteinG) }} г</span>
       </div>
-      <div class="cell">
-        <span class="cell-label"><span class="swatch fat"></span>Жиры</span>
-        <span class="cell-value">
-          {{ formatNumber(remainingMacros()?.fat) }} / {{ formatNumber(plan()?.macros?.fatG) }} г
-        </span>
+      <div class="macro">
+        <span class="macro-label"><span class="swatch fat"></span>Жиры</span>
+        <span class="macro-value">{{ round(totals().fat) }} / {{ formatNumber(plan()?.macros?.fatG) }} г</span>
       </div>
-      <div class="cell">
-        <span class="cell-label"><span class="swatch carbs"></span>Углеводы</span>
-        <span class="cell-value">
-          {{ formatNumber(remainingMacros()?.carbs) }} / {{ formatNumber(plan()?.macros?.carbsG) }} г
-        </span>
+      <div class="macro">
+        <span class="macro-label"><span class="swatch carbs"></span>Углеводы</span>
+        <span class="macro-value">{{ round(totals().carbs) }} / {{ formatNumber(plan()?.macros?.carbsG) }} г</span>
       </div>
+    </div>
+  </div>
+
+  <div class="week-chart">
+    <div class="week-head">
+      <span class="week-title">Калории за неделю</span>
+      @if (weekTarget() !== null) {
+        <span class="week-target">цель {{ formatNumber(weekTarget()) }}</span>
+      }
+    </div>
+
+    <div class="week-bars">
+      @if (weekTarget() !== null) {
+        <span class="target-line" [style.bottom.%]="targetLineTop()" aria-hidden="true"></span>
+      }
+
+      @for (day of weekDays(); track day.iso) {
+        <button
+          type="button"
+          class="week-day"
+          [class.selected]="day.isSelected"
+          [class.today]="day.isToday"
+          [class.future]="day.isFuture"
+          [class.empty]="day.kcal === 0"
+          [disabled]="day.isFuture"
+          [attr.title]="day.iso + ': ' + day.kcal + ' ккал'"
+          (click)="pickWeekDay(day)"
+        >
+          <span class="bar-value">{{ day.kcal === 0 ? '' : day.kcal }}</span>
+          <span class="bar-wrap">
+            <span class="bar" [style.height.%]="barHeight(day)"></span>
+          </span>
+          <span class="bar-label">{{ day.label }}</span>
+        </button>
+      }
     </div>
   </div>
 </section>
@@ -147,25 +180,30 @@
 
 @if (day(); as dayValue) {
   @for (meal of dayValue.meals; track meal.kind) {
-    <section class="meal">
-      <div class="meal-head">
+    <section class="card meal">
+      <header class="meal-head">
         <span class="meal-title">{{ titles[meal.kind] }}</span>
 
-        @if (meal.items.length > 0) {
-          <span class="meal-total">{{ meal.totals.kcal }} ккал</span>
-        }
+        <span class="meal-side">
+          @if (meal.items.length > 0) {
+            <span class="meal-kcal">
+              {{ round(meal.totals.kcal) }} ккал · Б {{ round(meal.totals.protein) }} · Ж
+              {{ round(meal.totals.fat) }} · У {{ round(meal.totals.carbs) }}
+            </span>
+          }
 
-        <button
-          type="button"
-          class="plus"
-          [attr.aria-label]="'Добавить в ' + titles[meal.kind]"
-          [class.open]="openMeal() === meal.kind"
-          (click)="toggle(meal.kind)"
-        >
-          <span></span>
-          <span></span>
-        </button>
-      </div>
+          <button
+            type="button"
+            class="plus"
+            [attr.aria-label]="'Добавить в ' + titles[meal.kind]"
+            (click)="openAdd(meal.kind)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        </span>
+      </header>
 
       @if (meal.items.length > 0) {
         <div class="meal-rows">
@@ -173,20 +211,41 @@
             <div class="meal-row">
               <span class="row-name">{{ item.foodName }}</span>
               <span class="row-qty">{{ item.quantity }} {{ unitLabel(item.unit) }}</span>
-              <span class="row-kcal">{{ item.kcal }} ккал</span>
+              <span class="row-kcal">{{ round(item.kcal) }} ккал</span>
               <button type="button" class="row-remove" title="Удалить позицию" (click)="remove(item.id)">
-                ×
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
               </button>
             </div>
           }
         </div>
       }
-
-      @if (openMeal() === meal.kind) {
-        <div class="meal-form">
-          <app-add-entry [date]="dateIso()" [meal]="meal.kind" (added)="load()" />
-        </div>
-      }
     </section>
   }
+}
+
+@if (addMeal(); as kind) {
+  <div class="modal-backdrop" (click)="closeAdd()">
+    <section
+      class="modal add-modal"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="'Добавить в ' + titles[kind]"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-head">
+        <div>
+          <span class="modal-caption">{{ dateLabel() }}</span>
+          <h2>{{ titles[kind] }}</h2>
+        </div>
+
+        <button type="button" class="modal-close" aria-label="Закрыть" (click)="closeAdd()">×</button>
+      </header>
+
+      <div class="modal-body">
+        <app-add-entry [date]="dateIso()" [meal]="kind" (added)="onAddedEntry()" />
+      </div>
+    </section>
+  </div>
 }

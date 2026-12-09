@@ -1,93 +1,172 @@
+/* Дневник: крупная сводка КБЖУ, полоса калорий за неделю и шесть приемов. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+}
+
+.card {
+  margin-bottom: 18px;
+  padding: clamp(20px, 1.4vw, 30px);
+  border: 1px solid #ede9f9;
+  border-radius: 20px;
+  background: var(--color-surface);
+  box-shadow: 0 8px 24px rgb(76 60 160 / 5%);
+}
+
+.setup {
+  border-color: var(--color-violet-border);
+  background: var(--color-violet-soft);
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+  }
+
+  ol {
+    margin: 12px 0 0;
+    padding-left: 20px;
+  }
+
+  a {
+    color: var(--color-violet);
+    font-weight: 600;
+  }
+}
+
+/* ---------- Шапка дня ---------- */
+
 .day-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-16);
-  margin: 0 0 var(--space-8);
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
 
   h1 {
     margin: 0;
-    font-size: clamp(22px, 1.95vw, 32px);
-    font-weight: 700;
-    line-height: 1.25;
     color: var(--color-text);
+    font-size: clamp(32px, 2.2vw, 44px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+}
+
+.day-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.day-arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #e8e4f5;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 20px;
+  line-height: 1;
+
+  &:hover:not(:disabled) {
+    color: var(--color-violet);
+    border-color: var(--color-violet-border);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
 }
 
 .date-wrap {
   position: relative;
-  display: inline-flex;
+  flex: 0 0 auto;
 }
 
-/* Дата выглядит кнопкой: рамка, иконка календаря и стрелка вниз. */
 .date-button {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-8);
-  padding: clamp(var(--space-4), 0.5vw, var(--space-8)) clamp(var(--space-8), 0.9vw, var(--space-12));
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-field);
+  gap: 10px;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid #e8e4f5;
+  border-radius: 999px;
   background: var(--color-surface);
   color: var(--color-text);
-  font-size: clamp(12px, 0.97vw, 17px);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  font-size: clamp(14px, 1vw, 16px);
 
   &:hover {
-    background: var(--color-track);
+    border-color: var(--color-violet-border);
   }
 }
 
 .date-icon {
-  color: var(--color-accent);
-  flex: 0 0 auto;
+  color: var(--color-violet);
 }
 
-/* Календарь: крупная сетка 7 x 6, сегодня и выбранный день подсвечены. */
+.day-today {
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--color-violet);
+  font: inherit;
+  font-size: 14px;
+}
+
+/* Календарь выбора даты. */
 .calendar {
   position: absolute;
+  top: calc(100% + 10px);
   right: 0;
-  top: calc(100% + var(--space-8));
-  width: clamp(280px, 22vw, 340px);
-  padding: var(--space-16);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  box-shadow: 0 12px 32px rgb(15 23 42 / 16%);
   z-index: 40;
+  width: 290px;
+  padding: 14px;
+  border: 1px solid #ede9f9;
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: 0 20px 50px rgb(27 27 51 / 16%);
 }
 
 .cal-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-8);
-  margin-bottom: var(--space-12);
+  margin-bottom: 10px;
 }
 
 .cal-month {
-  font-size: clamp(13px, 1vw, 16px);
-  font-weight: 700;
   color: var(--color-text);
-  text-transform: capitalize;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .cal-nav {
-  width: 28px;
-  height: 28px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
   padding: 0;
-  border: 1px solid var(--color-border);
+  border: none;
   border-radius: 50%;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 16px;
-  line-height: 1;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 18px;
 
   &:hover:not(:disabled) {
-    background: var(--color-track);
+    background: var(--color-violet-soft);
+    color: var(--color-violet);
   }
 
   &:disabled {
-    opacity: 0.4;
-    cursor: default;
+    opacity: 0.35;
   }
 }
 
@@ -95,53 +174,48 @@
 .cal-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: var(--space-4);
-  text-align: center;
+  gap: 2px;
 }
 
 .cal-weekdays {
-  margin-bottom: var(--space-4);
-
-  span {
-    font-size: clamp(10px, 0.76vw, 12px);
-    color: var(--color-text-muted);
-  }
+  margin-bottom: 4px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  text-align: center;
 }
 
 .cal-day {
-  aspect-ratio: 1;
-  min-height: 34px;
+  display: grid;
+  place-items: center;
+  height: 34px;
   padding: 0;
-  border: none;
-  border-radius: var(--space-8);
+  border: 1px solid transparent;
+  border-radius: 10px;
   background: none;
   color: var(--color-text);
-  font-size: clamp(12px, 0.9vw, 14px);
+  font: inherit;
+  font-size: 14px;
 
   &:hover:not(:disabled) {
-    background: var(--color-track);
+    background: var(--color-violet-soft);
   }
 
-  /* Дни соседних месяцев приглушены, но выбирать их можно. */
   &.out {
-    color: var(--color-text-muted);
-    opacity: 0.55;
+    color: #c9c4dc;
   }
 
   &.today {
-    box-shadow: inset 0 0 0 1px var(--color-accent);
-    color: var(--color-accent);
-    font-weight: 700;
+    border-color: var(--color-violet-border);
   }
 
   &.selected {
-    background: var(--color-accent);
-    color: var(--color-text-inverse);
-    font-weight: 700;
+    background: var(--color-violet);
+    color: #fff;
+    font-weight: 600;
   }
 
   &:disabled {
-    opacity: 0.3;
+    color: #c9c4dc;
     cursor: default;
   }
 }
@@ -149,116 +223,95 @@
 .cal-foot {
   display: flex;
   justify-content: flex-end;
-  margin-top: var(--space-12);
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #f3f0fb;
 }
 
 .cal-today {
-  padding: var(--space-4) var(--space-12);
-  border: none;
-  background: none;
-  color: var(--color-accent);
-  font-size: clamp(11px, 0.9vw, 14px);
-  text-decoration: underline;
-}
-
-/* Стрелки по датам: показывают прошлые дни с их рационом. */
-.day-nav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-}
-
-.day-arrow {
-  width: clamp(28px, 2.2vw, 34px);
-  height: clamp(28px, 2.2vw, 34px);
   padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 50%;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: clamp(16px, 1.4vw, 20px);
-  line-height: 1;
-
-  &:hover:not(:disabled) {
-    background: var(--color-track);
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-}
-
-.day-today {
-  padding: 0 var(--space-8);
-  height: clamp(28px, 2.2vw, 34px);
   border: none;
   background: none;
-  color: var(--color-accent);
-  font-size: clamp(11px, 0.83vw, 14px);
-  text-decoration: underline;
+  color: var(--color-violet);
+  font: inherit;
+  font-size: 13px;
 }
 
-/* Кольцо КБЖУ над приемами: как на главной, но компактнее. */
-.nutrition {
-  display: flex;
+/* ---------- Сводка КБЖУ и неделя ---------- */
+
+.summary-card {
+  display: grid;
+  grid-template-columns: auto minmax(220px, 1fr) minmax(280px, 380px);
   align-items: center;
-  gap: clamp(var(--space-16), 2vw, var(--space-32));
-  background: var(--color-surface);
-  border-radius: var(--radius-card);
-  padding: clamp(var(--space-16), 1.4vw, var(--space-24));
-  margin-bottom: var(--space-16);
+  gap: clamp(20px, 2vw, 40px);
+  margin-bottom: 18px;
 }
 
-/* Верхняя строка: цель и остаток; вторая: три макроса с цветными маркерами. */
-.nutrition-cells {
+.summary-facts {
   display: flex;
   flex-direction: column;
-  gap: var(--space-12);
-  flex: 1;
+  gap: 14px;
   min-width: 0;
 }
 
-/* Ячейки идут вплотную друг к другу, а не растягиваются на всю ширину. */
-.cells-row {
+.fact {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: clamp(var(--space-12), 1.4vw, var(--space-24));
+  align-items: baseline;
+  gap: 12px;
 }
 
-.cell {
-  min-width: 0;
+.fact-label {
+  min-width: 84px;
+  color: var(--color-text-muted);
+  font-size: 14px;
 }
 
-.goal-row .cell {
-  min-width: 92px;
+.fact-value {
+  color: var(--color-text);
+  font-size: clamp(22px, 1.7vw, 28px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+
+  &.over {
+    color: #c4553f;
+  }
 }
 
-.macros-row .cell {
-  min-width: 104px;
+.unit {
+  margin-left: 6px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
-.cell {
+.macro-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #f3f0fb;
+}
+
+.macro {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
-.cell-label {
+.macro-label {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-4);
-  font-size: clamp(10px, 0.78vw, 13px);
+  gap: 6px;
   color: var(--color-text-muted);
+  font-size: 13px;
 }
 
-/* Маркеры цветов кольца: тот же цвет, что у сегмента КБЖУ. */
 .swatch {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  flex: 0 0 auto;
 
   &.protein {
     background: var(--color-protein);
@@ -273,161 +326,367 @@
   }
 }
 
-.cell-value {
-  font-size: clamp(12px, 0.97vw, 16px);
-  font-weight: 600;
+.macro-value {
   color: var(--color-text);
+  font-size: 15px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-/* Сводка дня: в макете ее нет, но цель и остаток нужны - оставила одной строкой. */
-.day-plan {
-  margin: 0 0 var(--space-16);
-  font-size: clamp(11px, 0.9vw, 15px);
-  color: var(--color-text-muted);
+/* Полоса калорий за неделю: столбики и пунктир цели. */
+.week-chart {
+  padding: clamp(14px, 1vw, 20px);
+  border: 1px solid #f0edfa;
+  border-radius: 16px;
+  background: #fbfaff;
 }
 
+.week-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.week-title {
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.week-target {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.week-bars {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  height: 150px;
+  padding-top: 16px;
+}
+
+.target-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--color-violet-border);
+}
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.bar-value {
+  height: 14px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.bar-wrap {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  flex: 1;
+}
+
+.bar {
+  width: 100%;
+  max-width: 30px;
+  margin: 0 auto;
+  border-radius: 8px 8px 4px 4px;
+  background: var(--color-violet);
+
+  .week-day.empty & {
+    background: var(--color-track);
+  }
+
+  .week-day.future & {
+    background: #f2f1f9;
+  }
+}
+
+.bar-label {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 16px;
+
+  .week-day.selected & {
+    color: var(--color-violet);
+    font-weight: 700;
+  }
+}
+
+/* Сегодняшний столбик светлее: день еще не закончился. */
+.week-day.today .bar {
+  background: #c9c0fa;
+}
+
+.week-day.selected .bar-wrap {
+  outline: none;
+}
+
+.day-plan {
+  margin: -8px 0 16px;
+  font-size: 13px;
+}
+
+/* ---------- Приемы пищи ---------- */
+
 .meal {
-  background: var(--color-surface);
-  border-radius: var(--radius-card);
-  padding: clamp(var(--space-12), 1vw, var(--space-20));
-  margin-bottom: var(--space-12);
+  padding: clamp(16px, 1.1vw, 22px) clamp(20px, 1.4vw, 28px);
 }
 
 .meal-head {
   display: flex;
   align-items: center;
-  gap: var(--space-12);
+  justify-content: space-between;
+  gap: 16px;
 }
 
 .meal-title {
-  font-size: clamp(13px, 1.04vw, 17px);
-  font-weight: 700;
   color: var(--color-text);
+  font-size: clamp(17px, 1.15vw, 20px);
+  font-weight: 700;
 }
 
-.meal-total {
-  margin-left: auto;
-  font-size: clamp(11px, 0.9vw, 15px);
-  color: var(--color-text-muted);
+.meal-side {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.2vw, 22px);
+}
+
+.meal-kcal {
+  color: #a29cba;
+  font-size: clamp(12px, 0.9vw, 14px);
+  white-space: nowrap;
 }
 
 .plus {
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
+  display: grid;
+  place-items: center;
+  width: clamp(34px, 2.6vw, 42px);
+  height: clamp(34px, 2.6vw, 42px);
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: var(--color-accent);
-  position: relative;
+  background: var(--color-violet);
+  color: #fff;
+  box-shadow: 0 8px 18px rgb(108 92 231 / 24%);
+
+  svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
 
   &:hover {
-    background: var(--color-accent);
-    filter: brightness(1.06);
-  }
-
-  span {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 12px;
-    height: 2px;
-    background: var(--color-text-inverse);
-    transform: translate(-50%, -50%);
-
-    &:last-child {
-      transform: translate(-50%, -50%) rotate(90deg);
-    }
-  }
-
-  &.open span:last-child {
-    transform: translate(-50%, -50%);
+    background: var(--color-violet-dark);
   }
 }
 
-.meal-rows {
-  margin-top: var(--space-12);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
+.meal-empty {
+  margin: 12px 0 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}.meal-rows {
+  margin-top: 10px;
 }
 
 .meal-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 120px 84px 24px;
+  grid-template-columns: minmax(0, 1fr) 90px 100px 34px;
   align-items: center;
-  gap: var(--space-8);
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #f4f1fc;
 }
 
 .row-name {
-  font-size: clamp(12px, 0.97vw, 16px);
   color: var(--color-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 500;
 }
 
 .row-qty,
 .row-kcal {
-  font-size: clamp(11px, 0.9vw, 15px);
   color: var(--color-text-muted);
-}
-
-.row-kcal {
+  font-size: 13px;
   text-align: right;
 }
 
+.row-kcal {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
 .row-remove {
-  width: 24px;
-  height: 24px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border: none;
-  border-radius: var(--radius-field);
+  border-radius: 50%;
   background: none;
-  color: var(--color-text-muted);
-  font-size: 18px;
-  line-height: 1;
+  color: #b8b2cc;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
 
   &:hover {
-    background: var(--color-track);
+    background: #fff1ef;
+    color: #c4553f;
+  }
+}
+
+/* ---------- Модалка добавления ---------- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: var(--space-16);
+  background: rgb(27 27 51 / 38%);
+  backdrop-filter: blur(2px);
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100%);
+  max-height: calc(100vh - 32px);
+  border-radius: 20px;
+  background: var(--color-surface);
+  box-shadow: 0 30px 80px rgb(27 27 51 / 28%);
+}
+
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 0;
+
+  h2 {
+    margin: 4px 0 0;
     color: var(--color-text);
+    font-size: 24px;
+    font-weight: 800;
   }
 }
 
-.meal-form {
-  margin-top: var(--space-16);
-  padding-top: var(--space-16);
-  border-top: 1px solid var(--color-border);
+.modal-caption {
+  color: var(--color-text-muted);
+  font-size: 12px;
 }
 
-.setup {
-  margin-bottom: var(--space-16);
+.modal-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-track);
+  color: var(--color-text-muted);
+  font-size: 22px;
+  line-height: 1;
+}
 
-  ol {
-    margin: var(--space-8) 0 0;
-    padding-left: var(--space-20);
-    display: grid;
-    gap: var(--space-4);
+.modal-body {
+  padding: 18px 24px 24px;
+  overflow: auto;
+}
+
+/* ---------- Адаптив ---------- */
+
+@media (max-width: 1180px) {
+  .summary-card {
+    grid-template-columns: auto minmax(0, 1fr);
   }
 
-  a {
-    color: var(--color-accent);
-    font-weight: 600;
+  .week-chart {
+    grid-column: 1 / -1;
   }
 }
 
-@media (max-width: 640px) {
-  .meal-row {
-    grid-template-columns: minmax(0, 1fr) auto 24px;
-
-    .row-qty {
-      display: none;
-    }
-  }
-
+@media (max-width: 760px) {
   .day-head {
-    flex-direction: column;
-    gap: var(--space-4);
+    align-items: flex-start;
+  }
+
+  .summary-card {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .week-chart {
+    width: 100%;
+  }
+
+  .macro-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .meal-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
+
+  .row-qty {
+    grid-column: 1;
+    text-align: left;
+  }
+
+  .row-kcal {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .row-remove {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+
+  .meal-head {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .meal-kcal {
+    font-size: 11px;
+    white-space: normal;
   }
 }

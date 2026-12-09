@@ -16,12 +16,16 @@ interface RingArc {
   selector: 'app-nutrition-ring',
   templateUrl: './nutrition-ring.component.html',
   styleUrl: './nutrition-ring.component.scss',
+  host: { '[class.large]': "size() === 'lg'" },
 })
 export class NutritionRingComponent {
   readonly kcal = input.required<number>();
   readonly protein = input.required<number>();
   readonly fat = input.required<number>();
   readonly carbs = input.required<number>();
+
+  /** Размер: обычный для главной, крупный - в дневнике. */
+  readonly size = input<'md' | 'lg'>('md');
 
   /** Кольцо 108x108, обводка 12: радиус 46 оставляет по 10 пикселей с каждой стороны. */
   protected readonly radius = 46;

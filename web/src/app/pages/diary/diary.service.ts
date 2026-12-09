@@ -7,6 +7,7 @@ import {
   CreateFoodRequest,
   DiaryDay,
   DiaryEntry,
+  FavoriteListResponse,
   FoodSearchResponse,
   FoodSummary,
   Plan,
@@ -29,6 +30,11 @@ export class DiaryService {
     return this.http.get<FoodSearchResponse>(`${environment.apiUrl}/foods/search`, {
       params: { q: query },
     });
+  }
+
+  /** Избранные продукты: из них собирается блок «часто выбираемое» в окне добавления. */
+  favorites(): Observable<FavoriteListResponse> {
+    return this.http.get<FavoriteListResponse>(`${environment.apiUrl}/favorites`);
   }
 
   add(request: AddDiaryEntryRequest): Observable<DiaryEntry> {

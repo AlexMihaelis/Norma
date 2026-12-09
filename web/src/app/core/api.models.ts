@@ -89,6 +89,23 @@ export interface FoodSearchResponse {
   items: FoodSummary[];
 }
 
+/** Избранный продукт: та же карточка, что и в поиске, плюс отметка когда добавлен. */
+export interface FavoriteFood {
+  foodId: string;
+  name: string;
+  state: string;
+  baseUnit: 'Gram' | 'Milliliter';
+  kcalPer100g: number;
+  proteinPer100g: number;
+  fatPer100g: number;
+  carbsPer100g: number;
+  addedAt: string;
+}
+
+export interface FavoriteListResponse {
+  items: FavoriteFood[];
+}
+
 /** Тело записи позиции: либо продукт, либо рецепт, но не оба сразу. */
 export interface AddDiaryEntryRequest {
   meal: MealKind;
