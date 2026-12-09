@@ -25,6 +25,9 @@ export class LoginPage {
   protected readonly error = signal<string | null>(null);
   protected readonly showPassword = signal(false);
 
+  /** Сессия истекла: interceptor вернул сюда с меткой ?expired=1. */
+  protected readonly expired = signal(new URLSearchParams(location.search).has('expired'));
+
   /** Четность переключателя: меняет класс, чтобы анимация запускалась заново. */
   protected readonly swap = signal(0);
   protected readonly isRegister = () => this.mode() === 'register';

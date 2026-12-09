@@ -89,3 +89,14 @@ form {
     }
   }
 }
+
+/* Подсказка «сессия истекла»: не ошибка, поэтому мягкий фиолетовый блок. */
+.notice {
+  margin: 1rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--color-violet-border);
+  border-radius: 10px;
+  background: var(--color-violet-soft);
+  color: var(--color-text);
+  font-size: 0.9rem;
+}

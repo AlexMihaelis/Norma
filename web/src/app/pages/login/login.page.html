@@ -2,6 +2,10 @@
   <h1 [class.accent]="isRegister()">{{ isRegister() ? 'Регистрация' : 'Вход' }}</h1>
   <p class="muted">Норма - дневник питания, веса и активности.</p>
 
+  @if (expired()) {
+    <p class="notice">Сессия истекла - войди снова, чтобы продолжить.</p>
+  }
+
   <form
     [formGroup]="form"
     (ngSubmit)="submit()"
