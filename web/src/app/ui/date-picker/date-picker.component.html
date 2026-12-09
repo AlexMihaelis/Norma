@@ -19,8 +19,8 @@
       [value]="text()"
       [attr.placeholder]="placeholder()"
       (input)="onInput($any($event.target).value)"
-      (blur)="onBlur()"
-      (keydown.enter)="onBlur()"
+      (blur)="commit()"
+      (keydown.enter)="commit()"
     />
 
     <button type="button" class="field-calendar-button" aria-label="Открыть календарь" (click)="toggle()">

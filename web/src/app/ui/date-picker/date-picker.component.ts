@@ -102,13 +102,22 @@ export class DatePickerComponent {
     return cells;
   });
 
-  /** Ручной ввод: принимаем дату, когда она сложилась в полную и допустимую. */
+  /** Ручной ввод: не трогаем набранный текст, только подсвечиваем ошибку. */
   protected onInput(raw: string): void {
     this.text.set(raw);
+    this.invalid.set(raw.trim() !== '' && this.parseText(raw) === null);
+  }
 
-    if (raw.trim() === '') {
+  /** Значение фиксируем на blur или Enter - тогда поле можно переформатировать. */
+  protected commit(): void {
+    const raw = this.text().trim();
+
+    if (raw === '') {
       this.invalid.set(false);
-      this.valueChange.emit(null);
+
+      if (this.value() !== null) {
+        this.valueChange.emit(null);
+      }
 
       return;
     }
@@ -116,13 +125,16 @@ export class DatePickerComponent {
     const iso = this.parseText(raw);
 
     if (iso === null) {
-      this.invalid.set(true);
+      this.onBlur();
 
       return;
     }
 
     this.invalid.set(false);
-    this.valueChange.emit(iso);
+
+    if (iso !== this.value()) {
+      this.valueChange.emit(iso);
+    }
   }
 
   /** Ушли из поля с недописанной датой - возвращаем последнее нормальное значение. */
@@ -210,27 +222,28 @@ export class DatePickerComponent {
     return new Date(year, month - 1, day);
   }
 
+  /** Формат поля - только для честного ISO; иначе пустая строка, а не «undefined». */
   private formatInput(iso: string): string {
-    const [year, month, day] = iso.split('-');
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
 
-    return `${day}.${month}.${year}`;
+    return match === null ? '' : `${match[3]}.${match[2]}.${match[1]}`;
   }
 
   /**
    * Ручной разбор: «10.11.2001», «10,11,2001», «10/11/01», «10-11-2001»,
-   * «2001-11-10». Двузначный год считаем 20xx.
+   * «2001-11-10». Двузначный год считаем 20xx, год ограничен 1900 - текущим.
    */
   private parseText(raw: string): string | null {
     const normalized = raw.trim().replace(/[,\s]+/g, '.').replace(/[/-]/g, '.');
     const parts = normalized.split('.').filter((part) => part !== '');
 
+    if (parts.length !== 3 || parts.some((part) => !/^\d{1,4}$/.test(part))) {
+      return null;
+    }
+
     let day: number;
     let month: number;
     let year: number;
-
-    if (parts.length !== 3) {
-      return null;
-    }
 
     if (parts[0].length === 4) {
       year = Number(parts[0]);
@@ -242,12 +255,25 @@ export class DatePickerComponent {
       year = Number(parts[2]);
     }
 
-    if (!Number.isInteger(day) || !Number.isInteger(month) || !Number.isInteger(year)) {
+    if (parts[0].length === 4 && (parts[1].length > 2 || parts[2].length > 2)) {
+      return null;
+    }
+
+    if (parts[0].length !== 4 && (parts[0].length > 2 || parts[1].length > 2)) {
       return null;
     }
 
     if (year < 100) {
       year += 2000;
+    }
+
+    // Год должен быть настоящим: «20200» и «+020200» - не дата.
+    if (year < 1900 || year > new Date().getFullYear()) {
+      return null;
+    }
+
+    if (day < 1 || day > 31 || month < 1 || month > 12) {
+      return null;
     }
 
     const date = new Date(year, month - 1, day);
