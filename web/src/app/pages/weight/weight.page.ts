@@ -13,6 +13,7 @@ import {
 } from '../../core/api.models';
 import { WeightService } from '../../core/weight.service';
 import { describeProblem } from '../../core/problem';
+import { parseDecimal } from '../../core/number';
 import { WeightChartComponent } from './weight-chart.component';
 import { ZoneScaleComponent } from './zone-scale.component';
 
@@ -61,8 +62,9 @@ export class WeightPage implements OnInit {
   protected readonly bmiZoneLabels = ['Низкий', 'Нормальный', 'Высокий', 'Очень высокий'] as const;
 
   protected readonly form = new FormGroup({
-    kg: new FormControl<number | null>(null),
-    date: new FormControl(this.today),
+    // Поле текстовое: «72,2» и «72.2» должны приниматься одинаково.
+    kg: new FormControl('', { nonNullable: true }),
+    date: new FormControl(this.today, { nonNullable: true }),
   });
 
   protected readonly bodyKinds: BodyMeasurementKind[] = [
@@ -75,20 +77,21 @@ export class WeightPage implements OnInit {
   ];
 
   protected readonly bodyOpen = signal(false);
-  protected readonly bodyValues = signal<Record<BodyMeasurementKind, number | null>>({
-    Chest: null,
-    Waist: null,
-    Hips: null,
-    Thigh: null,
-    Shoulder: null,
-    Calf: null,
+  /** Сырой ввод по видам обхватов: храним текст, а не число, иначе запятая теряется. */
+  protected readonly bodyValues = signal<Record<BodyMeasurementKind, string>>({
+    Chest: '',
+    Waist: '',
+    Hips: '',
+    Thigh: '',
+    Shoulder: '',
+    Calf: '',
   });
   protected readonly bodyDate = signal(this.today);
   protected readonly bodyBusy = signal(false);
   protected readonly bodyError = signal<string | null>(null);
 
   protected readonly editingId = signal<string | null>(null);
-  protected readonly editKg = signal<number | null>(null);
+  protected readonly editKgText = signal('');
   protected readonly editDate = signal('');
   protected readonly editBusy = signal(false);
   protected readonly editError = signal<string | null>(null);
@@ -265,9 +268,14 @@ export class WeightPage implements OnInit {
 
   protected submit(): void {
     const value = this.form.getRawValue();
-    const kg = value.kg;
+    const kg = parseDecimal(value.kg);
 
-    if (kg === null || kg < 20 || kg > 500) {
+    if (kg === null) {
+      this.error.set('Введи вес числом, например 72,4 или 72.4.');
+      return;
+    }
+
+    if (kg < 20 || kg > 500) {
       this.error.set('Вес должен быть в диапазоне 20-500 кг.');
       return;
     }
@@ -281,7 +289,7 @@ export class WeightPage implements OnInit {
         this.busy.set(false);
         this.saved.set(true);
         this.weightModalOpen.set(false);
-        this.form.controls.kg.setValue(null);
+        this.form.controls.kg.setValue('');
         this.load();
       },
       error: (error: HttpErrorResponse) => {
@@ -307,7 +315,7 @@ export class WeightPage implements OnInit {
 
   protected openBody(): void {
     // Поля пустые, а прежние значения показываем подсказкой в placeholder.
-    this.bodyValues.set({ Chest: null, Waist: null, Hips: null, Thigh: null, Shoulder: null, Calf: null });
+    this.bodyValues.set({ Chest: '', Waist: '', Hips: '', Thigh: '', Shoulder: '', Calf: '' });
     this.bodyOpen.set(true);
     this.bodyError.set(null);
   }
@@ -328,40 +336,39 @@ export class WeightPage implements OnInit {
     }
   }
 
+  /** Храним ровно то, что набрал человек: «71,5» не должно превращаться в «71». */
   protected onBodyValue(kind: BodyMeasurementKind, raw: string): void {
-    const normalized = raw.replace(',', '.').trim();
-    const value = Number(normalized);
-    const safe = normalized === '' || Number.isNaN(value) ? null : value;
-
-    this.bodyValues.update((values) => ({ ...values, [kind]: safe }));
+    this.bodyValues.update((values) => ({ ...values, [kind]: raw }));
   }
 
   /** Отправляет только заполненные строки - незаполненные не трогаем. */
   protected saveBody(): void {
     const values = this.bodyValues();
-    const filled = this.bodyKinds.filter((kind) => values[kind] !== null);
+    const filled = this.bodyKinds.filter((kind) => values[kind].trim() !== '');
 
     if (filled.length === 0) {
       this.bodyError.set('Заполни хотя бы один обхват.');
       return;
     }
 
-    const invalid = filled.find((kind) => {
-      const cm = values[kind];
+    const parsed = new Map<BodyMeasurementKind, number>();
 
-      return cm === null || cm < 20 || cm > 300;
-    });
+    for (const kind of filled) {
+      const cm = parseDecimal(values[kind]);
 
-    if (invalid !== undefined) {
-      this.bodyError.set(`«${this.bodyTitles[invalid]}»: обхват должен быть 20-300 см.`);
-      return;
+      if (cm === null || cm < 20 || cm > 300) {
+        this.bodyError.set(`«${this.bodyTitles[kind]}»: обхват должен быть 20-300 см.`);
+        return;
+      }
+
+      parsed.set(kind, cm);
     }
 
     this.bodyBusy.set(true);
     this.bodyError.set(null);
 
     forkJoin(
-      filled.map((kind) => this.weights.addBodyMeasurement(kind, values[kind]!, this.bodyDate())),
+      filled.map((kind) => this.weights.addBodyMeasurement(kind, parsed.get(kind)!, this.bodyDate())),
     ).subscribe({
       next: () => {
         this.bodyBusy.set(false);
@@ -377,7 +384,7 @@ export class WeightPage implements OnInit {
 
   protected startEdit(entry: WeightEntry): void {
     this.editingId.set(entry.id);
-    this.editKg.set(entry.kg);
+    this.editKgText.set(this.format(entry.kg));
     this.editDate.set(entry.date);
     this.editError.set(null);
   }
@@ -388,21 +395,23 @@ export class WeightPage implements OnInit {
   }
 
   protected onEditKg(raw: string): void {
-    const normalized = raw.replace(',', '.').trim();
-    const value = Number(normalized);
-
-    this.editKg.set(normalized === '' || Number.isNaN(value) ? null : value);
+    this.editKgText.set(raw);
   }
 
   protected saveEdit(): void {
     const id = this.editingId();
-    const kg = this.editKg();
+    const kg = parseDecimal(this.editKgText());
 
     if (id === null) {
       return;
     }
 
-    if (kg === null || kg < 20 || kg > 500) {
+    if (kg === null) {
+      this.editError.set('Введи вес числом, например 72,4 или 72.4.');
+      return;
+    }
+
+    if (kg < 20 || kg > 500) {
       this.editError.set('Вес должен быть в диапазоне 20-500 кг.');
       return;
     }
