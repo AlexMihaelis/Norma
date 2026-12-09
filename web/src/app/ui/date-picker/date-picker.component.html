@@ -1,4 +1,4 @@
-<div class="picker">
+<div class="picker" (click)="$event.stopPropagation()">
   <button
     type="button"
     class="field"
@@ -13,15 +13,25 @@
   </button>
 
   @if (open()) {
-    <div class="backdrop" (click)="close()"></div>
-
     <div class="popup" role="dialog" aria-label="Выбор даты">
       <header class="popup-head">
         <button type="button" class="nav" aria-label="Предыдущий месяц" (click)="previousMonth()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
         </button>
 
-        <span class="month">{{ monthLabel() }}</span>
+        <div class="month-selects">
+          <select aria-label="Месяц" [value]="monthValue()" (change)="onMonthSelect($any($event.target).value)">
+            @for (month of months; track month; let index = $index) {
+              <option [value]="index">{{ month }}</option>
+            }
+          </select>
+
+          <select aria-label="Год" [value]="yearValue()" (change)="onYearSelect($any($event.target).value)">
+            @for (year of years; track year) {
+              <option [value]="year">{{ year }}</option>
+            }
+          </select>
+        </div>
 
         <button type="button" class="nav" aria-label="Следующий месяц" (click)="nextMonth()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>

@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { map, of, switchMap } from 'rxjs';
 import {
   ActivityLevel,
@@ -43,6 +44,7 @@ interface GoalPlan {
 export class ProfilePage implements OnInit {
   private readonly profiles = inject(ProfileService);
   private readonly weights = inject(WeightService);
+  private readonly router = inject(Router);
   protected readonly account = inject(AccountService);
 
   protected readonly busy = signal(false);
@@ -53,6 +55,11 @@ export class ProfilePage implements OnInit {
 
   /** Режим просмотра или правки: включается карандашом. */
   protected readonly editing = signal(false);
+
+  /** Онбординг после регистрации: шаги в модальном окне, а не длинная форма. */
+  protected readonly step = signal(1);
+  protected readonly totalSteps = 3;
+  private readonly completeOnboarding = signal(false);
 
   /** Последний сохраненный профиль - источник цифр для режима просмотра. */
   protected readonly profile = signal<Profile | null>(null);
@@ -357,6 +364,7 @@ export class ProfilePage implements OnInit {
 
     const nickname = this.nicknameInput().trim();
     const nicknameChanged = nickname !== (this.account.nickname() ?? '');
+    const finishesOnboarding = this.completeOnboarding();
 
     // Ник живет в отдельном эндпоинте: сохраняем его следом, чтобы одна кнопка
     // «Сохранить» записывала и профиль, и имя.
@@ -376,14 +384,59 @@ export class ProfilePage implements OnInit {
           this.editing.set(false);
           this.missingGoal.set(value.goal === null);
           this.onboarding.set(false);
+          this.completeOnboarding.set(false);
           this.profile.set(profile);
           this.fillForm(profile);
+
+          // Онбординг закончился: пишем стартовый вес (если его ввели) и уходим на главную.
+          if (finishesOnboarding) {
+            this.finishAfterOnboarding();
+          }
         },
         error: (error: HttpErrorResponse) => {
           this.busy.set(false);
           this.error.set(describeProblem(error));
         },
       });
+  }
+
+  protected nextStep(): void {
+    if (this.step() < this.totalSteps) {
+      this.step.update((value) => value + 1);
+    }
+  }
+
+  protected prevStep(): void {
+    if (this.step() > 1) {
+      this.step.update((value) => value - 1);
+    }
+  }
+
+  /** «Заполню позже»: не запираем в онбординге, профиль можно дозаполнить позже. */
+  protected skipOnboarding(): void {
+    this.router.navigateByUrl('/');
+  }
+
+  /** «Готово» на последнем шаге: сохраняем профиль и открываем главную. */
+  protected finishOnboarding(): void {
+    this.completeOnboarding.set(true);
+    this.submit();
+  }
+
+  /** Стартовый вес из онбординга: необязателен, ошибка не мешает открыть главную. */
+  private finishAfterOnboarding(): void {
+    const kg = parseDecimal(this.weightInput());
+
+    if (kg === null || kg < 20 || kg > 500) {
+      this.router.navigateByUrl('/');
+
+      return;
+    }
+
+    this.weights.add(kg, toLocalIso(new Date())).subscribe({
+      next: () => this.router.navigateByUrl('/'),
+      error: () => this.router.navigateByUrl('/'),
+    });
   }
 
   /** Значения для режима просмотра: пустое поле честно показываем прочерком. */

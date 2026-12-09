@@ -220,9 +220,9 @@
 
 .auth-shell {
   display: grid;
-  place-items: center;
+  place-items: start center;
   min-height: 100vh;
-  padding: var(--space-16);
+  padding: clamp(24px, 7vh, 88px) var(--space-16) var(--space-32);
 }
 
 /* ---------- Узкие экраны ---------- */

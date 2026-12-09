@@ -40,12 +40,6 @@
   stroke-linejoin: round;
 }
 
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-}
-
 /* Выпадающий календарь: месяц, дни недели, сетка и очистка. */
 .popup {
   position: absolute;
@@ -64,14 +58,33 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 10px;
 }
 
-.month {
-  color: var(--color-text);
-  font-size: 15px;
-  font-weight: 700;
-  text-transform: capitalize;
+/* Месяц и год списками: до 2001 года не надо листать стрелками. */
+.month-selects {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+
+  select {
+    flex: 0 0 auto;
+    padding: 2px;
+    border: none;
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    text-transform: capitalize;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--color-violet);
+    }
+  }
 }
 
 .nav {

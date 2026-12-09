@@ -7,10 +7,26 @@ interface DayCell {
   disabled: boolean;
 }
 
+/** Месяцы для быстрого выбора: листать по одному до 2001 года слишком долго. */
+const MONTHS = [
+  'январь',
+  'февраль',
+  'март',
+  'апрель',
+  'май',
+  'июнь',
+  'июль',
+  'август',
+  'сентябрь',
+  'октябрь',
+  'ноябрь',
+  'декабрь',
+];
+
 /**
  * Поле даты с календарем в стиле макета: показывает «14 августа 1994», по клику
- * раскрывает месяц. Нативный `input type="date"` выглядит по-разному в каждом
- * браузере и не дает подсветить сегодня - поэтому свой.
+ * раскрывает месяц. Месяц и год выбираются списками - чтобы ввести дату
+ * рождения, не нужно листать сотню месяцев стрелками.
  */
 @Component({
   selector: 'app-date-picker',
@@ -32,6 +48,15 @@ export class DatePickerComponent {
   protected readonly month = signal(this.startOfMonth(new Date()));
   protected readonly todayIso = toLocalIso(new Date());
 
+  protected readonly months = MONTHS;
+
+  /** Года для выбора: от текущего назад на 100 лет. */
+  protected readonly years = (() => {
+    const current = new Date().getFullYear();
+
+    return Array.from({ length: 101 }, (_, index) => current - index);
+  })();
+
   constructor() {
     // Открыли календарь - показываем месяц выбранной даты, а не текущий.
     effect(() => {
@@ -52,6 +77,9 @@ export class DatePickerComponent {
   protected readonly monthLabel = computed(() =>
     this.month().toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }),
   );
+
+  protected readonly monthValue = computed(() => this.month().getMonth());
+  protected readonly yearValue = computed(() => this.month().getFullYear());
 
   /** Дни месяца с пустыми клетками до понедельника первой недели. */
   protected readonly days = computed<DayCell[]>(() => {
@@ -95,6 +123,16 @@ export class DatePickerComponent {
     this.month.set(new Date(month.getFullYear(), month.getMonth() + 1, 1));
   }
 
+  protected onMonthSelect(raw: string): void {
+    const month = this.month();
+    this.month.set(new Date(month.getFullYear(), Number(raw), 1));
+  }
+
+  protected onYearSelect(raw: string): void {
+    const month = this.month();
+    this.month.set(new Date(Number(raw), month.getMonth(), 1));
+  }
+
   protected select(iso: string): void {
     this.valueChange.emit(iso);
     this.close();
@@ -113,8 +151,20 @@ export class DatePickerComponent {
     return this.todayIso === iso;
   }
 
+  /** Клик вне поля закрывает календарь, но не мешает другим полям страницы. */
+  @HostListener('document:click')
+  protected onDocumentClick(): void {
+    this.close();
+  }
+
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
+    this.close();
+  }
+
+  /** Прокрутка уводит поле вверх - календарь без привязки к нему только мешает. */
+  @HostListener('window:scroll')
+  protected onScroll(): void {
     this.close();
   }
 
