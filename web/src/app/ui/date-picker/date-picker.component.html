@@ -1,0 +1,65 @@
+<div class="picker">
+  <button
+    type="button"
+    class="field"
+    [class.empty]="value() === null"
+    [attr.aria-expanded]="open()"
+    (click)="toggle()"
+  >
+    <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM8 3v4M16 3v4M4 11h16" />
+    </svg>
+    <span class="field-label">{{ label() }}</span>
+  </button>
+
+  @if (open()) {
+    <div class="backdrop" (click)="close()"></div>
+
+    <div class="popup" role="dialog" aria-label="Выбор даты">
+      <header class="popup-head">
+        <button type="button" class="nav" aria-label="Предыдущий месяц" (click)="previousMonth()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+        </button>
+
+        <span class="month">{{ monthLabel() }}</span>
+
+        <button type="button" class="nav" aria-label="Следующий месяц" (click)="nextMonth()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+        </button>
+      </header>
+
+      <div class="weekdays" aria-hidden="true">
+        <span>Пн</span>
+        <span>Вт</span>
+        <span>Ср</span>
+        <span>Чт</span>
+        <span>Пт</span>
+        <span>Сб</span>
+        <span>Вс</span>
+      </div>
+
+      <div class="grid">
+        @for (cell of days(); track cell.iso) {
+          @if (cell.day === 0) {
+            <span class="empty-cell"></span>
+          } @else {
+            <button
+              type="button"
+              class="day"
+              [class.selected]="isSelected(cell.iso)"
+              [class.today]="isToday(cell.iso)"
+              [disabled]="cell.disabled"
+              (click)="select(cell.iso)"
+            >
+              {{ cell.day }}
+            </button>
+          }
+        }
+      </div>
+
+      <footer class="popup-foot">
+        <button type="button" class="clear" (click)="clear()">Очистить</button>
+      </footer>
+    </div>
+  }
+</div>

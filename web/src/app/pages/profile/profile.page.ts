@@ -2,9 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { map, of, switchMap } from 'rxjs';
 import {
   ActivityLevel,
   Goal,
+  Profile,
   Sex,
   WeightEntry,
   activityTitles,
@@ -16,6 +18,7 @@ import { parseDecimal } from '../../core/number';
 import { toLocalIso } from '../../core/date';
 import { AccountService } from '../../core/account.service';
 import { WeightService } from '../../core/weight.service';
+import { DatePickerComponent } from '../../ui/date-picker/date-picker.component';
 import { ProfileService } from './profile.service';
 
 /** Прогресс к цели: что делаем с весом и сколько уже пройдено. */
@@ -27,13 +30,13 @@ interface GoalPlan {
 }
 
 /**
- * Экран профиля: данные, из которых считается цель и БЖУ, плюс аккаунт (ник и
- * аватар). Текущий вес здесь только показывается - он ведется замерами на
- * экране «Мой прогресс».
+ * Экран профиля: шапка с фото, именем и датой рождения, две карточки данных
+ * (основное и цель) и прогресс к цели. Пока не нажат карандаш в правом верхнем
+ * углу, все поля только показываются - случайно ничего не поменять.
  */
 @Component({
   selector: 'app-profile-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, DatePickerComponent],
   templateUrl: './profile.page.html',
   styleUrl: './profile.page.scss',
 })
@@ -48,6 +51,12 @@ export class ProfilePage implements OnInit {
   protected readonly missingGoal = signal(false);
   protected readonly onboarding = signal(false);
 
+  /** Режим просмотра или правки: включается карандашом. */
+  protected readonly editing = signal(false);
+
+  /** Последний сохраненный профиль - источник цифр для режима просмотра. */
+  protected readonly profile = signal<Profile | null>(null);
+
   /** Замеры от новых к старым: первый - текущий, последний - старт наблюдения. */
   protected readonly weightEntries = signal<WeightEntry[]>([]);
   protected readonly weightInput = signal('');
@@ -56,17 +65,16 @@ export class ProfilePage implements OnInit {
   protected readonly weightError = signal<string | null>(null);
 
   protected readonly nicknameInput = signal('');
-  protected readonly nicknameEditing = signal(false);
   protected readonly nicknameBusy = signal(false);
   protected readonly accountError = signal<string | null>(null);
   protected readonly accountSaved = signal(false);
 
-  /** Сохраненные цель и желаемый вес - для карточки прогресса, а не черновика формы. */
-  protected readonly profileGoal = signal<Goal | null>(null);
-  protected readonly profileTarget = signal<number | null>(null);
+  protected readonly avatarModal = signal(false);
 
   /** Потолок как на сервере: 256 КБ на картинку. */
   private readonly maxAvatarBytes = 256 * 1024;
+
+  protected readonly todayIso = toLocalIso(new Date());
 
   protected readonly sexTitles = sexTitles;
   protected readonly activityTitles = activityTitles;
@@ -84,7 +92,7 @@ export class ProfilePage implements OnInit {
 
   protected readonly form = new FormGroup({
     sex: new FormControl<Sex | null>(null),
-    birthDate: new FormControl(''),
+    birthDate: new FormControl('', { nonNullable: true }),
     heightCm: new FormControl<number | null>(null),
     activity: new FormControl<ActivityLevel | null>(null),
     goal: new FormControl<Goal | null>(null),
@@ -95,16 +103,35 @@ export class ProfilePage implements OnInit {
 
   protected readonly currentWeight = computed(() => this.weightEntries()[0] ?? null);
 
-  /** Полоса «О целях»: от первого замера к желаемому весу. */
-  protected readonly goalPlan = computed<GoalPlan | null>(() => {
-    const entries = this.weightEntries();
-    const target = this.profileTarget();
-    const goal = this.profileGoal();
+  /** Дата рождения и возраст для шапки: «14 августа 1994 · 31 год». */
+  protected readonly birthLabel = computed(() => {
+    const birthDate = this.profile()?.birthDate;
 
-    if (entries.length === 0 || target === null) {
+    if (!birthDate) {
       return null;
     }
 
+    const date = this.parseIso(birthDate);
+    const formatted = date.toLocaleDateString('ru-RU', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+    const age = this.ageOf(date);
+
+    return age === null ? formatted : `${formatted} · ${age}`;
+  });
+
+  /** Полоса «О целях»: от первого замера к желаемому весу. */
+  protected readonly goalPlan = computed<GoalPlan | null>(() => {
+    const entries = this.weightEntries();
+    const profile = this.profile();
+
+    if (entries.length === 0 || profile === null || profile.targetWeightKg === null) {
+      return null;
+    }
+
+    const target = profile.targetWeightKg;
     const current = entries[0].kg;
     const start = entries[entries.length - 1].kg;
     const total = Math.abs(start - target);
@@ -112,9 +139,9 @@ export class ProfilePage implements OnInit {
     const percent = total === 0 ? 100 : Math.min(100, Math.max(0, Math.round((done / total) * 100)));
 
     const title =
-      goal === 'Gain'
+      profile.goal === 'Gain'
         ? `Набор веса на ${this.formatShort(total)} кг`
-        : goal === 'Lose'
+        : profile.goal === 'Lose'
           ? `Снижение веса на ${this.formatShort(total)} кг`
           : 'Поддержание веса';
 
@@ -129,7 +156,7 @@ export class ProfilePage implements OnInit {
   /** Сколько всего килограммов отделяет первый замер от желаемого веса. */
   protected readonly goalTotal = computed(() => {
     const entries = this.weightEntries();
-    const target = this.profileTarget();
+    const target = this.profile()?.targetWeightKg ?? null;
 
     if (entries.length === 0 || target === null) {
       return null;
@@ -144,27 +171,48 @@ export class ProfilePage implements OnInit {
     this.profiles.get().subscribe({
       next: (profile) => {
         if (profile === null) {
+          // Профиля еще нет - сразу открываем правку, иначе нечего заполнять.
           this.onboarding.set(true);
+          this.editing.set(true);
           return;
         }
 
-        this.form.patchValue({
-          sex: profile.sex,
-          birthDate: profile.birthDate ?? '',
-          heightCm: profile.heightCm,
-          activity: profile.activity,
-          goal: profile.goal,
-          targetWeightKg: this.formatInput(profile.targetWeightKg),
-          kgPerWeek: this.formatInput(profile.kgPerWeek, 2),
-        });
-
-        this.profileGoal.set(profile.goal);
-        this.profileTarget.set(profile.targetWeightKg);
+        this.profile.set(profile);
+        this.fillForm(profile);
       },
       error: (error: HttpErrorResponse) => this.error.set(describeProblem(error)),
     });
 
     this.reloadWeight();
+  }
+
+  /** Карандаш в правом верхнем углу: поля становятся редактируемыми. */
+  protected startEdit(): void {
+    const profile = this.profile();
+
+    if (profile !== null) {
+      this.fillForm(profile);
+    }
+
+    this.nicknameInput.set(this.account.nickname() ?? '');
+    this.saved.set(false);
+    this.editing.set(true);
+  }
+
+  protected cancelEdit(): void {
+    const profile = this.profile();
+
+    if (profile !== null) {
+      this.fillForm(profile);
+    }
+
+    this.editing.set(false);
+    this.error.set(null);
+    this.weightError.set(null);
+  }
+
+  protected onBirthDate(iso: string | null): void {
+    this.form.controls.birthDate.setValue(iso ?? '');
   }
 
   /** Первый замер можно записать прямо здесь: без веса цель не посчитать. */
@@ -201,35 +249,6 @@ export class ProfilePage implements OnInit {
     this.weightInput.set(raw);
   }
 
-  protected startNicknameEdit(): void {
-    this.nicknameInput.set(this.account.nickname() ?? this.account.displayName());
-    this.nicknameEditing.set(true);
-    this.accountError.set(null);
-  }
-
-  protected cancelNickname(): void {
-    this.nicknameEditing.set(false);
-    this.accountError.set(null);
-  }
-
-  protected saveNickname(): void {
-    this.nicknameBusy.set(true);
-    this.accountSaved.set(false);
-    this.accountError.set(null);
-
-    this.account.updateNickname(this.nicknameInput().trim()).subscribe({
-      next: () => {
-        this.nicknameBusy.set(false);
-        this.nicknameEditing.set(false);
-        this.accountSaved.set(true);
-      },
-      error: (error: HttpErrorResponse) => {
-        this.nicknameBusy.set(false);
-        this.accountError.set(describeProblem(error));
-      },
-    });
-  }
-
   protected onAvatarSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -256,7 +275,10 @@ export class ProfilePage implements OnInit {
       this.accountError.set(null);
 
       this.account.uploadAvatar(dataUrl).subscribe({
-        next: () => this.accountSaved.set(true),
+        next: () => {
+          this.accountSaved.set(true);
+          this.avatarModal.set(false);
+        },
         error: (error: HttpErrorResponse) => this.accountError.set(describeProblem(error)),
       });
     };
@@ -265,11 +287,22 @@ export class ProfilePage implements OnInit {
     input.value = '';
   }
 
+  protected openAvatar(): void {
+    this.avatarModal.set(true);
+  }
+
+  protected closeAvatar(): void {
+    this.avatarModal.set(false);
+  }
+
   protected removeAvatar(): void {
     this.accountError.set(null);
 
     this.account.removeAvatar().subscribe({
-      next: () => this.accountSaved.set(true),
+      next: () => {
+        this.accountSaved.set(true);
+        this.avatarModal.set(false);
+      },
       error: (error: HttpErrorResponse) => this.accountError.set(describeProblem(error)),
     });
   }
@@ -312,30 +345,82 @@ export class ProfilePage implements OnInit {
 
     // Пустая дата приходит строкой '', на сервер уходит null - иначе не пройдет
     // разбор DateOnly.
+    const request = {
+      sex: value.sex,
+      birthDate: value.birthDate === '' ? null : value.birthDate,
+      heightCm: value.heightCm,
+      activity: value.activity,
+      goal: value.goal,
+      targetWeightKg,
+      kgPerWeek,
+    };
+
+    const nickname = this.nicknameInput().trim();
+    const nicknameChanged = nickname !== (this.account.nickname() ?? '');
+
+    // Ник живет в отдельном эндпоинте: сохраняем его следом, чтобы одна кнопка
+    // «Сохранить» записывала и профиль, и имя.
     this.profiles
-      .save({
-        sex: value.sex,
-        birthDate: value.birthDate === '' ? null : value.birthDate,
-        heightCm: value.heightCm,
-        activity: value.activity,
-        goal: value.goal,
-        targetWeightKg,
-        kgPerWeek,
-      })
+      .save(request)
+      .pipe(
+        switchMap((profile) =>
+          nicknameChanged
+            ? this.account.updateNickname(nickname).pipe(map(() => profile))
+            : of(profile),
+        ),
+      )
       .subscribe({
-        next: () => {
+        next: (profile) => {
           this.busy.set(false);
           this.saved.set(true);
+          this.editing.set(false);
           this.missingGoal.set(value.goal === null);
           this.onboarding.set(false);
-          this.profileGoal.set(value.goal);
-          this.profileTarget.set(targetWeightKg);
+          this.profile.set(profile);
+          this.fillForm(profile);
         },
         error: (error: HttpErrorResponse) => {
           this.busy.set(false);
           this.error.set(describeProblem(error));
         },
       });
+  }
+
+  /** Значения для режима просмотра: пустое поле честно показываем прочерком. */
+  protected sexLabel(): string {
+    const sex = this.profile()?.sex;
+
+    return sex ? this.sexTitles[sex] : '—';
+  }
+
+  protected heightLabel(): string {
+    const height = this.profile()?.heightCm;
+
+    return height === null || height === undefined ? '—' : `${height} см`;
+  }
+
+  protected activityLabel(): string {
+    const activity = this.profile()?.activity;
+
+    return activity ? this.activityTitles[activity] : '—';
+  }
+
+  protected goalLabel(): string {
+    const goal = this.profile()?.goal;
+
+    return goal ? this.goalTitles[goal] : '—';
+  }
+
+  protected targetLabel(): string {
+    const target = this.profile()?.targetWeightKg;
+
+    return target === null || target === undefined ? '—' : `${this.formatShort(target)} кг`;
+  }
+
+  protected paceLabel(): string {
+    const pace = this.profile()?.kgPerWeek;
+
+    return pace === null || pace === undefined ? '—' : `${this.formatInput(pace, 2)} кг/нед`;
   }
 
   protected format(value: number | null | undefined): string {
@@ -354,15 +439,26 @@ export class ProfilePage implements OnInit {
     return value === null || value === undefined ? '' : String(Number(value.toFixed(digits))).replace('.', ',');
   }
 
-  /** Возраст из даты рождения: показываем рядом с датой, чтобы не считать в голове. */
-  protected ageLabel(): string | null {
-    const birthDate = this.form.controls.birthDate.value;
+  private fillForm(profile: Profile): void {
+    this.form.patchValue({
+      sex: profile.sex,
+      birthDate: profile.birthDate ?? '',
+      heightCm: profile.heightCm,
+      activity: profile.activity,
+      goal: profile.goal,
+      targetWeightKg: this.formatInput(profile.targetWeightKg),
+      kgPerWeek: this.formatInput(profile.kgPerWeek, 2),
+    });
+  }
 
-    if (!birthDate) {
-      return null;
-    }
+  private parseIso(iso: string): Date {
+    const [year, month, day] = iso.split('-').map(Number);
 
-    const birth = new Date(birthDate);
+    return new Date(year, month - 1, day);
+  }
+
+  /** Возраст словами: «31 год», «22 года», «25 лет». */
+  private ageOf(birth: Date): string | null {
     const now = new Date();
     let age = now.getFullYear() - birth.getFullYear();
     const monthDiff = now.getMonth() - birth.getMonth();

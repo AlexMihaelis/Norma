@@ -1,4 +1,4 @@
-/* Профиль: шапка с аватаром, основные данные строками и прогресс к цели. */
+/* Профиль: шапка с фото, две карточки данных и прогресс к цели. */
 
 :host {
   display: flex;
@@ -15,6 +15,21 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+.profile-form {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Карандаш правки живет в правом верхнем углу экрана. */
+.profile-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-height: 38px;
+  margin-bottom: 6px;
 }
 
 .card {
@@ -49,32 +64,38 @@
   }
 }
 
-/* ---------- Шапка: аватар и имя ---------- */
+/* ---------- Шапка: аватар, имя, дата рождения ---------- */
 
 .profile-head {
   display: flex;
   align-items: center;
-  gap: clamp(20px, 1.6vw, 30px);
-  margin-bottom: 22px;
+  gap: clamp(22px, 1.8vw, 34px);
+  margin-bottom: 26px;
+}
+
+.avatar-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
 }
 
 .avatar {
-  position: relative;
-  flex: 0 0 auto;
-  width: clamp(88px, 7vw, 116px);
-  height: clamp(88px, 7vw, 116px);
+  width: clamp(112px, 8.5vw, 148px);
+  height: clamp(112px, 8.5vw, 148px);
   padding: 0;
-  overflow: visible;
+  overflow: hidden;
   border: 4px solid var(--color-surface);
   border-radius: 50%;
   background: var(--color-violet-soft);
   color: var(--color-violet);
-  box-shadow: 0 10px 30px rgb(76 60 160 / 16%);
+  box-shadow: 0 12px 34px rgb(76 60 160 / 18%);
+  cursor: pointer;
 
   img {
     width: 100%;
     height: 100%;
-    border-radius: 50%;
     object-fit: cover;
   }
 }
@@ -84,23 +105,77 @@
   place-items: center;
   width: 100%;
   height: 100%;
-  font-size: clamp(28px, 2.2vw, 38px);
+  font-size: clamp(34px, 2.6vw, 46px);
   font-weight: 800;
   text-transform: uppercase;
+
+  &.big {
+    font-size: 76px;
+  }
 }
 
-.avatar-badge {
-  position: absolute;
-  right: 0;
-  bottom: 2px;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 2px solid var(--color-surface);
-  border-radius: 50%;
-  background: var(--color-violet);
-  color: #fff;
+.change-photo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-violet);
+  font: inherit;
+  font-size: 13px;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.name {
+  margin: 0;
+  color: var(--color-text);
+  font-size: clamp(30px, 2.4vw, 40px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.name-input {
+  width: min(360px, 100%);
+  padding: 8px 14px;
+  border: 1px solid #e4e0f2;
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: clamp(24px, 2vw, 32px);
+  font-weight: 800;
+}
+
+.birth {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: clamp(14px, 1vw, 17px);
 
   svg {
     width: 17px;
@@ -113,76 +188,26 @@
   }
 }
 
-.identity {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.name-row {
+.birth-edit {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.name {
-  margin: 0;
-  color: var(--color-text);
-  font-size: clamp(28px, 2.2vw, 38px);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-.edit-button {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--color-violet-soft);
-  color: var(--color-violet);
-
-  svg {
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  &:hover {
-    background: var(--color-violet-border);
-  }
+  flex-wrap: wrap;
 }
 
 .email {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: 14px;
 }
 
-.nickname-edit {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+/* ---------- Две карточки рядом ---------- */
 
-  input {
-    width: min(280px, 60vw);
-    padding: 10px 14px;
-    border: 1px solid #e4e0f2;
-    border-radius: 12px;
-    font-size: 15px;
-  }
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
 }
-
-/* ---------- Строки данных ---------- */
 
 .rows {
   display: flex;
@@ -194,7 +219,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 13px 0;
+  min-height: 52px;
+  padding: 8px 0;
   border-bottom: 1px solid #f3f0fb;
 
   &:last-child {
@@ -203,20 +229,31 @@
 }
 
 .row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: clamp(14px, 1vw, 16px);
 }
 
 .row-value {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
   min-width: 0;
+
+  .value {
+    color: var(--color-text);
+    font-size: clamp(15px, 1.05vw, 17px);
+    font-weight: 600;
+    text-align: right;
+  }
 
   input,
   select {
-    width: 190px;
+    width: 100%;
+    min-width: 160px;
+    max-width: 220px;
     padding: 10px 14px;
     border: 1px solid #e8e4f5;
     border-radius: 12px;
@@ -238,40 +275,12 @@
   }
 }
 
-.row-note {
-  color: var(--color-text-muted);
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.row-static {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-
-  strong {
-    font-size: 16px;
-  }
-
-  a {
-    color: var(--color-violet);
-    font-size: 13px;
-  }
-}
-
-.weight-add {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-
-  input {
-    width: 150px;
-  }
-}
-
 /* ---------- Кнопки ---------- */
 
 .primary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 12px 24px;
   border: none;
   border-radius: 12px;
@@ -282,6 +291,16 @@
   font-weight: 600;
   box-shadow: 0 8px 20px rgb(108 92 231 / 22%);
   transition: background 0.15s ease;
+
+  svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
 
   &:hover:not(:disabled) {
     background: var(--color-violet-dark);
@@ -298,29 +317,78 @@
   }
 }
 
+.edit-button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-violet-soft);
+  color: var(--color-violet);
+
+  svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:hover {
+    background: var(--color-violet-border);
+  }
+}
+
 .link {
   padding: 0;
   border: none;
   background: none;
   color: var(--color-violet);
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
 
   &:hover {
     text-decoration: underline;
   }
 }
 
-/* ---------- Подвал карточки ---------- */
+.danger-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border: 1px solid #f6d6d2;
+  border-radius: 12px;
+  background: #fff5f4;
+  color: #b0433a;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
 
-.card-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 18px;
+  svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
 }
 
+/* ---------- Сообщения ---------- */
+
 .ok {
-  margin: 14px 0 0;
+  margin: 0 0 14px;
   padding: 10px 14px;
   border: 1px solid #cde8d9;
   border-radius: 12px;
@@ -335,7 +403,7 @@
 }
 
 .hint-block {
-  margin: 14px 0 0;
+  margin: 0 0 14px;
   padding: 10px 14px;
   border: 1px solid #fbe3b5;
   border-radius: 12px;
@@ -345,6 +413,44 @@
 }
 
 /* ---------- О целях ---------- */
+
+.goals-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.current-weight {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.weight-value {
+  color: var(--color-text);
+  font-size: clamp(30px, 2.4vw, 40px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.weight-unit {
+  color: var(--color-text-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.weight-link {
+  margin-left: 8px;
+  color: var(--color-violet);
+  font-size: 13px;
+}
 
 .goal-head {
   display: flex;
@@ -356,18 +462,18 @@
 
 .goal-title {
   color: var(--color-text);
-  font-size: clamp(16px, 1.05vw, 19px);
+  font-size: clamp(16px, 1.1vw, 20px);
   font-weight: 600;
 }
 
 .goal-percent {
   color: var(--color-violet);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .progress {
-  height: 12px;
+  height: 14px;
   overflow: hidden;
   border-radius: 999px;
   background: var(--color-track);
@@ -382,9 +488,25 @@
 }
 
 .goal-note {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 14px;
+}
+
+.weight-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+
+  input {
+    width: 190px;
+    padding: 10px 14px;
+    border: 1px solid #e8e4f5;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 15px;
+  }
 }
 
 .muted {
@@ -400,43 +522,141 @@
   font-size: 12px;
 }
 
+/* ---------- Модалка фото ---------- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: var(--space-16);
+  background: rgb(27 27 51 / 40%);
+  backdrop-filter: blur(2px);
+}
+
+.modal {
+  width: min(460px, 100%);
+  border-radius: 20px;
+  background: var(--color-surface);
+  box-shadow: 0 30px 80px rgb(27 27 51 / 28%);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 0;
+
+  h2 {
+    margin: 0;
+    color: var(--color-text);
+    font-size: 22px;
+    font-weight: 800;
+  }
+}
+
+.modal-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-track);
+  color: var(--color-text-muted);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.avatar-view {
+  display: grid;
+  place-items: center;
+  width: 280px;
+  height: 280px;
+  margin: 20px auto;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-violet-soft);
+  color: var(--color-violet);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 24px 22px;
+  flex-wrap: wrap;
+}
+
 /* ---------- Адаптив ---------- */
+
+@media (max-width: 980px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 @media (max-width: 640px) {
   .profile-head {
+    flex-direction: column;
     align-items: flex-start;
+  }
+
+  .avatar-block {
+    align-self: center;
+  }
+
+  .identity {
+    width: 100%;
   }
 
   .row {
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
+    gap: 6px;
   }
 
   .row-value {
     justify-content: flex-start;
 
+    .value {
+      text-align: left;
+    }
+
     input,
     select {
-      width: 100%;
+      max-width: none;
       text-align: left;
     }
   }
 
-  .weight-add {
-    width: 100%;
+  .goals-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
 
-    input {
-      flex: 1;
-      width: auto;
+  .modal-actions {
+    flex-direction: column-reverse;
+
+    .primary-button,
+    .danger-button {
+      justify-content: center;
+      width: 100%;
     }
   }
 
-  .card-actions {
-    justify-content: stretch;
-
-    .primary-button {
-      width: 100%;
-    }
+  .avatar-view {
+    width: 220px;
+    height: 220px;
   }
 }

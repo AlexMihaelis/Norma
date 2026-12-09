@@ -1,0 +1,180 @@
+:host {
+  display: inline-block;
+}
+
+.picker {
+  position: relative;
+}
+
+/* Поле-пилюля как в макете: дата и иконка календаря. */
+.field {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 1px solid #e8e4f5;
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--color-violet-border);
+  }
+
+  &.empty .field-label {
+    color: var(--color-text-muted);
+  }
+}
+
+.field-icon {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: var(--color-violet);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+/* Выпадающий календарь: месяц, дни недели, сетка и очистка. */
+.popup {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 50;
+  width: 300px;
+  padding: 14px;
+  border: 1px solid #ede9f9;
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: 0 20px 50px rgb(27 27 51 / 16%);
+}
+
+.popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.month {
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.nav {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-muted);
+
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:hover {
+    background: var(--color-violet-soft);
+    color: var(--color-violet);
+  }
+}
+
+.weekdays,
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.weekdays {
+  margin-bottom: 4px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+.day {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--color-violet-soft);
+  }
+
+  &.today {
+    border-color: var(--color-violet-border);
+  }
+
+  &.selected {
+    background: var(--color-violet);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  &:disabled {
+    color: #c9c4dc;
+    cursor: default;
+  }
+}
+
+.empty-cell {
+  height: 34px;
+}
+
+.popup-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #f3f0fb;
+}
+
+.clear {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-violet);
+  font: inherit;
+  font-size: 13px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 480px) {
+  .popup {
+    width: min(300px, calc(100vw - 32px));
+  }
+}
