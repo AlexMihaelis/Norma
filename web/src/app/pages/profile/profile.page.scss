@@ -412,29 +412,39 @@
   font-size: 14px;
 }
 
-/* ---------- О целях ---------- */
+/* ---------- О целях и текущий вес ---------- */
 
-.goals-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
+.goals-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+  gap: 18px;
+  align-items: stretch;
 
-  h2 {
-    margin: 0;
+  .card {
+    margin-bottom: 0;
   }
 }
 
-.current-weight {
+.goals-card {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.weight-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
 }
 
 .weight-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
   color: var(--color-text);
-  font-size: clamp(30px, 2.4vw, 40px);
+  font-size: clamp(34px, 2.6vw, 46px);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -446,10 +456,23 @@
   font-weight: 600;
 }
 
-.weight-link {
-  margin-left: 8px;
-  color: var(--color-violet);
+.weight-date {
+  margin: 0;
+  color: var(--color-text-muted);
   font-size: 13px;
+}
+
+.weight-empty {
+  margin: 0;
+  color: #b8b2cc;
+  font-size: clamp(34px, 2.6vw, 46px);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.weight-link {
+  color: var(--color-violet);
+  font-size: 14px;
 }
 
 .goal-head {
@@ -494,18 +517,24 @@
 }
 
 .weight-add {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
-  margin-top: 12px;
+  width: 100%;
+  margin-top: 8px;
 
   input {
-    width: 190px;
+    width: 100%;
     padding: 10px 14px;
     border: 1px solid #e8e4f5;
     border-radius: 12px;
     font: inherit;
     font-size: 15px;
+  }
+
+  .primary-button {
+    justify-content: center;
+    width: 100%;
   }
 }
 
@@ -600,7 +629,8 @@
 /* ---------- Адаптив ---------- */
 
 @media (max-width: 980px) {
-  .columns {
+  .columns,
+  .goals-row {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -637,12 +667,6 @@
       max-width: none;
       text-align: left;
     }
-  }
-
-  .goals-head {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
   }
 
   .modal-actions {

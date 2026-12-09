@@ -427,6 +427,11 @@ export class ProfilePage implements OnInit {
     return value === null || value === undefined ? '—' : value.toFixed(1).replace('.', ',');
   }
 
+  /** Дата замера: «10 ноября». */
+  protected formatDate(iso: string): string {
+    return new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  }
+
   /** Короткая запись без хвостового нуля: 5,0 -> «5», 2,5 -> «2,5». */
   protected formatShort(value: number | null | undefined): string {
     return value === null || value === undefined

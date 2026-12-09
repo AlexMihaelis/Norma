@@ -255,64 +255,67 @@
   </p>
 }
 
-<section class="card goals-card">
-  <div class="goals-head">
+<div class="goals-row">
+  <section class="card goals-card">
     <h2>О целях</h2>
 
-    <div class="current-weight">
-      @if (currentWeight(); as weight) {
-        <span class="weight-value">{{ format(weight.kg) }}</span>
-        <span class="weight-unit">кг</span>
-        <a class="weight-link" routerLink="/weight">изменить</a>
-      } @else {
-        <span class="weight-value">—</span>
-      }
-    </div>
-  </div>
+    @if (goalPlan(); as plan) {
+      <div class="goal-head">
+        <span class="goal-title">{{ plan.title }}</span>
+        <span class="goal-percent">{{ plan.percent }}%</span>
+      </div>
 
-  @if (goalPlan(); as plan) {
-    <div class="goal-head">
-      <span class="goal-title">{{ plan.title }}</span>
-      <span class="goal-percent">{{ plan.percent }}%</span>
-    </div>
+      <div class="progress" role="progressbar" [attr.aria-valuenow]="plan.percent" aria-valuemin="0" aria-valuemax="100">
+        <span class="progress-fill" [style.width.%]="plan.percent"></span>
+      </div>
 
-    <div class="progress" role="progressbar" [attr.aria-valuenow]="plan.percent" aria-valuemin="0" aria-valuemax="100">
-      <span class="progress-fill" [style.width.%]="plan.percent"></span>
-    </div>
-
-    <p class="goal-note">
-      @if (plan.achieved) {
-        Цель достигнута - можно ставить новую.
-      } @else {
-        Осталось {{ formatShort(plan.remaining) }} кг из {{ formatShort(goalTotal()) }}.
-      }
-    </p>
-  } @else if (currentWeight()) {
-    <p class="goal-note">
-      Впиши желаемый вес - покажем, сколько килограммов осталось до цели.
-    </p>
-  } @else {
-    <p class="goal-note">Без первого замера цель не посчитать. Запиши текущий вес:</p>
-
-    <span class="weight-add">
-      <input
-        type="text"
-        inputmode="decimal"
-        autocomplete="off"
-        placeholder="например, 68,5"
-        [value]="weightInput()"
-        (input)="onWeightInput($any($event.target).value)"
-      />
-      <button type="button" class="primary-button small" (click)="saveWeight()" [disabled]="weightBusy()">
-        {{ weightBusy() ? 'Сохраняю…' : 'Записать' }}
-      </button>
-    </span>
-
-    @if (weightError(); as message) {
-      <p class="error">{{ message }}</p>
+      <p class="goal-note">
+        @if (plan.achieved) {
+          Цель достигнута - можно ставить новую.
+        } @else {
+          Осталось {{ formatShort(plan.remaining) }} кг из {{ formatShort(goalTotal()) }}.
+        }
+      </p>
+    } @else if (currentWeight()) {
+      <p class="goal-note">
+        Впиши желаемый вес - покажем, сколько килограммов осталось до цели.
+      </p>
+    } @else {
+      <p class="goal-note">Без первого замера цель не посчитать - запиши вес в блоке справа.</p>
     }
-  }
-</section>
+  </section>
+
+  <section class="card weight-card">
+    <h2>Текущий вес</h2>
+
+    @if (currentWeight(); as weight) {
+      <p class="weight-value">
+        {{ format(weight.kg) }}<span class="weight-unit">кг</span>
+      </p>
+      <p class="weight-date">замер {{ formatDate(weight.date) }}</p>
+      <a class="weight-link" routerLink="/weight">изменить</a>
+    } @else {
+      <p class="weight-empty">—</p>
+      <span class="weight-add">
+        <input
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="например, 68,5"
+          aria-label="Текущий вес"
+          [value]="weightInput()"
+          (input)="onWeightInput($any($event.target).value)"
+        />
+        <button type="button" class="primary-button small" (click)="saveWeight()" [disabled]="weightBusy()">
+          {{ weightBusy() ? 'Сохраняю…' : 'Записать' }}
+        </button>
+      </span>
+      @if (weightError(); as message) {
+        <p class="error">{{ message }}</p>
+      }
+    }
+  </section>
+</div>
 
 @if (avatarModal()) {
   <div class="modal-backdrop" (click)="closeAvatar()">
