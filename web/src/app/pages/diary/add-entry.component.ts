@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap } from 'rxjs';
 import { FavoriteFood, FoodSummary, MealKind, RecipeSummary } from '../../core/api.models';
@@ -26,8 +26,9 @@ interface PickOption {
 }
 
 /**
- * Окно добавления еды в конкретный прием: поиск по продуктам и рецептам,
- * «часто выбираешь» из избранного и быстрая форма своего продукта.
+ * Содержимое окна добавления еды: поиск по продуктам и рецептам, блок подсказок
+ * (часто выбираешь, а у нового аккаунта - стартовый набор) и выбранная позиция
+ * с количеством. Форма своего продукта - отдельное окно родителя.
  */
 @Component({
   selector: 'app-add-entry',
@@ -45,40 +46,80 @@ export class AddEntryComponent implements OnInit {
   /** Прием, в который добавляем: выбран на экране дня. */
   readonly meal = input.required<MealKind>();
 
+  /** Созданный в соседнем окне продукт: сразу выбираем его в приеме. */
+  readonly preset = input<FoodSummary | null>(null);
+
   readonly added = output<void>();
+
+  /** Родитель открывает отдельное окно «Свой продукт». */
+  readonly createRequested = output<void>();
 
   protected readonly query = signal('');
   protected readonly results = signal<PickOption[]>([]);
   protected readonly searched = signal(false);
   protected readonly selected = signal<PickOption | null>(null);
+
+  /** «Часто выбираешь»: избранное, а если его нет - история или стартовый набор. */
   protected readonly favorites = signal<PickOption[]>([]);
+  protected readonly suggestions = signal<PickOption[]>([]);
+  protected readonly suggestionsFromHistory = signal(false);
+  protected readonly recipeTitle = signal('Мои рецепты');
   protected readonly favoriteRecipes = signal<PickOption[]>([]);
+
   protected readonly quantityText = signal('100');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  /** Форма своего продукта, если в каталоге ничего не нашлось. */
-  protected readonly showCreate = signal(false);
-  protected readonly newName = signal('');
-  protected readonly newUnit = signal<'Gram' | 'Milliliter'>('Gram');
-  protected readonly newKcal = signal('');
-  protected readonly newProtein = signal('');
-  protected readonly newFat = signal('');
-  protected readonly newCarbs = signal('');
-  protected readonly createBusy = signal(false);
-  protected readonly createError = signal<string | null>(null);
+  /** Блок подсказок: избранное важнее истории, история важнее каталога. */
+  protected readonly hints = computed(() =>
+    this.favorites().length > 0 ? this.favorites() : this.suggestions(),
+  );
+
+  protected readonly hintsTitle = computed(() => {
+    if (this.favorites().length > 0 || this.suggestionsFromHistory()) {
+      return 'Часто выбираешь';
+    }
+
+    return 'С чего начать';
+  });
 
   private readonly queries = new Subject<string>();
 
+  constructor() {
+    // Продукт создали в отдельном окне - подставляем его сразу.
+    effect(() => {
+      const preset = this.preset();
+
+      if (preset !== null) {
+        this.pick(this.fromFood(preset));
+      }
+    });
+  }
+
   ngOnInit(): void {
-    // «Часто выбираешь»: избранные продукты и избранные рецепты пользователя.
     this.diary.favorites().subscribe({
       next: (response) => this.favorites.set(response.items.map((item) => this.fromFavorite(item))),
       error: () => this.favorites.set([]),
     });
 
-    this.recipes.list({ favorite: true }).subscribe({
-      next: (response) => this.favoriteRecipes.set(response.items.map((item) => this.fromRecipe(item))),
+    // История дневника, а у нового аккаунта - базовый набор каталога.
+    this.diary.suggestions().subscribe({
+      next: (response) => {
+        this.suggestions.set(response.items.map((food) => this.fromFood(food)));
+        this.suggestionsFromHistory.set(response.fromHistory);
+      },
+      error: () => this.suggestions.set([]),
+    });
+
+    // Избранные рецепты, а если их нет - просто последние свои.
+    this.recipes.list({}).subscribe({
+      next: (response) => {
+        const favorite = response.items.filter((recipe) => recipe.isFavorite);
+        const picks = favorite.length > 0 ? favorite : response.items;
+
+        this.recipeTitle.set(favorite.length > 0 ? 'Избранные блюда' : 'Мои рецепты');
+        this.favoriteRecipes.set(picks.slice(0, 4).map((recipe) => this.fromRecipe(recipe)));
+      },
       error: () => this.favoriteRecipes.set([]),
     });
 
@@ -157,71 +198,8 @@ export class AddEntryComponent implements OnInit {
     return Math.round(value).toLocaleString('ru-RU');
   }
 
-  protected toggleCreate(): void {
-    this.showCreate.update((open) => !open);
-    this.createError.set(null);
-    this.error.set(null);
-  }
-
-  protected onNewName(raw: string): void {
-    this.newName.set(raw);
-  }
-
-  protected onNewUnit(raw: string): void {
-    this.newUnit.set(raw === 'Milliliter' ? 'Milliliter' : 'Gram');
-  }
-
-  protected onNewNumber(field: 'kcal' | 'protein' | 'fat' | 'carbs', raw: string): void {
-    switch (field) {
-      case 'kcal':
-        this.newKcal.set(raw);
-        break;
-      case 'protein':
-        this.newProtein.set(raw);
-        break;
-      case 'fat':
-        this.newFat.set(raw);
-        break;
-      case 'carbs':
-        this.newCarbs.set(raw);
-        break;
-    }
-  }
-
-  protected createFood(): void {
-    const name = this.newName().trim();
-
-    if (name.length < 2) {
-      this.createError.set('Название продукта должно быть от 2 символов.');
-      return;
-    }
-
-    this.createBusy.set(true);
-    this.createError.set(null);
-
-    this.diary
-      .createFood({
-        name,
-        state: 'Unknown',
-        baseUnit: this.newUnit(),
-        kcalPer100: parseDecimal(this.newKcal()) ?? 0,
-        proteinPer100: parseDecimal(this.newProtein()) ?? 0,
-        fatPer100: parseDecimal(this.newFat()) ?? 0,
-        carbsPer100: parseDecimal(this.newCarbs()) ?? 0,
-      })
-      .subscribe({
-        next: (food) => {
-          this.createBusy.set(false);
-          this.showCreate.set(false);
-          this.newName.set('');
-          this.createError.set(null);
-          this.pick(this.fromFood(food));
-        },
-        error: (error: HttpErrorResponse) => {
-          this.createBusy.set(false);
-          this.createError.set(describeProblem(error));
-        },
-      });
+  protected requestCreate(): void {
+    this.createRequested.emit();
   }
 
   protected submit(): void {

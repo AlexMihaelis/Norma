@@ -54,11 +54,11 @@
     </div>
   } @else {
     @if (query().trim() === '') {
-      @if (favorites().length > 0) {
-        <h3 class="section-title">Часто выбираешь</h3>
+      @if (hints().length > 0) {
+        <h3 class="section-title">{{ hintsTitle() }}</h3>
 
         <div class="options">
-          @for (item of favorites(); track item.kind + item.id) {
+          @for (item of hints(); track item.kind + item.id) {
             <button type="button" class="option" (click)="pick(item)">
               <span class="option-name">{{ item.name }}</span>
               <span class="option-meta">{{ formatKcal(item.kcalPer100g) }} ккал / 100 г</span>
@@ -68,7 +68,7 @@
       }
 
       @if (favoriteRecipes().length > 0) {
-        <h3 class="section-title">Избранные блюда</h3>
+        <h3 class="section-title">{{ recipeTitle() }}</h3>
 
         <div class="options">
           @for (item of favoriteRecipes(); track item.kind + item.id) {
@@ -85,7 +85,7 @@
         </div>
       }
 
-      @if (favorites().length === 0 && favoriteRecipes().length === 0) {
+      @if (hints().length === 0 && favoriteRecipes().length === 0) {
         <p class="hint-line">
           Начни вводить название - найдем в каталоге продуктов и в твоих рецептах.
         </p>
@@ -109,66 +109,8 @@
     }
   }
 
-  @if (showCreate()) {
-    <section class="create">
-      <h3 class="section-title">Свой продукт</h3>
-
-      <div class="create-row">
-        <label>
-          Название
-          <input
-            maxlength="100"
-            placeholder="например, творог 5%"
-            [value]="newName()"
-            (input)="onNewName($any($event.target).value)"
-          />
-        </label>
-
-        <label>
-          Единица
-          <select [value]="newUnit()" (change)="onNewUnit($any($event.target).value)">
-            <option value="Gram">граммы</option>
-            <option value="Milliliter">миллилитры</option>
-          </select>
-        </label>
-      </div>
-
-      <div class="create-macros">
-        <label>
-          Ккал / 100
-          <input type="text" inputmode="decimal" [value]="newKcal()" (input)="onNewNumber('kcal', $any($event.target).value)" />
-        </label>
-        <label>
-          Белки / 100
-          <input type="text" inputmode="decimal" [value]="newProtein()" (input)="onNewNumber('protein', $any($event.target).value)" />
-        </label>
-        <label>
-          Жиры / 100
-          <input type="text" inputmode="decimal" [value]="newFat()" (input)="onNewNumber('fat', $any($event.target).value)" />
-        </label>
-        <label>
-          Углеводы / 100
-          <input type="text" inputmode="decimal" [value]="newCarbs()" (input)="onNewNumber('carbs', $any($event.target).value)" />
-        </label>
-      </div>
-
-      <div class="create-actions">
-        <button type="button" class="primary-button small" (click)="createFood()" [disabled]="createBusy()">
-          {{ createBusy() ? 'Создаю…' : 'Создать и выбрать' }}
-        </button>
-        <span class="hint-line small">Значения на 100 г или 100 мл. Продукт попадет в общий каталог.</span>
-      </div>
-
-      @if (createError(); as message) {
-        <p class="error">{{ message }}</p>
-      }
-    </section>
-  }
-
   <footer class="entry-foot">
-    <button type="button" class="outline-button" (click)="toggleCreate()">
-      {{ showCreate() ? 'Скрыть форму' : 'Свой продукт' }}
-    </button>
+    <button type="button" class="outline-button" (click)="requestCreate()">Свой продукт</button>
 
     <span class="hint-line small">Нет в каталоге? Добавь - продукт попадет в общий поиск.</span>
   </footer>

@@ -89,6 +89,12 @@ export interface FoodSearchResponse {
   items: FoodSummary[];
 }
 
+/** Подсказки для окна добавления: продукты из истории или стартовый набор каталога. */
+export interface FoodSuggestionsResponse {
+  items: FoodSummary[];
+  fromHistory: boolean;
+}
+
 /** Избранный продукт: та же карточка, что и в поиске, плюс отметка когда добавлен. */
 export interface FavoriteFood {
   foodId: string;

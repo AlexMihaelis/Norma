@@ -241,7 +241,7 @@
 
 .summary-card {
   display: grid;
-  grid-template-columns: auto minmax(220px, 1fr) minmax(280px, 380px);
+  grid-template-columns: auto minmax(200px, 0.9fr) minmax(360px, 1.5fr);
   align-items: center;
   gap: clamp(20px, 2vw, 40px);
   margin-bottom: 18px;
@@ -250,7 +250,7 @@
 .summary-facts {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -261,7 +261,10 @@
 }
 
 .fact-label {
-  min-width: 84px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 96px;
   color: var(--color-text-muted);
   font-size: 14px;
 }
@@ -285,27 +288,14 @@
   letter-spacing: 0;
 }
 
+/* Макросы идут строками под целью и остатком, а не в ряд. */
 .macro-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  padding-top: 14px;
-  border-top: 1px solid #f3f0fb;
-}
-
-.macro {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.macro-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--color-text-muted);
-  font-size: 13px;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid #f3f0fb;
 }
 
 .swatch {
@@ -365,8 +355,8 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-  height: 150px;
+  gap: 8px;
+  height: 190px;
   padding-top: 16px;
 }
 
@@ -627,6 +617,15 @@
   overflow: auto;
 }
 
+/* Окно своего продукта открывается поверх окна приема. */
+.modal-top {
+  z-index: 70;
+}
+
+.create-modal {
+  width: min(560px, 100%);
+}
+
 /* ---------- Адаптив ---------- */
 
 @media (max-width: 1180px) {
@@ -654,7 +653,6 @@
   }
 
   .macro-row {
-    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
 

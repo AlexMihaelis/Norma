@@ -123,16 +123,16 @@
     </div>
 
     <div class="macro-row">
-      <div class="macro">
-        <span class="macro-label"><span class="swatch protein"></span>Белки</span>
+      <div class="fact">
+        <span class="fact-label"><span class="swatch protein"></span>Белки</span>
         <span class="macro-value">{{ round(totals().protein) }} / {{ formatNumber(plan()?.macros?.proteinG) }} г</span>
       </div>
-      <div class="macro">
-        <span class="macro-label"><span class="swatch fat"></span>Жиры</span>
+      <div class="fact">
+        <span class="fact-label"><span class="swatch fat"></span>Жиры</span>
         <span class="macro-value">{{ round(totals().fat) }} / {{ formatNumber(plan()?.macros?.fatG) }} г</span>
       </div>
-      <div class="macro">
-        <span class="macro-label"><span class="swatch carbs"></span>Углеводы</span>
+      <div class="fact">
+        <span class="fact-label"><span class="swatch carbs"></span>Углеводы</span>
         <span class="macro-value">{{ round(totals().carbs) }} / {{ formatNumber(plan()?.macros?.carbsG) }} г</span>
       </div>
     </div>
@@ -244,7 +244,38 @@
       </header>
 
       <div class="modal-body">
-        <app-add-entry [date]="dateIso()" [meal]="kind" (added)="onAddedEntry()" />
+        <app-add-entry
+          [date]="dateIso()"
+          [meal]="kind"
+          [preset]="createdFood()"
+          (added)="onAddedEntry()"
+          (createRequested)="openCreateFood()"
+        />
+      </div>
+    </section>
+  </div>
+}
+
+@if (createFoodOpen()) {
+  <div class="modal-backdrop modal-top" (click)="closeCreateFood()">
+    <section
+      class="modal create-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Новый продукт"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-head">
+        <div>
+          <span class="modal-caption">Справочник продуктов</span>
+          <h2>Новый продукт</h2>
+        </div>
+
+        <button type="button" class="modal-close" aria-label="Закрыть" (click)="closeCreateFood()">×</button>
+      </header>
+
+      <div class="modal-body">
+        <app-create-food (created)="onFoodCreated($event)" (closed)="closeCreateFood()" />
       </div>
     </section>
   </div>

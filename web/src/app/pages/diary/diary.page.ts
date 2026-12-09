@@ -1,12 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DiaryDay, DiaryTotals, MealKind, Plan, StatsDay, mealTitles } from '../../core/api.models';
+import { DiaryDay, DiaryTotals, FoodSummary, MealKind, Plan, StatsDay, mealTitles } from '../../core/api.models';
 import { toLocalIso } from '../../core/date';
 import { describeProblem } from '../../core/problem';
 import { NutritionRingComponent } from '../../ui/nutrition-ring/nutrition-ring.component';
 import { StatsService } from '../stats/stats.service';
 import { AddEntryComponent } from './add-entry.component';
+import { CreateFoodComponent } from './create-food.component';
 import { DiaryService } from './diary.service';
 
 interface CalendarDay {
@@ -35,7 +36,7 @@ interface WeekDay {
  */
 @Component({
   selector: 'app-diary-page',
-  imports: [AddEntryComponent, RouterLink, NutritionRingComponent],
+  imports: [AddEntryComponent, CreateFoodComponent, RouterLink, NutritionRingComponent],
   templateUrl: './diary.page.html',
   styleUrl: './diary.page.scss',
 })
@@ -51,6 +52,10 @@ export class DiaryPage implements OnInit {
 
   /** Какой прием сейчас пополняем: null - окно добавления закрыто. */
   protected readonly addMeal = signal<MealKind | null>(null);
+
+  /** Окно «Свой продукт» поверх окна приема и созданный продукт для подстановки. */
+  protected readonly createFoodOpen = signal(false);
+  protected readonly createdFood = signal<FoodSummary | null>(null);
 
   protected readonly titles = mealTitles;
 
@@ -249,6 +254,11 @@ export class DiaryPage implements OnInit {
   protected closeOnEscape(): void {
     this.calendarOpen.set(false);
 
+    if (this.createFoodOpen()) {
+      this.closeCreateFood();
+      return;
+    }
+
     if (this.addMeal() !== null) {
       this.closeAdd();
     }
@@ -308,11 +318,27 @@ export class DiaryPage implements OnInit {
   }
 
   protected openAdd(kind: MealKind): void {
+    this.createdFood.set(null);
     this.addMeal.set(kind);
   }
 
   protected closeAdd(): void {
     this.addMeal.set(null);
+    this.createFoodOpen.set(false);
+  }
+
+  protected openCreateFood(): void {
+    this.createFoodOpen.set(true);
+  }
+
+  protected closeCreateFood(): void {
+    this.createFoodOpen.set(false);
+  }
+
+  /** Продукт создан: закрываем форму, окно приема подставит его само. */
+  protected onFoodCreated(food: FoodSummary): void {
+    this.createFoodOpen.set(false);
+    this.createdFood.set(food);
   }
 
   /** Позиция добавлена: закрываем окно и перечитываем день с неделей. */

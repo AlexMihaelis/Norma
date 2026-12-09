@@ -1,0 +1,55 @@
+<form class="create-food" (submit)="submit(); $event.preventDefault()">
+  <div class="row">
+    <label class="field name-field">
+      <span>Название</span>
+      <input
+        maxlength="100"
+        placeholder="например, творог 5%"
+        [value]="name()"
+        (input)="onName($any($event.target).value)"
+      />
+    </label>
+
+    <label class="field unit-field">
+      <span>Единица</span>
+      <select [value]="unit()" (change)="onUnit($any($event.target).value)">
+        <option value="Gram">граммы</option>
+        <option value="Milliliter">миллилитры</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="macros">
+    <label class="field">
+      <span>Ккал / 100</span>
+      <input type="text" inputmode="decimal" placeholder="0" [value]="kcal()" (input)="onNumber('kcal', $any($event.target).value)" />
+    </label>
+    <label class="field">
+      <span>Белки / 100</span>
+      <input type="text" inputmode="decimal" placeholder="0" [value]="protein()" (input)="onNumber('protein', $any($event.target).value)" />
+    </label>
+    <label class="field">
+      <span>Жиры / 100</span>
+      <input type="text" inputmode="decimal" placeholder="0" [value]="fat()" (input)="onNumber('fat', $any($event.target).value)" />
+    </label>
+    <label class="field">
+      <span>Углеводы / 100</span>
+      <input type="text" inputmode="decimal" placeholder="0" [value]="carbs()" (input)="onNumber('carbs', $any($event.target).value)" />
+    </label>
+  </div>
+
+  @if (error(); as message) {
+    <p class="error">{{ message }}</p>
+  }
+
+  <p class="note">
+    Значения на 100 г или 100 мл. Продукт попадет в общий каталог и будет находиться поиском.
+  </p>
+
+  <footer class="actions">
+    <button type="button" class="ghost-button" (click)="cancel()">Отмена</button>
+    <button type="submit" class="primary-button" [disabled]="busy()">
+      {{ busy() ? 'Создаю…' : 'Создать' }}
+    </button>
+  </footer>
+</form>
