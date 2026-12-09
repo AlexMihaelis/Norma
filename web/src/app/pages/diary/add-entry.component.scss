@@ -4,10 +4,120 @@
   display: block;
 }
 
+/* Две колонки: слева поиск и выбор, справа собранный в прием список. */
 .add-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 18px 24px;
+  align-items: start;
+}
+
+.picker-pane {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
+}
+
+.draft-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #f0edfa;
+  border-radius: 16px;
+  background: #fbfaff;
+}
+
+.entry-error,
+.entry-foot {
+  grid-column: 1 / -1;
+}
+
+/* Таблица собранных позиций. */
+.draft-table {
+  display: flex;
+  flex-direction: column;
+}
+
+.draft-head,
+.draft-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px 54px 26px;
+  gap: 8px;
+  align-items: center;
+}
+
+.draft-head {
+  padding-bottom: 6px;
+  border-bottom: 1px solid #ece8f7;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.draft-row {
+  padding: 9px 0;
+  border-bottom: 1px solid #f4f1fc;
+  font-size: 13px;
+}
+
+.draft-name {
+  overflow: hidden;
+  color: var(--color-text);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.draft-qty {
+  color: var(--color-text-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.draft-kcal {
+  color: var(--color-text);
+  font-weight: 600;
+  text-align: right;
+}
+
+.draft-remove {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: #b8b2cc;
+
+  svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  &:hover {
+    background: #fff1ef;
+    color: #c4553f;
+  }
+}
+
+.draft-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .search {
@@ -56,7 +166,7 @@
 .options {
   display: grid;
   gap: 8px;
-  max-height: min(320px, 40vh);
+  max-height: min(260px, 34vh);
   overflow: auto;
 }
 
@@ -235,6 +345,12 @@
     padding: 9px 16px;
     font-size: 13px;
   }
+
+  &.wide {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
 }
 
 .outline-button {
@@ -276,7 +392,11 @@
   padding-top: 4px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 860px) {
+  .add-entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .create-row,
   .create-macros {
     grid-template-columns: minmax(0, 1fr);

@@ -578,6 +578,11 @@
   box-shadow: 0 30px 80px rgb(27 27 51 / 28%);
 }
 
+/* В окне приема две колонки: поиск и собранный список. */
+.add-modal {
+  width: min(880px, 100%);
+}
+
 .modal-head {
   display: flex;
   align-items: flex-start;

@@ -1,77 +1,93 @@
 <div class="add-entry">
-  <label class="search">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="m16 16 4 4" />
-    </svg>
-    <input
-      type="search"
-      placeholder="Найти продукт или рецепт"
-      autocomplete="off"
-      [value]="query()"
-      (input)="onQuery($any($event.target).value)"
-      (keydown.enter)="searchNow()"
-    />
-  </label>
+  <div class="picker-pane">
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m16 16 4 4" />
+      </svg>
+      <input
+        type="search"
+        placeholder="Найти продукт или рецепт"
+        autocomplete="off"
+        [value]="query()"
+        (input)="onQuery($any($event.target).value)"
+        (keydown.enter)="searchNow()"
+      />
+    </label>
 
-  @if (error(); as message) {
-    <p class="error">{{ message }}</p>
-  }
-
-  @if (selected(); as option) {
-    <div class="picked">
-      <div class="picked-head">
-        <strong>{{ option.name }}</strong>
-        <span class="picked-meta">
-          {{ formatKcal(option.kcalPer100g) }} ккал / 100
-          {{ option.unit === 'Milliliter' ? 'мл' : 'г' }}
-          @if (option.note) {
-            · {{ option.note }}
-          }
-        </span>
-      </div>
-
-      <div class="picked-row">
-        <label class="qty">
-          Количество, {{ unitLabel() }}
-          <input
-            type="text"
-            inputmode="decimal"
-            autocomplete="off"
-            [value]="quantityText()"
-            (input)="onQuantity($any($event.target).value)"
-          />
-        </label>
-
-        <span class="picked-kcal">{{ quantityKcal() }} ккал</span>
-
-        <button type="button" class="primary-button" (click)="submit()" [disabled]="busy()">
-          {{ busy() ? 'Добавляю…' : 'Добавить' }}
-        </button>
-
-        <button type="button" class="link" (click)="clearSelection()">другой</button>
-      </div>
-    </div>
-  } @else {
-    @if (query().trim() === '') {
-      @if (hints().length > 0) {
-        <h3 class="section-title">{{ hintsTitle() }}</h3>
-
-        <div class="options">
-          @for (item of hints(); track item.kind + item.id) {
-            <button type="button" class="option" (click)="pick(item)">
-              <span class="option-name">{{ item.name }}</span>
-              <span class="option-meta">{{ formatKcal(item.kcalPer100g) }} ккал / 100 г</span>
-            </button>
-          }
+    @if (selected(); as option) {
+      <div class="picked">
+        <div class="picked-head">
+          <strong>{{ option.name }}</strong>
+          <span class="picked-meta">
+            {{ formatKcal(option.kcalPer100g) }} ккал / 100
+            {{ option.unit === 'Milliliter' ? 'мл' : 'г' }}
+            @if (option.note) {
+              · {{ option.note }}
+            }
+          </span>
         </div>
-      }
 
-      @if (favoriteRecipes().length > 0) {
-        <h3 class="section-title">{{ recipeTitle() }}</h3>
+        <div class="picked-row">
+          <label class="qty">
+            Количество, {{ unitLabel() }}
+            <input
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              [value]="quantityText()"
+              (input)="onQuantity($any($event.target).value)"
+            />
+          </label>
 
+          <span class="picked-kcal">{{ quantityKcal() }} ккал</span>
+
+          <button type="button" class="primary-button" (click)="addToDraft()">В список</button>
+
+          <button type="button" class="link" (click)="clearSelection()">другой</button>
+        </div>
+      </div>
+    } @else {
+      @if (query().trim() === '') {
+        @if (hints().length > 0) {
+          <h3 class="section-title">{{ hintsTitle() }}</h3>
+
+          <div class="options">
+            @for (item of hints(); track item.kind + item.id) {
+              <button type="button" class="option" (click)="pick(item)">
+                <span class="option-name">{{ item.name }}</span>
+                <span class="option-meta">{{ formatKcal(item.kcalPer100g) }} ккал / 100 г</span>
+              </button>
+            }
+          </div>
+        }
+
+        @if (favoriteRecipes().length > 0) {
+          <h3 class="section-title">{{ recipeTitle() }}</h3>
+
+          <div class="options">
+            @for (item of favoriteRecipes(); track item.kind + item.id) {
+              <button type="button" class="option" (click)="pick(item)">
+                <span class="option-name">{{ item.name }}</span>
+                <span class="option-meta">
+                  {{ formatKcal(item.kcalPer100g) }} ккал / 100 г
+                  @if (item.note) {
+                    · {{ item.note }}
+                  }
+                </span>
+              </button>
+            }
+          </div>
+        }
+
+        @if (hints().length === 0 && favoriteRecipes().length === 0) {
+          <p class="hint-line">
+            Начни вводить название - найдем в каталоге продуктов и в твоих рецептах.
+          </p>
+        }
+      } @else if (results().length > 0) {
         <div class="options">
-          @for (item of favoriteRecipes(); track item.kind + item.id) {
+          @for (item of results(); track item.kind + item.id) {
             <button type="button" class="option" (click)="pick(item)">
               <span class="option-name">{{ item.name }}</span>
               <span class="option-meta">
@@ -83,30 +99,58 @@
             </button>
           }
         </div>
+      } @else if (searched()) {
+        <p class="hint-line">Ничего не нашлось. Добавь свой продукт - он попадет в общий каталог.</p>
       }
-
-      @if (hints().length === 0 && favoriteRecipes().length === 0) {
-        <p class="hint-line">
-          Начни вводить название - найдем в каталоге продуктов и в твоих рецептах.
-        </p>
-      }
-    } @else if (results().length > 0) {
-      <div class="options">
-        @for (item of results(); track item.kind + item.id) {
-          <button type="button" class="option" (click)="pick(item)">
-            <span class="option-name">{{ item.name }}</span>
-            <span class="option-meta">
-              {{ formatKcal(item.kcalPer100g) }} ккал / 100 г
-              @if (item.note) {
-                · {{ item.note }}
-              }
-            </span>
-          </button>
-        }
-      </div>
-    } @else if (searched()) {
-      <p class="hint-line">Ничего не нашлось. Добавь свой продукт - он попадет в общий каталог.</p>
     }
+  </div>
+
+  <aside class="draft-pane">
+    <h3 class="section-title">В приеме {{ draft().length > 0 ? '(' + draft().length + ')' : '' }}</h3>
+
+    @if (draft().length === 0) {
+      <p class="hint-line">
+        Выбери продукт, укажи количество и нажми «В список» - соберем несколько позиций и запишем разом.
+      </p>
+    } @else {
+      <div class="draft-table">
+        <div class="draft-head">
+          <span>Продукт</span>
+          <span>Кол-во</span>
+          <span>Ккал</span>
+          <span></span>
+        </div>
+
+        @for (item of draft(); track $index) {
+          <div class="draft-row">
+            <span class="draft-name">{{ item.option.name }}</span>
+            <span class="draft-qty">{{ formatQuantity(item.quantity) }} {{ unitOf(item.option) }}</span>
+            <span class="draft-kcal">{{ draftKcal(item) }}</span>
+            <button
+              type="button"
+              class="draft-remove"
+              title="Убрать из списка"
+              (click)="removeDraft($index)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+          </div>
+        }
+
+        <div class="draft-total">
+          <span>Итого</span>
+          <span>{{ draftTotal() }} ккал</span>
+        </div>
+      </div>
+
+      <button type="button" class="primary-button wide" (click)="saveDraft()" [disabled]="busy()">
+        {{ busy() ? 'Записываю…' : 'Записать в дневник' }}
+      </button>
+    }
+  </aside>
+
+  @if (error(); as message) {
+    <p class="error entry-error">{{ message }}</p>
   }
 
   <footer class="entry-foot">

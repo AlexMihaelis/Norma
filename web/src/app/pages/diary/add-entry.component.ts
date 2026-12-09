@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap } from 'rxjs';
+import { Observable, Subject, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap } from 'rxjs';
 import { FavoriteFood, FoodSummary, MealKind, RecipeSummary } from '../../core/api.models';
 import { parseDecimal } from '../../core/number';
 import { describeProblem } from '../../core/problem';
@@ -25,10 +25,15 @@ interface PickOption {
   note: string | null;
 }
 
+/** Позиция, уже собранная в прием, но еще не сохраненная. */
+interface DraftItem {
+  option: PickOption;
+  quantity: number;
+}
+
 /**
- * Содержимое окна добавления еды: поиск по продуктам и рецептам, блок подсказок
- * (часто выбираешь, а у нового аккаунта - стартовый набор) и выбранная позиция
- * с количеством. Форма своего продукта - отдельное окно родителя.
+ * Содержимое окна добавления еды: слева поиск и выбор, справа - таблица того,
+ * что уже собрано в прием. В дневник уходит все разом, по кнопке в таблице.
  */
 @Component({
   selector: 'app-add-entry',
@@ -67,6 +72,7 @@ export class AddEntryComponent implements OnInit {
   protected readonly favoriteRecipes = signal<PickOption[]>([]);
 
   protected readonly quantityText = signal('100');
+  protected readonly draft = signal<DraftItem[]>([]);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -82,6 +88,10 @@ export class AddEntryComponent implements OnInit {
 
     return 'С чего начать';
   });
+
+  protected readonly draftTotal = computed(() =>
+    this.draft().reduce((sum, item) => sum + this.kcalOf(item.option, item.quantity), 0),
+  );
 
   private readonly queries = new Subject<string>();
 
@@ -180,10 +190,7 @@ export class AddEntryComponent implements OnInit {
 
   /** КБЖУ выбранной позиции для набранного количества. */
   protected quantityKcal(): number {
-    const option = this.selected();
-    const quantity = parseDecimal(this.quantityText()) ?? 0;
-
-    return option === null ? 0 : Math.round((option.kcalPer100g * quantity) / 100);
+    return this.kcalOf(this.selected(), parseDecimal(this.quantityText()) ?? 0);
   }
 
   protected onQuantity(raw: string): void {
@@ -202,7 +209,8 @@ export class AddEntryComponent implements OnInit {
     this.createRequested.emit();
   }
 
-  protected submit(): void {
+  /** «В список»: позиция уходит в правую таблицу, в дневник пока не пишем. */
+  protected addToDraft(): void {
     const option = this.selected();
     const quantity = parseDecimal(this.quantityText());
 
@@ -216,22 +224,52 @@ export class AddEntryComponent implements OnInit {
       return;
     }
 
+    this.draft.update((items) => [...items, { option, quantity }]);
+    this.selected.set(null);
+    this.query.set('');
+    this.results.set([]);
+    this.searched.set(false);
+    this.quantityText.set('100');
+    this.error.set(null);
+  }
+
+  protected removeDraft(index: number): void {
+    this.draft.update((items) => items.filter((_, itemIndex) => itemIndex !== index));
+  }
+
+  protected draftKcal(item: DraftItem): number {
+    return this.kcalOf(item.option, item.quantity);
+  }
+
+  protected unitOf(option: PickOption): string {
+    return option.unit === 'Milliliter' ? 'мл' : 'г';
+  }
+
+  protected formatQuantity(value: number): string {
+    return String(Number(value.toFixed(1))).replace('.', ',');
+  }
+
+  /** «Записать в дневник»: отправляем все собранные позиции разом. */
+  protected saveDraft(): void {
+    const items = this.draft();
+
+    if (items.length === 0) {
+      return;
+    }
+
     this.busy.set(true);
     this.error.set(null);
 
-    const request =
-      option.kind === 'recipe'
-        ? this.recipes.addToDiary(option.id, quantity, this.meal(), this.date())
-        : this.diary.add({ meal: this.meal(), foodId: option.id, quantity, date: this.date() });
+    const requests: Observable<unknown>[] = items.map((item) =>
+      item.option.kind === 'recipe'
+        ? this.recipes.addToDiary(item.option.id, item.quantity, this.meal(), this.date())
+        : this.diary.add({ meal: this.meal(), foodId: item.option.id, quantity: item.quantity, date: this.date() }),
+    );
 
-    request.subscribe({
+    forkJoin(requests).subscribe({
       next: () => {
         this.busy.set(false);
-        this.selected.set(null);
-        this.query.set('');
-        this.results.set([]);
-        this.searched.set(false);
-        this.quantityText.set('100');
+        this.draft.set([]);
         this.added.emit();
       },
       error: (error: HttpErrorResponse) => {
@@ -239,6 +277,10 @@ export class AddEntryComponent implements OnInit {
         this.error.set(describeProblem(error));
       },
     });
+  }
+
+  private kcalOf(option: PickOption | null, quantity: number): number {
+    return option === null ? 0 : Math.round((option.kcalPer100g * quantity) / 100);
   }
 
   private fromFood(food: FoodSummary): PickOption {
