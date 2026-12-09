@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { inject } from '@angular/core';
 import { AuthService } from '../../core/auth.service';
 import { describeProblem } from '../../core/problem';
+import { LogoComponent } from '../../ui/logo/logo.component';
 
 /**
  * Вход и регистрация на одном экране. После первой регистрации ведем в профиль:
@@ -12,7 +13,7 @@ import { describeProblem } from '../../core/problem';
  */
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, LogoComponent],
   templateUrl: './login.page.html',
   styleUrl: './login.page.scss',
 })
@@ -38,7 +39,16 @@ export class LoginPage {
   });
 
   protected toggleMode(): void {
-    this.mode.set(this.mode() === 'login' ? 'register' : 'login');
+    this.setMode(this.mode() === 'login' ? 'register' : 'login');
+  }
+
+  /** Переключатель «Вход / Регистрация» в шапке карточки. */
+  protected setMode(mode: 'login' | 'register'): void {
+    if (this.mode() === mode) {
+      return;
+    }
+
+    this.mode.set(mode);
     this.swap.update((value) => value + 1);
     this.error.set(null);
     this.showPassword.set(false);
