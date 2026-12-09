@@ -16,6 +16,9 @@ import { describeProblem } from '../../core/problem';
 import { WeightChartComponent } from './weight-chart.component';
 import { ZoneScaleComponent } from './zone-scale.component';
 
+/** Вкладки экрана: вес с графиком, замеры тела и зоны ИМТ. */
+type ProgressTab = 'weight' | 'body' | 'bmi';
+
 /** Экран веса: динамика, итоги, обхваты, история и зоны ИМТ. */
 @Component({
   selector: 'app-weight-page',
@@ -32,7 +35,16 @@ export class WeightPage implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly saved = signal(false);
   protected readonly busy = signal(false);
-  protected readonly weightFormOpen = signal(false);
+  protected readonly weightModalOpen = signal(false);
+
+  /** Активная вкладка: «Вес» открыта по умолчанию, как в макете. */
+  protected readonly tab = signal<ProgressTab>('weight');
+
+  protected readonly tabs: { key: ProgressTab; title: string }[] = [
+    { key: 'weight', title: 'Вес' },
+    { key: 'body', title: 'Параметры' },
+    { key: 'bmi', title: 'ИМТ' },
+  ];
 
   protected readonly Math = Math;
 
@@ -123,6 +135,38 @@ export class WeightPage implements OnInit {
           : 'VeryHigh';
   });
 
+  /** Категория ИМТ для подписи «ИМТ: 21,4 — Норма». */
+  protected readonly bmiCategoryLabel = computed(() => {
+    const category = this.displayBmiCategory();
+
+    if (category === null) {
+      return null;
+    }
+
+    const title = this.bmiTitles[category];
+
+    return title.charAt(0).toUpperCase() + title.slice(1);
+  });
+
+  /**
+   * Оговорка к норме ИМТ по возрасту: для 65+ норма сдвинута к 22-27,
+   * для детей перцентилей нет - честно говорим об этом.
+   */
+  protected readonly bmiAgeNote = computed(() => {
+    const band = this.trend()?.ageBand ?? 'Unknown';
+
+    switch (band) {
+      case 'OlderAdult':
+        return 'С 65 лет норма сдвигается к ИМТ 22-27 - ориентир для пожилых, а не классификация ВОЗ.';
+      case 'Minor':
+        return 'До 18 лет норму считают по перцентилям, здесь ее нет: ИМТ показан для справки.';
+      case 'Unknown':
+        return 'Дата рождения не заполнена, поэтому норма взята для взрослых.';
+      default:
+        return 'Взрослая норма ВОЗ: ИМТ 18,5-25; пол на границы не влияет.';
+    }
+  });
+
   protected readonly remainingKg = computed(() => {
     const current = this.displayKg();
     const target = this.targetKg();
@@ -170,6 +214,10 @@ export class WeightPage implements OnInit {
 
   protected onPicked(entry: WeightEntry | null): void {
     this.selectedEntry.set(entry);
+  }
+
+  protected selectTab(next: ProgressTab): void {
+    this.tab.set(next);
   }
 
   protected clearSelection(): void {
@@ -232,6 +280,7 @@ export class WeightPage implements OnInit {
       next: () => {
         this.busy.set(false);
         this.saved.set(true);
+        this.weightModalOpen.set(false);
         this.form.controls.kg.setValue(null);
         this.load();
       },
@@ -246,9 +295,14 @@ export class WeightPage implements OnInit {
     return this.bodyLatest().find((item) => item.kind === kind) ?? null;
   }
 
-  protected toggleWeightForm(): void {
-    this.weightFormOpen.update((open) => !open);
+  protected openWeightForm(): void {
     this.saved.set(false);
+    this.form.controls.date.setValue(this.today);
+    this.weightModalOpen.set(true);
+  }
+
+  protected closeWeightForm(): void {
+    this.weightModalOpen.set(false);
   }
 
   protected openBody(): void {
@@ -267,6 +321,10 @@ export class WeightPage implements OnInit {
   protected onEscape(): void {
     if (this.bodyOpen()) {
       this.closeBody();
+    }
+
+    if (this.weightModalOpen()) {
+      this.closeWeightForm();
     }
   }
 

@@ -9,6 +9,17 @@ interface ChartPoint {
   deltaKg: number | null;
 }
 
+interface YTick {
+  value: number;
+  top: number;
+  label: string;
+}
+
+interface XTick {
+  x: number;
+  label: string;
+}
+
 /**
  * График веса по фактическим замерам: линия идет вверх и вниз вслед за весом.
  * Точки кликабельны - показывают дату, вес и разницу с прошлым замером.
@@ -47,28 +58,102 @@ export class WeightChartComponent {
       return [];
     }
 
-    const values = sorted.map((entry) => entry.kg);
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-
-    // По полкило отступа, чтобы линия не липла к краям.
-    const low = min - Math.max(0.5, (max - min) * 0.15);
-    const high = max + Math.max(0.5, (max - min) * 0.15);
-    const span = high - low;
+    const span = this.scale(sorted);
 
     return sorted.map((entry, index) => {
       const x = sorted.length === 1 ? 50 : (index / (sorted.length - 1)) * 100;
-      const y = 100 - ((entry.kg - low) / span) * 90 - 5;
       const previous = index === 0 ? null : sorted[index - 1];
 
       return {
         index,
         x,
-        y,
+        y: span.y(entry.kg),
         entry,
         deltaKg: previous === null ? null : Math.round((entry.kg - previous.kg) * 10) / 10,
       };
     });
+  });
+
+  /** Поля шкалы: чуть воздуха сверху и снизу, чтобы линия не липла к краям. */
+  private scale(entries: WeightEntry[]): { low: number; high: number; y: (kg: number) => number } {
+    const values = entries.map((entry) => entry.kg);
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const low = min - Math.max(0.5, (max - min) * 0.15);
+    const high = max + Math.max(0.5, (max - min) * 0.15);
+    const span = high - low;
+
+    return { low, high, y: (kg: number) => 100 - ((kg - low) / span) * 90 - 5 };
+  }
+
+  /** Деления оси Y: круглые числа, чтобы подписи были читаемыми. */
+  protected readonly yTicks = computed<YTick[]>(() => {
+    const source = this.entries();
+
+    if (source.length === 0) {
+      return [];
+    }
+
+    const sorted = [...source].sort((left, right) => left.date.localeCompare(right.date)).slice(-30);
+    const { low, high, y } = this.scale(sorted);
+    const rawStep = (high - low) / 3;
+    const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+    const normalized = rawStep / magnitude;
+    const step = (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10) * magnitude;
+    const digits = step < 1 ? 1 : 0;
+    const ticks: YTick[] = [];
+
+    for (let value = Math.ceil(low / step) * step; value <= high; value += step) {
+      ticks.push({
+        value,
+        top: y(value),
+        label: value.toFixed(digits).replace('.', ','),
+      });
+    }
+
+    return ticks;
+  });
+
+  /** Подписи оси X: примерно шесть дат, включая последнюю. */
+  protected readonly xTicks = computed<XTick[]>(() => {
+    const points = this.points();
+
+    if (points.length === 0) {
+      return [];
+    }
+
+    const step = Math.max(1, Math.ceil(points.length / 6));
+    const ticks: XTick[] = [];
+
+    for (let index = 0; index < points.length; index += step) {
+      ticks.push({ x: points[index].x, label: this.formatAxisDate(points[index].entry.date) });
+    }
+
+    const last = points[points.length - 1];
+
+    if (ticks[ticks.length - 1]?.x !== last.x) {
+      ticks.push({ x: last.x, label: this.formatAxisDate(last.entry.date) });
+    }
+
+    return ticks;
+  });
+
+  /** Плашка с текущим весом у последней точки. */
+  protected readonly badge = computed(() => {
+    const points = this.points();
+
+    if (points.length === 0) {
+      return null;
+    }
+
+    const last = points[points.length - 1];
+
+    return {
+      x: last.x,
+      y: last.y,
+      label: `${this.formatKg(last.entry.kg)} кг`,
+      flip: last.x > 76,
+    };
   });
 
   /** Ломаная по точкам: именно она «прыгает» вверх и вниз вместе с весом. */
@@ -105,6 +190,11 @@ export class WeightChartComponent {
 
   protected formatDate(iso: string): string {
     return new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+  }
+
+  /** Подпись оси X: короткая дата «25.11». */
+  protected formatAxisDate(iso: string): string {
+    return new Date(iso).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
   }
 
   protected formatDateLong(iso: string): string {

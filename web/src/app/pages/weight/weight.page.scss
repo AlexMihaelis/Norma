@@ -1,47 +1,64 @@
+/* Мой прогресс: вкладки «Вес / Параметры / ИМТ», график, итоги и история. */
+
 :host {
   display: flex;
   flex-direction: column;
-  /* Пастельных синего и красного нет в токенах Figma: локальные нейтральные. */
+  /* Пастельных синего и красного нет в токенах - локальные нейтральные. */
   --color-zone-blue: #8ca6d2;
-  --color-zone-red: #d4928d;
 }
 
-.chart-card {
-  order: 1;
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-.totals-card {
-  order: 2;
+/* ---------- Вкладки ---------- */
+
+.tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
 }
 
-.body-card {
-  order: 3;
-}
+.tab {
+  height: 42px;
+  padding: 0 24px;
+  border: none;
+  border-radius: 999px;
+  background: #eef0fd;
+  color: #5c5878;
+  font-size: 15px;
+  font-weight: 600;
+  transition: background 0.15s ease, color 0.15s ease;
 
-.zones-card {
-  order: 4;
-}
+  &:hover {
+    background: #e4e7fb;
+  }
 
-.history-card {
-  order: 5;
-}
-
-.page-head {
-  margin: 0 0 var(--space-16);
-
-  h1 {
-    margin: 0;
-    font-size: clamp(22px, 1.95vw, 32px);
-    font-weight: 700;
-    line-height: 1.25;
-    color: var(--color-text);
+  &.active {
+    background: var(--color-surface);
+    color: var(--color-violet);
+    box-shadow:
+      0 6px 18px rgb(76 60 160 / 10%),
+      inset 0 -2px 0 var(--color-violet);
   }
 }
 
+/* ---------- Карточки ---------- */
+
 .card {
-  box-shadow: none;
-  padding: clamp(var(--space-16), 1.4vw, var(--space-24));
-  margin-bottom: var(--space-20);
+  padding: clamp(20px, 1.4vw, 30px);
+  border: 1px solid #ede9f9;
+  border-radius: 20px;
+  background: var(--color-surface);
+  box-shadow: 0 8px 24px rgb(76 60 160 / 5%);
 }
 
 .card-head {
@@ -49,442 +66,485 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-16);
-  margin-bottom: var(--space-12);
+  margin-bottom: var(--space-16);
 
   h2 {
     margin: 0;
-    font-size: clamp(13px, 1.04vw, 17px);
-    font-weight: 700;
     color: var(--color-text);
+    font-size: clamp(17px, 1.1vw, 21px);
+    font-weight: 700;
   }
 }
 
 .card-meta {
-  font-size: clamp(10px, 0.83vw, 14px);
   color: var(--color-text-muted);
+  font-size: 13px;
 }
 
-.chart-card app-weight-chart {
-  display: block;
-  height: clamp(140px, 11vw, 190px);
+.card-lead {
+  margin: 0 0 var(--space-20);
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-.head-link {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-accent);
-  font-size: inherit;
-}
+/* ---------- График и ИМТ под ним ---------- */
 
-/* Линия-разделитель как в блоке «Замеры тела», затем кнопка справа. */
-.totals-actions {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: flex-end;
-  padding-top: var(--space-12);
-  border-top: 1px solid var(--color-track);
-}
+.plot-card {
+  margin-bottom: 18px;
 
-.totals-form {
-  grid-column: 1 / -1;
-  margin-top: 0;
-}
-
-.inline-form {
-  margin-top: var(--space-12);
-  padding-top: var(--space-12);
-  border-top: 1px solid var(--color-border);
-}
-
-.form-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-12);
-
-  label {
-    flex: 1 1 150px;
+  app-weight-chart {
+    display: block;
   }
 }
 
-/* Итоги: три колонки, как в макете - Сейчас, Изменение, Цель. */
-.totals-card {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-16);
-  min-height: clamp(84px, 7vw, 110px);
+.bmi-strip {
+  margin-top: var(--space-20);
+  padding-top: var(--space-20);
+  border-top: 1px solid #f0edfa;
 }
 
-.total {
+.bmi-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  color: var(--color-text);
+  font-size: clamp(17px, 1.15vw, 22px);
+  font-weight: 700;
+}
+
+.bmi-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: var(--color-violet-soft);
+  color: var(--color-violet);
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+/* ---------- Три показателя ---------- */
+
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.kpi {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   min-width: 0;
 }
 
-.total-label {
-  font-size: clamp(10px, 0.83vw, 14px);
+.kpi-label {
   color: var(--color-text-muted);
+  font-size: 13px;
 }
 
-.total-value {
-  font-size: clamp(18px, 1.5vw, 24px);
-  font-weight: 700;
+.kpi-value {
   color: var(--color-text);
-  line-height: 1.2;
+  font-size: clamp(28px, 2vw, 38px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 
-.total-unit {
-  font-size: clamp(10px, 0.83vw, 14px);
-  font-weight: 400;
+.kpi-unit {
+  margin-left: 6px;
   color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
-.total-note {
-  font-size: clamp(9px, 0.76vw, 13px);
+.kpi-note {
   color: var(--color-text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 12px;
 }
 
 .back-link {
+  align-self: flex-start;
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+/* ---------- Действия ---------- */
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.primary-button {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 12px;
+  background: var(--color-violet);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgb(108 92 231 / 22%);
+  transition: background 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--color-violet-dark);
+  }
+
+  &.small {
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+}
+
+.ghost-button {
+  padding: 12px 20px;
+  border: 1px solid #e4e0f2;
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.link {
   padding: 0;
   border: none;
   background: none;
-  color: var(--color-accent);
-  font-size: clamp(9px, 0.76vw, 13px);
-  text-align: left;
+  color: var(--color-violet);
+  font-size: 12px;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
-.history-row.selected {
-  background: var(--color-track);
-  border-radius: var(--radius-field);
-  padding-left: var(--space-8);
-  padding-right: var(--space-8);
+.ok {
+  color: var(--color-leaf-dark);
+  font-size: 13px;
 }
 
-/* Замеры тела: шесть ячеек в ряд, как в макете. */
+/* ---------- История ---------- */
+
+.history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-12);
+  padding: 12px 10px;
+  border-top: 1px solid #f2effb;
+  border-radius: 10px;
+
+  &:first-child {
+    border-top: none;
+  }
+
+  &.selected {
+    background: var(--color-violet-soft);
+  }
+}
+
+.history-date {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.history-kg {
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.history-unit {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.history-delta {
+  color: var(--color-text-muted);
+  font-size: 13px;
+
+  &.good {
+    color: var(--color-leaf-dark);
+  }
+}
+
+.history-edit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  grid-column: 1 / -1;
+
+  input {
+    width: 110px;
+  }
+}
+
+/* ---------- Замеры тела ---------- */
+
 .body-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--space-12);
-  padding: var(--space-12) 0;
-  border-bottom: 1px solid var(--color-track);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .body-cell {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid #f0edfa;
+  border-radius: 14px;
+  background: #fbfaff;
 }
 
 .body-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  font-size: clamp(9px, 0.76vw, 13px);
   color: var(--color-text-muted);
-  white-space: nowrap;
+  font-size: 13px;
 }
 
 .body-value {
-  font-size: clamp(16px, 1.4vw, 22px);
-  font-weight: 700;
   color: var(--color-text);
-  line-height: 1.2;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .body-unit {
-  font-size: clamp(10px, 0.83vw, 13px);
-  font-weight: 400;
   color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .body-note {
-  font-size: clamp(9px, 0.7vw, 12px);
   color: var(--color-text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 12px;
 
   &.good {
-    color: var(--color-accent);
+    color: var(--color-leaf-dark);
   }
 }
 
 .body-actions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
   justify-content: flex-end;
-  gap: var(--space-12);
-  padding-top: var(--space-12);
+  margin-top: var(--space-20);
 }
 
-.outline-button {
-  height: 40px;
-  padding: 0 var(--space-16);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-button);
-  background: var(--color-surface);
-  color: var(--color-accent);
-  font-size: clamp(11px, 0.9vw, 14px);
-  font-weight: 700;
+/* ---------- ИМТ ---------- */
 
-  &:hover {
-    background: var(--color-track);
-  }
+.bmi-card {
+  margin-bottom: 18px;
 }
 
-.body-form {
+.bmi-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-12);
-  width: 100%;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: var(--space-20);
+}
 
-  label {
-    flex: 1 1 120px;
+.bmi-big {
+  color: var(--color-text);
+  font-size: clamp(38px, 2.6vw, 52px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.bmi-category {
+  color: var(--color-leaf-dark);
+  font-size: clamp(17px, 1.2vw, 22px);
+  font-weight: 700;
+}
+
+.bmi-note {
+  margin: var(--space-16) 0 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.bmi-hint {
+  margin: var(--space-16) 0 0;
+  color: var(--color-text);
+  font-size: 14px;
+
+  strong {
+    font-weight: 700;
   }
 }
 
-.body-form select {
-  width: 100%;
-  margin-top: 0.35rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--space-8);
-  font: inherit;
-  background: var(--color-surface);
+.zones-card {
+  margin-bottom: 18px;
 }
 
-/* Модальное окно нового замера: затемнение и карточка по центру. */
+.disclaimer {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ---------- Модалки ---------- */
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-24);
-  background: color-mix(in srgb, var(--color-overlay) 45%, transparent);
+  display: grid;
+  place-items: center;
+  padding: var(--space-16);
+  background: rgb(27 27 51 / 32%);
+  backdrop-filter: blur(2px);
 }
 
 .modal {
-  width: clamp(320px, 30vw, 420px);
-  max-width: 100%;
+  width: min(720px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  border-radius: 20px;
   background: var(--color-surface);
-  border-radius: var(--radius-modal);
-  box-shadow: 0 24px 64px rgb(15 23 42 / 28%);
-  padding: var(--space-24);
+  box-shadow: 0 30px 80px rgb(27 27 51 / 28%);
+}
+
+.modal-sm {
+  width: min(420px, 100%);
 }
 
 .modal-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-12);
-  margin-bottom: var(--space-16);
+  gap: var(--space-16);
+  padding: 22px 24px 0;
 
   h2 {
     margin: 0;
-    font-size: clamp(16px, 1.25vw, 20px);
-    font-weight: 700;
     color: var(--color-text);
+    font-size: 22px;
+    font-weight: 800;
   }
 }
 
 .modal-close {
-  width: 28px;
-  height: 28px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: none;
   border-radius: 50%;
   background: var(--color-track);
   color: var(--color-text-muted);
-  font-size: 18px;
+  font-size: 22px;
   line-height: 1;
-
-  &:hover {
-    color: var(--color-text);
-  }
 }
 
 .modal-body {
   display: grid;
-  gap: var(--space-8);
+  gap: 14px;
+  padding: 20px 24px;
 }
 
-/* Строка замера: подпись слева, поле справа. */
+.body-modal-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .modal-field {
   display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-12);
-
-  span {
-    font-size: clamp(11px, 0.9vw, 15px);
-    color: var(--color-text-muted);
-  }
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 13px;
 
   input {
-    margin-top: 0;
+    padding: 11px 14px;
+    border: 1px solid #e4e0f2;
+    border-radius: 12px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 15px;
   }
-}
-
-.modal-body select {
-  width: 100%;
-  margin-top: 0.35rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--space-8);
-  font: inherit;
-  background: var(--color-surface);
 }
 
 .modal-actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-8);
-  margin-top: var(--space-20);
+  gap: 10px;
+  padding: 0 24px 22px;
 }
 
-.ghost-button {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
+/* ---------- Адаптив ---------- */
 
-  &:hover {
-    background: var(--color-track);
-  }
-}
-
-/* История веса: строка дата - вес - изменение - изменить. */
-.history {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.history-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 90px 70px 80px;
-  align-items: center;
-  gap: var(--space-8);
-  padding: var(--space-8) 0;
-  border-bottom: 1px solid var(--color-track);
-  font-size: clamp(11px, 0.9vw, 15px);
-
-  &:last-child {
-    border-bottom: none;
-  }
-}
-
-.history-date {
-  color: var(--color-text-muted);
-}
-
-.history-kg {
-  font-weight: 700;
-  color: var(--color-text);
-}
-
-.history-unit {
-  font-size: clamp(9px, 0.76vw, 12px);
-  font-weight: 400;
-  color: var(--color-text-muted);
-}
-
-.history-delta {
-  color: var(--color-text-muted);
-  font-size: clamp(10px, 0.83vw, 13px);
-
-  &.good {
-    color: var(--color-accent);
-  }
-}
-
-.history-edit-link {
-  justify-self: end;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-text-muted);
-  font-size: clamp(10px, 0.83vw, 13px);
-
-  &:hover {
-    color: var(--color-accent);
-  }
-}
-
-.history-edit {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-8);
-  grid-column: 1 / -1;
-
-  input {
-    width: auto;
-    flex: 0 1 110px;
-  }
-}
-
-/* Зоны ИМТ: оставили под макетными блоками, цвета из токенов. */
-.zones-card h2 {
-  font-size: clamp(13px, 1.04vw, 17px);
-}
-
-.zones {
-  margin-top: var(--space-12);
-
-  h3 {
-    display: flex;
-    align-items: center;
-    margin: 0 0 var(--space-4);
-    font-size: clamp(11px, 0.9vw, 15px);
-    font-weight: 600;
-    color: var(--color-text);
+@media (max-width: 980px) {
+  .kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .small {
-    margin: var(--space-4) 0 0;
-  }
-}
-
-/* Цифры, к которым относится шкала: вес с нормой и ИМТ с категорией. */
-.zone-values {
-  margin: 0 0 var(--space-4);
-  font-size: clamp(11px, 0.9vw, 15px);
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.ok {
-  color: var(--color-accent);
-  font-size: clamp(11px, 0.9vw, 14px);
-}
-
-@media (max-width: 760px) {
   .body-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: var(--space-16);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .tabs {
+    gap: 8px;
   }
 
-  .totals-card {
+  .tab {
+    height: 38px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+
+  .kpi-row,
+  .body-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-12);
   }
 
   .history-row {
-    grid-template-columns: minmax(0, 1fr) 70px 60px;
+    grid-template-columns: 1fr auto;
+    row-gap: 4px;
+  }
 
-    .history-edit-link {
-      grid-column: 3;
-      justify-self: end;
-    }
+  .history-delta {
+    grid-column: 1;
+  }
+
+  .history-edit-link {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .body-modal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .modal {
+    width: 100%;
+    max-height: calc(100vh - 24px);
   }
 }

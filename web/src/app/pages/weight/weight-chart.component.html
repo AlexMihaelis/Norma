@@ -1,33 +1,68 @@
 @if (points().length === 0) {
-  <p class="muted">Для графика нужен хотя бы один замер.</p>
+  <p class="empty">Для графика нужен хотя бы один замер.</p>
 } @else {
-  <div class="chart-wrap">
-    <svg class="chart" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      @if (area()) {
-        <path [attr.d]="area()" class="area" />
+  <div class="plot">
+    <div class="y-axis" aria-hidden="true">
+      @for (tick of yTicks(); track tick.value) {
+        <span class="y-label" [style.top.%]="tick.top">{{ tick.label }}</span>
+      }
+    </div>
+
+    <div class="area">
+      <div class="grid" aria-hidden="true">
+        @for (tick of yTicks(); track tick.value) {
+          <span class="grid-line" [style.top.%]="tick.top"></span>
+        }
+      </div>
+
+      <svg class="chart" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="weightAreaFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--color-violet)" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="var(--color-violet)" stop-opacity="0.02" />
+          </linearGradient>
+        </defs>
+
+        @if (area()) {
+          <path [attr.d]="area()" fill="url(#weightAreaFill)" />
+        }
+
+        <polyline
+          [attr.points]="polyline()"
+          class="line"
+          fill="none"
+          stroke="var(--color-violet)"
+          stroke-width="2.5"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+
+      @for (point of points(); track point.entry.id) {
+        <button
+          type="button"
+          class="dot"
+          [class.active]="selected() === point.index"
+          [style.left.%]="point.x"
+          [style.top.%]="point.y"
+          [attr.title]="formatDateLong(point.entry.date) + ': ' + formatKg(point.entry.kg) + ' кг'"
+          (click)="toggle(point.index)"
+        ></button>
       }
 
-      <polyline
-        [attr.points]="polyline()"
-        class="line"
-        fill="none"
-        stroke="var(--color-accent)"
-        stroke-width="1.5"
-        vector-effect="non-scaling-stroke"
-      />
-    </svg>
+      @if (badge(); as value) {
+        <span class="badge" [class.flip]="value.flip" [style.left.%]="value.x" [style.top.%]="value.y">
+          {{ value.label }}
+        </span>
+      }
+    </div>
 
-    @for (point of points(); track point.entry.id) {
-      <button
-        type="button"
-        class="dot"
-        [class.active]="selected() === point.index"
-        [style.left.%]="point.x"
-        [style.top.%]="point.y"
-        [attr.title]="formatDateLong(point.entry.date) + ': ' + formatKg(point.entry.kg) + ' кг'"
-        (click)="toggle(point.index)"
-      ></button>
-    }
+    <div class="x-axis" aria-hidden="true">
+      @for (tick of xTicks(); track tick.x) {
+        <span class="x-label" [style.left.%]="tick.x">{{ tick.label }}</span>
+      }
+    </div>
   </div>
 
   @if (selectedPoint(); as point) {
@@ -37,6 +72,6 @@
       <span class="muted">({{ deltaLabel(point.deltaKg) }})</span>
     </p>
   } @else {
-    <p class="muted small">Нажми на точку, чтобы увидеть вес за эту дату.</p>
+    <p class="hint-line">Нажми на точку, чтобы увидеть вес за эту дату.</p>
   }
 }

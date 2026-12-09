@@ -18,12 +18,15 @@ export class ZoneScaleComponent {
   /** Подписи под шкалой в том же порядке, что и цвета. */
   readonly labels = input.required<readonly [string, string, string, string]>();
 
-  /* Цвета зон из токенов макета, красный и синий - локальные нейтральные. */
+  /** Компактный вид без подписей - для полоски под графиком. */
+  readonly compact = input(false);
+
+  /* Цвета зон из палитры макета: синий, зелень, янтарь, коралл. */
   protected readonly colors = [
     'var(--color-zone-blue)',
     'var(--color-protein)',
+    'var(--color-carbs-pastel)',
     'var(--color-fat-pastel)',
-    'var(--color-zone-red)',
   ];
 
   protected readonly geometry = computed(() => {
