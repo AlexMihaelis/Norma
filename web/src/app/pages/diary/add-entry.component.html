@@ -18,33 +18,51 @@
     @if (selected(); as option) {
       <div class="picked">
         <div class="picked-head">
-          <strong>{{ option.name }}</strong>
-          <span class="picked-meta">
-            {{ formatKcal(option.kcalPer100g) }} ккал / 100
-            {{ option.unit === 'Milliliter' ? 'мл' : 'г' }}
-            @if (option.note) {
-              · {{ option.note }}
-            }
-          </span>
+          <div class="picked-info">
+            <strong>{{ option.name }}</strong>
+            <span class="picked-meta">
+              {{ formatKcal(option.kcalPer100g) }} ккал / 100
+              {{ option.unit === 'Milliliter' ? 'мл' : 'г' }}
+              @if (option.note) {
+                · {{ option.note }}
+              }
+            </span>
+          </div>
+
+          <button type="button" class="link" (click)="clearSelection()">Выбрать другой</button>
         </div>
 
-        <div class="picked-row">
+        <div class="picked-controls">
           <label class="qty">
-            Количество, {{ unitLabel() }}
-            <input
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              [value]="quantityText()"
-              (input)="onQuantity($any($event.target).value)"
-            />
+            <span class="qty-label">Количество, {{ unitLabel() }}</span>
+            <span class="qty-box">
+              <input
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                [value]="quantityText()"
+                (input)="onQuantity($any($event.target).value)"
+              />
+              <span class="qty-unit">{{ unitLabel() }}</span>
+            </span>
           </label>
 
-          <span class="picked-kcal">{{ quantityKcal() }} ккал</span>
+          <span class="picked-kcal">{{ quantityKcal() }}<span>ккал</span></span>
 
-          <button type="button" class="primary-button" (click)="addToDraft()">В список</button>
+          <button type="button" class="primary-button add-button" (click)="addToDraft()">Добавить</button>
+        </div>
 
-          <button type="button" class="link" (click)="clearSelection()">другой</button>
+        <div class="quick-row">
+          @for (value of quickQuantities; track value) {
+            <button
+              type="button"
+              class="quick"
+              [class.active]="quantityText() === value.toString()"
+              (click)="setQuantity(value)"
+            >
+              {{ value }}
+            </button>
+          }
         </div>
       </div>
     } @else {

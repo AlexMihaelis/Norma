@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DiaryDay, DiaryTotals, FoodSummary, MealKind, Plan, StatsDay, mealTitles } from '../../core/api.models';
+import { DiaryDay, DiaryMeal, DiaryTotals, FoodSummary, MealKind, Plan, StatsDay, mealTitles } from '../../core/api.models';
 import { toLocalIso } from '../../core/date';
 import { describeProblem } from '../../core/problem';
 import { NutritionRingComponent } from '../../ui/nutrition-ring/nutrition-ring.component';
@@ -56,6 +56,9 @@ export class DiaryPage implements OnInit {
   /** Окно «Свой продукт» поверх окна приема и созданный продукт для подстановки. */
   protected readonly createFoodOpen = signal(false);
   protected readonly createdFood = signal<FoodSummary | null>(null);
+
+  /** Раскрытые приемы: по умолчанию раскрыты те, где уже что-то есть. */
+  protected readonly mealOpen = signal<Partial<Record<MealKind, boolean>>>({});
 
   protected readonly titles = mealTitles;
 
@@ -341,8 +344,28 @@ export class DiaryPage implements OnInit {
     this.createdFood.set(food);
   }
 
-  /** Позиция добавлена: закрываем окно и перечитываем день с неделей. */
+  /** Прием раскрыт? Явный выбор пользователя важнее значения по умолчанию. */
+  protected isMealOpen(meal: DiaryMeal): boolean {
+    const explicit = this.mealOpen()[meal.kind];
+
+    return explicit ?? meal.items.length > 0;
+  }
+
+  protected toggleMeal(kind: MealKind): void {
+    const meal = this.day()?.meals.find((item) => item.kind === kind);
+    const current = meal === undefined ? false : (this.mealOpen()[kind] ?? meal.items.length > 0);
+
+    this.mealOpen.update((state) => ({ ...state, [kind]: !current }));
+  }
+
+  /** Позиция добавлена: закрываем окно, разворачиваем прием и перечитываем день. */
   protected onAddedEntry(): void {
+    const kind = this.addMeal();
+
+    if (kind !== null) {
+      this.mealOpen.update((state) => ({ ...state, [kind]: true }));
+    }
+
     this.addMeal.set(null);
     this.load();
   }

@@ -182,7 +182,23 @@
   @for (meal of dayValue.meals; track meal.kind) {
     <section class="card meal">
       <header class="meal-head">
-        <span class="meal-title">{{ titles[meal.kind] }}</span>
+        <button
+          type="button"
+          class="meal-toggle"
+          [class.open]="isMealOpen(meal)"
+          [attr.aria-expanded]="isMealOpen(meal)"
+          (click)="toggleMeal(meal.kind)"
+        >
+          <span class="meal-title">{{ titles[meal.kind] }}</span>
+
+          @if (meal.items.length > 0) {
+            <span class="meal-count">{{ meal.items.length }}</span>
+          }
+
+          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
 
         <span class="meal-side">
           @if (meal.items.length > 0) {
@@ -205,8 +221,12 @@
         </span>
       </header>
 
-      @if (meal.items.length > 0) {
+      @if (isMealOpen(meal)) {
         <div class="meal-rows">
+          @if (meal.items.length === 0) {
+            <p class="meal-empty">Пока пусто - нажми плюс, чтобы добавить продукт.</p>
+          }
+
           @for (item of meal.items; track item.id) {
             <div class="meal-row">
               <span class="row-name">{{ item.foodName }}</span>

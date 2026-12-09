@@ -76,6 +76,9 @@ export class AddEntryComponent implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  /** Быстрые граммовки: чаще всего пишут 50, 100, 150 или 200. */
+  protected readonly quickQuantities = [50, 100, 150, 200];
+
   /** Блок подсказок: избранное важнее истории, история важнее каталога. */
   protected readonly hints = computed(() =>
     this.favorites().length > 0 ? this.favorites() : this.suggestions(),
@@ -195,6 +198,10 @@ export class AddEntryComponent implements OnInit {
 
   protected onQuantity(raw: string): void {
     this.quantityText.set(raw);
+  }
+
+  protected setQuantity(value: number): void {
+    this.quantityText.set(String(value));
   }
 
   protected unitLabel(): string {

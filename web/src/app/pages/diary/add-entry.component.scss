@@ -211,9 +211,9 @@
   }
 }
 
-/* Выбранная позиция: граммовка и живой пересчет калорий. */
+/* Выбранная позиция: количество, живой пересчет и быстрые граммовки. */
 .picked {
-  padding: 16px;
+  padding: 18px;
   border: 1px solid var(--color-violet-border);
   border-radius: 16px;
   background: #fbfaff;
@@ -221,15 +221,21 @@
 
 .picked-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
+}
+
+.picked-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 
   strong {
     color: var(--color-text);
     font-size: 17px;
+    line-height: 1.25;
   }
 }
 
@@ -238,37 +244,105 @@
   font-size: 13px;
 }
 
-.picked-row {
+.picked-controls {
   display: flex;
   align-items: flex-end;
-  gap: 14px;
+  gap: 16px;
   flex-wrap: wrap;
+  margin-top: 16px;
 }
 
 .qty {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.qty-label {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 12px;
+}
+
+.qty-box {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 0 14px;
+  border: 1px solid #e4e0f2;
+  border-radius: 12px;
+  background: var(--color-surface);
+
+  &:focus-within {
+    border-color: var(--color-violet);
+    outline: 2px solid var(--color-violet-soft);
+  }
 
   input {
-    width: 130px;
-    padding: 10px 14px;
-    border: 1px solid #e4e0f2;
-    border-radius: 12px;
-    background: var(--color-surface);
+    width: 72px;
+    padding: 10px 0;
+    border: none;
+    outline: none;
+    background: transparent;
     color: var(--color-text);
     font: inherit;
-    font-size: 15px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .qty-unit {
+    color: var(--color-text-muted);
+    font-size: 13px;
   }
 }
 
 .picked-kcal {
-  padding-bottom: 10px;
   color: var(--color-text);
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+
+  span {
+    margin-left: 5px;
+    color: var(--color-text-muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+.add-button {
+  margin-left: auto;
+}
+
+.quick-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed #e8e3f6;
+}
+
+.quick {
+  min-width: 52px;
+  padding: 7px 12px;
+  border: 1px solid #e4e0f2;
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+
+  &:hover {
+    border-color: var(--color-violet-border);
+    color: var(--color-violet);
+  }
+
+  &.active {
+    border-color: var(--color-violet);
+    background: var(--color-violet);
+    color: #fff;
+  }
 }
 
 /* Форма своего продукта. */
