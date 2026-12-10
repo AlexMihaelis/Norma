@@ -160,6 +160,57 @@ public sealed class WaterTests
     }
 
     [Fact]
+    public async Task Delete_last_removes_only_the_latest_intake()
+    {
+        var connectionString = await MigrateAsync();
+        await using var app = await StartApiAsync(connectionString);
+
+        var user = await RegisterAsync(app, "undo-water@example.com");
+
+        await AddWaterAsync(app, user.Token, 250, Day);
+        await AddWaterAsync(app, user.Token, 500, Day);
+
+        using var first = await SendAsync(
+            app, HttpMethod.Delete, $"/api/v1/water/last?date={Day:yyyy-MM-dd}", user.Token);
+
+        await AssertDeletedAsync(first);
+
+        var afterFirst = await first.Content.ReadFromJsonAsync<WaterDayPayload>();
+        Assert.NotNull(afterFirst);
+
+        // Удаляется самый свежий прием - 500 мл, а не первый.
+        Assert.Equal(250, afterFirst.DrunkMl);
+
+        using var second = await SendAsync(
+            app, HttpMethod.Delete, $"/api/v1/water/last?date={Day:yyyy-MM-dd}", user.Token);
+        var afterSecond = await second.Content.ReadFromJsonAsync<WaterDayPayload>();
+        Assert.NotNull(afterSecond);
+
+        Assert.Equal(0, afterSecond.DrunkMl);
+
+        // Пустой день отменять нечего.
+        using var third = await SendAsync(
+            app, HttpMethod.Delete, $"/api/v1/water/last?date={Day:yyyy-MM-dd}", user.Token);
+
+        Assert.Equal(HttpStatusCode.NotFound, third.StatusCode);
+    }
+
+    private static async Task AssertDeletedAsync(HttpResponseMessage response)
+    {
+        if (response.IsSuccessStatusCode)
+        {
+            return;
+        }
+
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Fail(
+            $"DELETE /water/last -> {(int)response.StatusCode} {response.StatusCode}. "
+            + $"Ответ: {body}{Environment.NewLine}"
+            + $"Логи сервера:{Environment.NewLine}{ApiApp.CapturedLogs()}");
+    }
+
+    [Fact]
     public async Task Endpoints_require_token()
     {
         var connectionString = await MigrateAsync();

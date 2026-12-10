@@ -1,28 +1,125 @@
 @if (current(); as recipe) {
   <div class="overlay" (click)="close()">
-    <div class="dialog" (click)="$event.stopPropagation()">
+    <div
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="recipe-detail-title"
+      (click)="$event.stopPropagation()"
+    >
       <header class="dialog-head">
-        <h2>{{ recipe.name }}</h2>
-        <div class="head-actions">
-          <button
-            type="button"
-            class="star"
-            [class.on]="recipe.isFavorite"
-            [attr.aria-label]="recipe.isFavorite ? 'Убрать из избранного' : 'В избранное'"
-            [disabled]="busy()"
-            (click)="toggleFavorite()"
-          >
-            {{ recipe.isFavorite ? '★' : '☆' }}
-          </button>
-          <button type="button" class="icon-button" aria-label="Закрыть" (click)="close()">×</button>
+        <div class="head-copy">
+          <p class="eyebrow">Рецепт</p>
+
+          <div class="title-row">
+            <h2 id="recipe-detail-title">{{ recipe.name }}</h2>
+
+            <button
+              type="button"
+              class="favorite-button"
+              [class.on]="recipe.isFavorite"
+              [disabled]="busy()"
+              [attr.aria-label]="recipe.isFavorite ? 'Убрать из избранного' : 'В избранное'"
+              [attr.aria-pressed]="recipe.isFavorite"
+              (click)="toggleFavorite()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z" />
+              </svg>
+            </button>
+          </div>
+
+          @if (recipe.cookingMinutes !== null) {
+            <p class="meta-line">
+              <span class="meta-item">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="8.2" />
+                  <path d="M12 7.6v4.8l3.2 1.9" />
+                </svg>
+                {{ recipe.cookingMinutes }} мин
+              </span>
+            </p>
+          }
         </div>
+
+        <button type="button" class="close-button" aria-label="Закрыть" (click)="close()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
       </header>
 
-      @if (error(); as message) {
-        <p class="error">{{ message }}</p>
-      }
+      <div class="dialog-body">
+        <aside class="side">
+          <div class="photo-wrap">
+            <app-recipe-photo class="hero" [photo]="recipe.photoDataUrl" [name]="recipe.name" />
+          </div>
 
-      <app-recipe-photo class="hero" [photo]="recipe.photoDataUrl" [name]="recipe.name" />
+          <app-recipe-nutrition
+            [grams]="recipe.grams"
+            [kcalPer100]="recipe.kcalPer100g"
+            [proteinPer100]="recipe.proteinPer100g"
+            [fatPer100]="recipe.fatPer100g"
+            [carbsPer100]="recipe.carbsPer100g"
+            [hasNutrition]="true"
+            [manualActive]="recipe.manualNutrition"
+          />
+
+          <p class="nutrition-note">
+            @if (recipe.manualNutrition) {
+              КБЖУ указаны вручную.
+            } @else {
+              КБЖУ рассчитано из состава.
+            }
+          </p>
+
+          @if (tagList().length > 0) {
+            <section class="tags">
+              <p class="tags-title">Метки</p>
+              <div class="tag-chips">
+                @for (title of tagList(); track title) {
+                  <span class="tag-chip">{{ title }}</span>
+                }
+              </div>
+            </section>
+          }
+        </aside>
+
+        <div class="content">
+          <section class="panel ingredients">
+            <div class="panel-inner">
+              <header class="panel-head">
+                <h3>Состав</h3>
+                <span class="panel-note">
+                  Продуктов: {{ recipe.ingredients.length }} · {{ recipe.grams | number: '1.0-0' }} г
+                </span>
+              </header>
+
+              <ol class="ingredients">
+                @for (item of recipe.ingredients; track item.foodId; let index = $index) {
+                  <li class="ingredient">
+                    <span class="ing-index">{{ index + 1 }}</span>
+                    <span class="ing-name">{{ item.name }}</span>
+                    <span class="ing-grams">{{ item.grams | number: '1.0-0' }} г</span>
+                    <span class="ing-kcal">{{ item.kcal | number: '1.0-0' }} ккал</span>
+                  </li>
+                }
+              </ol>
+            </div>
+          </section>
+
+          @if (recipe.instructions) {
+            <section class="panel steps">
+              <div class="panel-inner">
+                <header class="panel-head">
+                  <h3>Как готовить</h3>
+                </header>
+                <p class="instructions">{{ recipe.instructions }}</p>
+              </div>
+            </section>
+          }
+        </div>
+      </div>
 
       @if (addedNotice()) {
         <p class="added-note">
@@ -31,57 +128,8 @@
         </p>
       }
 
-      <section class="numbers">
-        <div class="number">
-          <span class="number-value">{{ recipe.kcalPer100g | number: '1.0-0' }}</span>
-          <span class="number-label">
-            {{ recipe.manualNutrition ? 'ккал на 100 г, свои' : 'ккал на 100 г, примерно' }}
-          </span>
-        </div>
-        <div class="number">
-          <span class="number-value">{{ recipe.proteinPer100g | number: '1.0-0' }}</span>
-          <span class="number-label">белки</span>
-        </div>
-        <div class="number">
-          <span class="number-value">{{ recipe.fatPer100g | number: '1.0-0' }}</span>
-          <span class="number-label">жиры</span>
-        </div>
-        <div class="number">
-          <span class="number-value">{{ recipe.carbsPer100g | number: '1.0-0' }}</span>
-          <span class="number-label">углеводы</span>
-        </div>
-        <div class="number">
-          <span class="number-value">{{ recipe.grams | number: '1.0-0' }}</span>
-          <span class="number-label">вес блюда, г</span>
-        </div>
-      </section>
-
-      @if (tagList().length > 0) {
-        <div class="chips">
-          @for (title of tagList(); track title) {
-            <span class="chip">{{ title }}</span>
-          }
-        </div>
-      }
-
-      <section class="block">
-        <h3>Состав</h3>
-        <ul class="ingredients">
-          @for (item of recipe.ingredients; track item.foodId) {
-            <li>
-              <span class="ingredient-name">{{ item.name }}</span>
-              <span class="ingredient-weight">{{ item.grams | number: '1.0-0' }} г</span>
-              <span class="ingredient-kcal">{{ item.kcal | number: '1.0-0' }} ккал</span>
-            </li>
-          }
-        </ul>
-      </section>
-
-      @if (recipe.instructions) {
-        <section class="block">
-          <h3>Как готовить</h3>
-          <p class="instructions">{{ recipe.instructions }}</p>
-        </section>
+      @if (error(); as message) {
+        <p class="form-error" role="alert">{{ message }}</p>
       }
 
       @if (confirmDelete()) {
@@ -95,7 +143,19 @@
       }
 
       <footer class="actions">
-        <button type="button" class="link danger-link" (click)="confirmDelete.set(true)">Удалить</button>
+        @if (!confirmDelete()) {
+          <button
+            type="button"
+            class="icon-danger"
+            aria-label="Удалить рецепт"
+            title="Удалить рецепт"
+            (click)="confirmDelete.set(true)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 7h14M10 7V4.8h4V7M8 7l.8 12h6.4L16 7M10.5 10.5v5M13.5 10.5v5" />
+            </svg>
+          </button>
+        }
         <span class="spacer"></span>
         <button type="button" class="ghost-dark" (click)="edit()">Изменить</button>
         <button type="button" class="primary" (click)="openAdd()">Записать в дневник</button>

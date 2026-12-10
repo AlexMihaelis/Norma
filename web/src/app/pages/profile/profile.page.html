@@ -1,177 +1,515 @@
-@if (onboarding()) {
-  <section class="card welcome">
-    <h1>Начнём с профиля</h1>
-    <p class="muted">
-      Шаг 1: данные ниже - по ним считаем норму калорий и БЖУ. Пустые поля можно
-      оставить и дополнить позже. Шаг 2: текущий вес, без него цель не посчитать.
-    </p>
-  </section>
-}
+<h1 class="visually-hidden">Профиль</h1>
 
-<section class="card">
-  <h1>Профиль</h1>
+<input #avatarInput type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onAvatarSelected($event)" />
 
-  @if (error(); as message) {
-    <p class="error">{{ message }}</p>
-  }
+@if (!onboarding()) {
+<form [formGroup]="form" (ngSubmit)="submit()" class="profile-form">
+  <div class="profile-tools">
+    @if (editing()) {
+      <button type="button" class="link" (click)="cancelEdit()">Отмена</button>
+      <button type="submit" class="primary-button" [disabled]="busy()">
+        {{ busy() ? 'Сохраняю…' : 'Сохранить' }}
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="edit-button"
+        title="Редактировать профиль"
+        aria-label="Редактировать профиль"
+        (click)="startEdit()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 20h4L19 9l-4-4L4 16zM15.5 4.5l4 4" />
+        </svg>
+      </button>
+    }
+  </div>
 
-  @if (accountError(); as message) {
-    <p class="error">{{ message }}</p>
-  }
+  <header class="profile-head">
+    <div class="avatar-block">
+      <button
+        type="button"
+        class="avatar"
+        title="Открыть фото"
+        aria-label="Открыть фото профиля"
+        (click)="openAvatar()"
+      >
+        @if (account.avatarDataUrl(); as image) {
+          <img [src]="image" alt="Аватар" />
+        } @else {
+          <span class="avatar-initials">{{ account.initials() }}</span>
+        }
+      </button>
 
-  @if (accountSaved()) {
-    <p class="ok">Ник и фото обновлены.</p>
-  }
-
-  <div class="account-row">
-    <div class="avatar-preview">
-      @if (account.avatarDataUrl(); as image) {
-        <img [src]="image" alt="Аватар" />
-      } @else {
-        <span>{{ account.initials() }}</span>
-      }
+      <button type="button" class="change-photo" (click)="avatarInput.click()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+          <circle cx="12" cy="13" r="3.5" />
+        </svg>
+        Изменить фото
+      </button>
     </div>
 
-    <div class="account-fields">
-      <label>
-        Ник
-        <span class="hint" data-tip="Как показывать тебя в шапке. Если не заполнить - будет email.">?</span>
+    <div class="identity">
+      @if (editing()) {
         <input
+          class="name-input"
           maxlength="30"
-          placeholder="например, Аня"
+          placeholder="Имя или ник"
+          aria-label="Имя или ник"
           [value]="nicknameInput()"
           (input)="nicknameInput.set($any($event.target).value)"
         />
-      </label>
 
-      <div class="account-actions">
-        <button type="button" (click)="saveNickname()" [disabled]="nicknameBusy()">
-          {{ nicknameBusy() ? 'Сохраняю…' : 'Сохранить ник' }}
-        </button>
-
-        <label class="upload">
-          Загрузить фото
-          <input type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onAvatarSelected($event)" />
-        </label>
-
-        @if (account.avatarDataUrl()) {
-          <button type="button" class="ghost danger" (click)="removeAvatar()">Удалить фото</button>
-        }
-      </div>
-
-      <p class="muted small">Картинка до 256 КБ: png, jpeg или webp.</p>
-    </div>
-  </div>
-
-  @if (saved()) {
-    <p class="ok">
-      Профиль сохранён. Дальше - <a routerLink="/weight">записать вес</a>, чтобы посчитать цель.
-    </p>
-  }
-
-  @if (missingGoal()) {
-    <p class="hint-block">
-      Профиль сохранён, но <strong>цель по весу не выбрана</strong> - без направления
-      (похудение, поддержание или набор) норма не считается. Выбери её выше и сохрани
-      ещё раз.
-    </p>
-  }
-
-  <div class="current">
-    @if (currentWeight(); as weight) {
-      <span>
-        Текущий вес: <strong>{{ format(weight.kg) }} кг</strong>
-        <span class="muted">замер от {{ weight.date }}</span>
-      </span>
-      <a routerLink="/weight">Изменить</a>
-    } @else {
-      <div class="weight-add">
-        <label>
-          Текущий вес, кг
-          <span class="hint" data-tip="Берется из замеров веса и задает точку отсчета для цели. Позже можно вести график на экране «Вес».">?</span>
-          <input
-            type="number"
-            min="20"
-            max="500"
-            step="0.1"
-            placeholder="например, 68,5"
-            [value]="weightInput() === null ? '' : weightInput()"
-            (input)="onWeightInput($any($event.target).value)"
+        <div class="birth-edit">
+          <app-date-picker
+            [value]="form.controls.birthDate.value === '' ? null : form.controls.birthDate.value"
+            [max]="todayIso"
+            placeholder="Дата рождения"
+            (valueChange)="onBirthDate($event)"
           />
-        </label>
-        <button type="button" (click)="saveWeight()" [disabled]="weightBusy()">
-          {{ weightBusy() ? 'Сохраняю…' : 'Записать вес' }}
-        </button>
+          <span class="muted small">Видна только тебе - нужна для возраста</span>
+        </div>
+      } @else {
+        <h2 class="name">{{ account.displayName() }}</h2>
+
+        <p class="birth">
+          @if (birthLabel(); as birth) {
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM8 3v4M16 3v4M4 11h16" />
+            </svg>
+            {{ birth }}
+          } @else {
+            <span class="muted">Дата рождения не указана</span>
+          }
+        </p>
+      }
+
+      <p class="email">{{ account.email() }}</p>
+    </div>
+  </header>
+
+  <div class="columns">
+    <section class="card">
+      <h2>Основные данные</h2>
+
+      <div class="rows">
+        <div class="row">
+          <span class="row-label">
+            Пол
+            @if (editing()) {
+              <span class="hint" data-tip="Нужен для формулы обмена: у мужчин и женщин разная константа.">?</span>
+            }
+          </span>
+          <span class="row-value">
+            @if (editing()) {
+              <select formControlName="sex">
+                <option [ngValue]="null">не указан</option>
+                @for (value of sexes; track value) {
+                  <option [ngValue]="value">{{ sexTitles[value] }}</option>
+                }
+              </select>
+            } @else {
+              <span class="value">{{ sexLabel() }}</span>
+            }
+          </span>
+        </div>
+
+        <div class="row">
+          <span class="row-label">
+            Рост
+            @if (editing()) {
+              <span class="hint" data-tip="Нужен для ИМТ и нормы веса: 18.5-25 для 18-64 лет, 22-27 после 65.">?</span>
+            }
+          </span>
+          <span class="row-value">
+            @if (editing()) {
+              <input type="number" min="100" max="250" step="1" formControlName="heightCm" placeholder="165" />
+            } @else {
+              <span class="value">{{ heightLabel() }}</span>
+            }
+          </span>
+        </div>
+
+        <div class="row">
+          <span class="row-label">
+            Активность
+            @if (editing()) {
+              <span class="hint" data-tip="Множитель к обмену покоя: от 1.2 при сидячем образе жизни до 1.9 при очень высокой активности.">?</span>
+            }
+          </span>
+          <span class="row-value">
+            @if (editing()) {
+              <select formControlName="activity">
+                <option [ngValue]="null">не указана</option>
+                @for (value of activities; track value) {
+                  <option [ngValue]="value">{{ activityTitles[value] }}</option>
+                }
+              </select>
+            } @else {
+              <span class="value">{{ activityLabel() }}</span>
+            }
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Цель и темп</h2>
+
+      <div class="rows">
+        <div class="row">
+          <span class="row-label">
+            Цель
+            @if (editing()) {
+              <span class="hint" data-tip="Что делаем с весом: похудение, поддержание или набор. Обязательное поле для расчёта нормы.">?</span>
+            }
+          </span>
+          <span class="row-value">
+            @if (editing()) {
+              <select formControlName="goal">
+                <option [ngValue]="null">не указана</option>
+                @for (value of goals; track value) {
+                  <option [ngValue]="value">{{ goalTitles[value] }}</option>
+                }
+              </select>
+            } @else {
+              <span class="value">{{ goalLabel() }}</span>
+            }
+          </span>
+        </div>
+
+        <div class="row">
+          <span class="row-label">
+            Желаемый вес
+            @if (editing()) {
+              <span class="hint" data-tip="Куда хочешь прийти по весу. На норму калорий не влияет: нужен для прогноза и прогресса цели.">?</span>
+            }
+          </span>
+          <span class="row-value">
+            @if (editing()) {
+              <input type="text" inputmode="decimal" autocomplete="off" formControlName="targetWeightKg" placeholder="56,5" />
+            } @else {
+              <span class="value">{{ targetLabel() }}</span>
+            }
+          </span>
+        </div>
+
+        <div class="row">
+          <span class="row-label">
+            Темп
+            @if (editing()) {
+              <span class="hint" data-tip="Сколько килограммов в неделю. В 1 кг жира около 7700 ккал; спокойный темп 0.25-0.5, выше 1.5 не разрешаем.">?</span>
+            }
+          </span>
+          <span class="row-value">
+            @if (editing()) {
+              <span class="stepper">
+                <input type="text" inputmode="decimal" autocomplete="off" formControlName="kgPerWeek" placeholder="0,25" />
+                <span class="stepper-buttons">
+                  <button type="button" class="stepper-button" aria-label="Прибавить 0,05" (click)="bumpPace(0.05)">
+                    <svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 6 5-5 5 5" /></svg>
+                  </button>
+                  <button type="button" class="stepper-button" aria-label="Убавить 0,05" (click)="bumpPace(-0.05)">
+                    <svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 2 5 5 5-5" /></svg>
+                  </button>
+                </span>
+              </span>
+            } @else {
+              <span class="value">{{ paceLabel() }}</span>
+            }
+          </span>
+        </div>
+      </div>
+    </section>
+  </div>
+</form>
+
+@if (error(); as message) {
+  <p class="error">{{ message }}</p>
+}
+
+@if (accountError(); as message) {
+  <p class="error">{{ message }}</p>
+}
+
+@if (accountSaved()) {
+  <p class="ok">Фото обновлено.</p>
+}
+
+@if (saved()) {
+  <p class="ok">
+    Профиль сохранён. Дальше - <a routerLink="/weight">записать вес</a>, чтобы посчитать цель.
+  </p>
+}
+
+@if (missingGoal()) {
+  <p class="hint-block">
+    Профиль сохранён, но <strong>цель по весу не выбрана</strong> - без направления (похудение,
+    поддержание или набор) норма не считается. Нажми карандаш и выбери её.
+  </p>
+}
+
+<div class="goals-row">
+  <section class="card goals-card">
+    <h2>О целях</h2>
+
+    @if (goalPlan(); as plan) {
+      <div class="goal-head">
+        <span class="goal-title">{{ plan.title }}</span>
+        <span class="goal-percent">{{ plan.percent }}%</span>
       </div>
 
+      <div class="progress" role="progressbar" [attr.aria-valuenow]="plan.percent" aria-valuemin="0" aria-valuemax="100">
+        <span class="progress-fill" [style.width.%]="plan.percent"></span>
+      </div>
+
+      <p class="goal-note">
+        @if (plan.achieved) {
+          Цель достигнута - можно ставить новую.
+        } @else {
+          Осталось {{ formatShort(plan.remaining) }} кг из {{ formatShort(goalTotal()) }}.
+        }
+      </p>
+    } @else if (currentWeight()) {
+      <p class="goal-note">
+        Впиши желаемый вес - покажем, сколько килограммов осталось до цели.
+      </p>
+    } @else {
+      <p class="goal-note">Без первого замера цель не посчитать - запиши вес в блоке справа.</p>
+    }
+  </section>
+
+  <section class="card weight-card">
+    <h2>Текущий вес</h2>
+
+    @if (currentWeight(); as weight) {
+      <p class="weight-value">
+        {{ format(weight.kg) }}<span class="weight-unit">кг</span>
+      </p>
+      <p class="weight-date">замер {{ formatDate(weight.date) }}</p>
+      <a class="weight-link" routerLink="/weight">изменить</a>
+    } @else {
+      <p class="weight-empty">—</p>
+      <span class="weight-add">
+        <input
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="например, 68,5"
+          aria-label="Текущий вес"
+          [value]="weightInput()"
+          (input)="onWeightInput($any($event.target).value)"
+        />
+        <button type="button" class="primary-button small" (click)="saveWeight()" [disabled]="weightBusy()">
+          {{ weightBusy() ? 'Сохраняю…' : 'Записать' }}
+        </button>
+      </span>
       @if (weightError(); as message) {
         <p class="error">{{ message }}</p>
       }
     }
+  </section>
+</div>
+}
+
+@if (onboarding()) {
+  <div class="modal-backdrop">
+    <section class="modal onboarding" role="dialog" aria-modal="true" aria-label="Знакомство">
+      <header class="onboarding-head">
+        <div class="steps-dots" aria-hidden="true">
+          @for (dot of [1, 2, 3]; track dot) {
+            <span [class.active]="step() >= dot"></span>
+          }
+        </div>
+
+        <span class="step-caption">Шаг {{ step() }} из {{ totalSteps }}</span>
+
+        <button type="button" class="skip" (click)="skipOnboarding()">Заполню позже</button>
+      </header>
+
+      <form [formGroup]="form" (ngSubmit)="step() === totalSteps ? finishOnboarding() : nextStep()">
+        @switch (step()) {
+          @case (1) {
+            <div class="step-body">
+              <h2>Как тебя зовут?</h2>
+              <p class="muted">Ник и фото видны только тебе - в шапке и профиле.</p>
+
+              <div class="account-row">
+                <button type="button" class="avatar" (click)="avatarInput.click()" title="Загрузить фото">
+                  @if (account.avatarDataUrl(); as image) {
+                    <img [src]="image" alt="Аватар" />
+                  } @else {
+                    <span class="avatar-initials">{{ account.initials() }}</span>
+                  }
+                </button>
+
+                <div class="account-fields">
+                  <label class="field">
+                    <span>Ник</span>
+                    <input
+                      maxlength="30"
+                      placeholder="например, Аня"
+                      [value]="nicknameInput()"
+                      (input)="nicknameInput.set($any($event.target).value)"
+                    />
+                  </label>
+                  <p class="muted small">Можно пропустить - тогда покажем часть email.</p>
+                </div>
+              </div>
+            </div>
+          }
+
+          @case (2) {
+            <div class="step-body">
+              <h2>Немного о тебе</h2>
+              <p class="muted">По этим данным считаем обмен и норму БЖУ.</p>
+
+              <div class="onboarding-grid">
+                <label class="field">
+                  <span>Пол</span>
+                  <select formControlName="sex">
+                    <option [ngValue]="null">не указан</option>
+                    @for (value of sexes; track value) {
+                      <option [ngValue]="value">{{ sexTitles[value] }}</option>
+                    }
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>Дата рождения</span>
+                  <app-date-picker
+                    [value]="form.controls.birthDate.value === '' ? null : form.controls.birthDate.value"
+                    [max]="todayIso"
+                    placeholder="Выбери дату"
+                    (valueChange)="onBirthDate($event)"
+                  />
+                </label>
+
+                <label class="field">
+                  <span>Рост, см</span>
+                  <input type="number" min="100" max="250" step="1" formControlName="heightCm" placeholder="165" />
+                </label>
+
+                <label class="field">
+                  <span>Активность</span>
+                  <select formControlName="activity">
+                    <option [ngValue]="null">не указана</option>
+                    @for (value of activities; track value) {
+                      <option [ngValue]="value">{{ activityTitles[value] }}</option>
+                    }
+                  </select>
+                </label>
+              </div>
+            </div>
+          }
+
+          @case (3) {
+            <div class="step-body">
+              <h2>Цель и стартовый вес</h2>
+              <p class="muted">Последнее - по желанию: можно записать вес позже на экране прогресса.</p>
+
+              <div class="onboarding-grid">
+                <label class="field">
+                  <span>Цель</span>
+                  <select formControlName="goal">
+                    <option [ngValue]="null">не указана</option>
+                    @for (value of goals; track value) {
+                      <option [ngValue]="value">{{ goalTitles[value] }}</option>
+                    }
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>Желаемый вес, кг</span>
+                  <input type="text" inputmode="decimal" formControlName="targetWeightKg" placeholder="56,5" />
+                </label>
+
+                <label class="field">
+                  <span>Темп, кг/нед</span>
+                  <span class="stepper">
+                    <input type="text" inputmode="decimal" formControlName="kgPerWeek" placeholder="0,25" />
+                    <span class="stepper-buttons">
+                      <button type="button" class="stepper-button" aria-label="Прибавить 0,05" (click)="bumpPace(0.05)">
+                        <svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 6 5-5 5 5" /></svg>
+                      </button>
+                      <button type="button" class="stepper-button" aria-label="Убавить 0,05" (click)="bumpPace(-0.05)">
+                        <svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 2 5 5 5-5" /></svg>
+                      </button>
+                    </span>
+                  </span>
+                </label>
+
+                <label class="field">
+                  <span>Текущий вес, кг</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    placeholder="например, 68,5"
+                    [value]="weightInput()"
+                    (input)="onWeightInput($any($event.target).value)"
+                  />
+                </label>
+              </div>
+            </div>
+          }
+        }
+
+        @if (error(); as message) {
+          <p class="error">{{ message }}</p>
+        }
+
+        <footer class="onboarding-actions">
+          @if (step() > 1) {
+            <button type="button" class="ghost-button" (click)="prevStep()">Назад</button>
+          }
+
+          <button type="submit" class="primary-button" [disabled]="busy()">
+            {{ busy() ? 'Сохраняю…' : step() === totalSteps ? 'Готово' : 'Далее' }}
+          </button>
+        </footer>
+      </form>
+    </section>
   </div>
+}
 
-  <form [formGroup]="form" (ngSubmit)="submit()">
-    <div class="grid">
-      <label>
-        Пол
-        <span class="hint" data-tip="Нужен для формулы обмена: у мужчин и женщин разная константа.">?</span>
-        <select formControlName="sex">
-          <option [ngValue]="null">не указан</option>
-          @for (value of sexes; track value) {
-            <option [ngValue]="value">{{ sexTitles[value] }}</option>
-          }
-        </select>
-      </label>
+@if (avatarModal()) {
+  <div class="modal-backdrop" (click)="closeAvatar()">
+    <section class="modal" role="dialog" aria-modal="true" aria-label="Фото профиля" (click)="$event.stopPropagation()">
+      <header class="modal-head">
+        <h2>Фото профиля</h2>
+        <button type="button" class="modal-close" aria-label="Закрыть" (click)="closeAvatar()">×</button>
+      </header>
 
-      <label>
-        Дата рождения
-        <span class="hint" data-tip="Из неё считается возраст: с годами обмен снижается.">?</span>
-        <input type="date" formControlName="birthDate" />
-      </label>
+      <div class="avatar-view">
+        @if (account.avatarDataUrl(); as image) {
+          <img [src]="image" alt="Аватар" />
+        } @else {
+          <span class="avatar-initials big">{{ account.initials() }}</span>
+        }
+      </div>
 
-      <label>
-        Рост, см
-        <span class="hint" data-tip="Нужен для ИМТ и нормы веса: 18.5-25 для 18-64 лет, 22-27 после 65.">?</span>
-        <input type="number" min="100" max="250" step="1" formControlName="heightCm" />
-      </label>
+      <footer class="modal-actions">
+        <button
+          type="button"
+          class="danger-button"
+          [disabled]="account.avatarDataUrl() === null"
+          (click)="removeAvatar()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v6M13.5 11v6" />
+          </svg>
+          Удалить фото
+        </button>
 
-      <label>
-        Активность
-        <span class="hint" data-tip="Множитель к обмену покоя: от 1.2 при сидячем образе жизни до 1.9 при очень высокой активности.">?</span>
-        <select formControlName="activity">
-          <option [ngValue]="null">не указана</option>
-          @for (value of activities; track value) {
-            <option [ngValue]="value">{{ activityTitles[value] }}</option>
-          }
-        </select>
-      </label>
-
-      <label>
-        Цель по весу (направление)
-        <span class="hint" data-tip="Что делаем с весом: похудение, поддержание или набор. Обязательное поле для расчёта нормы; это не то же самое, что желаемый вес.">?</span>
-        <select formControlName="goal">
-          <option [ngValue]="null">не указана</option>
-          @for (value of goals; track value) {
-            <option [ngValue]="value">{{ goalTitles[value] }}</option>
-          }
-        </select>
-      </label>
-
-      <label>
-        Желаемый вес, кг
-        <span class="hint" data-tip="Куда хочешь прийти по весу. На норму калорий не влияет: нужен только для прогноза даты цели на экране веса.">?</span>
-        <input type="number" min="20" max="500" step="0.1" formControlName="targetWeightKg" />
-      </label>
-
-      <label>
-        Темп, кг/нед
-        <span class="hint" data-tip="Сколько килограммов в неделю. В 1 кг жира около 7700 ккал; спокойный темп 0.25-0.5, выше 1.5 не разрешаем.">?</span>
-        <input type="number" min="0" max="1.5" step="0.05" formControlName="kgPerWeek" />
-      </label>
-    </div>
-
-    <button type="submit" [disabled]="busy()">
-      {{ busy() ? 'Сохраняю…' : 'Сохранить профиль' }}
-    </button>
-  </form>
-</section>
+        <button type="button" class="primary-button" (click)="avatarInput.click()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+            <circle cx="12" cy="13" r="3.5" />
+          </svg>
+          Изменить фото
+        </button>
+      </footer>
+    </section>
+  </div>
+}

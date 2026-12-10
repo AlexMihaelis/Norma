@@ -89,6 +89,29 @@ export interface FoodSearchResponse {
   items: FoodSummary[];
 }
 
+/** Подсказки для окна добавления: продукты из истории или стартовый набор каталога. */
+export interface FoodSuggestionsResponse {
+  items: FoodSummary[];
+  fromHistory: boolean;
+}
+
+/** Избранный продукт: та же карточка, что и в поиске, плюс отметка когда добавлен. */
+export interface FavoriteFood {
+  foodId: string;
+  name: string;
+  state: string;
+  baseUnit: 'Gram' | 'Milliliter';
+  kcalPer100g: number;
+  proteinPer100g: number;
+  fatPer100g: number;
+  carbsPer100g: number;
+  addedAt: string;
+}
+
+export interface FavoriteListResponse {
+  items: FavoriteFood[];
+}
+
 /** Тело записи позиции: либо продукт, либо рецепт, но не оба сразу. */
 export interface AddDiaryEntryRequest {
   meal: MealKind;
@@ -125,6 +148,7 @@ export interface RecipeSummary {
   autoTags: string[];
   isFavorite: boolean;
   manualNutrition: boolean;
+  cookingMinutes: number | null;
   photoDataUrl: string | null;
   createdAt: string;
 }
@@ -156,6 +180,8 @@ export interface RecipeRequest {
   instructions: string | null;
   tags: string[];
   photoDataUrl: string | null;
+  /** Время приготовления в минутах, необязательно. */
+  cookingMinutes: number | null;
   /** Свои КБЖУ на 100 г: либо все четыре, либо ни одного. */
   kcalPer100: number | null;
   proteinPer100: number | null;

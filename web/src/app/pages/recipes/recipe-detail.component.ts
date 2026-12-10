@@ -5,16 +5,17 @@ import { RouterLink } from '@angular/router';
 import { Recipe } from '../../core/api.models';
 import { describeProblem } from '../../core/problem';
 import { AddToDiaryComponent } from './add-to-diary.component';
+import { RecipeNutritionComponent } from './recipe-nutrition.component';
 import { RecipePhotoComponent } from './recipe-photo.component';
 import { RecipesService } from './recipes.service';
 
 /**
- * Карточка рецепта: фото, состав, инструкция и кнопки. Открывается поверх
+ * Карточка рецепта: фото, КБЖУ, состав, инструкция и кнопки. Открывается поверх
  * списка, поэтому не теряет место прокрутки под ним.
  */
 @Component({
   selector: 'app-recipe-detail',
-  imports: [DecimalPipe, RecipePhotoComponent, AddToDiaryComponent, RouterLink],
+  imports: [DecimalPipe, RecipePhotoComponent, RecipeNutritionComponent, AddToDiaryComponent, RouterLink],
   templateUrl: './recipe-detail.component.html',
   styleUrl: './recipe-detail.component.scss',
 })

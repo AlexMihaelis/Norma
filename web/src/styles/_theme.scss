@@ -1,0 +1,101 @@
+/*
+ * Тема приложения: фиолетовый акцент, мягкие карточки и светлая/тёмная палитры.
+ *
+ * Файл отдельный, чтобы правки не терялись при повторной генерации
+ * `_tokens.scss` из Figma: там остаются исходные значения, здесь - слой
+ * поверх них. Зелень из tokens не удалена: она осталась в логотипе, в дельтах
+ * веса и в макросах кольца.
+ *
+ * Тёмная тема включается атрибутом `data-theme="dark"` на <html>. Скрипт в
+ * `index.html` ставит его до отрисовки, чтобы не было вспышки светлого.
+ */
+:root {
+  --color-violet: #6c5ce7;
+  --color-violet-dark: #5b4bd6;
+  --color-violet-soft: #efecff;
+  --color-violet-border: #d9d2ff;
+  --color-shell: #f6f5fc;
+  --color-leaf: #7cc39a;
+  --color-leaf-dark: #4f9d76;
+
+  /* Макросы как в макете: белок - зелень, жир - коралл, углеводы - янтарь. */
+  --color-protein: #7cc39a;
+  --color-fat-pastel: #ef8a7e;
+  --color-carbs-pastel: #f2c14e;
+
+  /* Основные роли перекрашиваем на месте: страницы про акцент уже знают. */
+  --color-accent: var(--color-violet);
+  --color-accent-soft: var(--color-violet-soft);
+  --color-accent-border: var(--color-violet-border);
+  --color-text: #1b1b33;
+  --color-text-muted: #6b6b85;
+  --color-border: #e7e5f2;
+  --color-track: #f2f1f9;
+
+  /* Служебные оттенки: ими заменены точечные hex в компонентах, чтобы тема
+     работала одинаково на всех экранах, а не только на главной. */
+  --color-soft: #fbfaff;
+  --color-card-border: #ede9f9;
+  --color-field-border: #e8e4f5;
+  --color-row-border: #f3f0fb;
+  --color-chip-bg: #eef0fd;
+  --color-muted: #9a94b3;
+  --color-muted-soft: #b8b2cc;
+  --color-violet-track: #c9c0fa;
+
+  /* Статусные плашки: ошибки, успех, предупреждения, вода. */
+  --color-water: #2563eb;
+  --color-water-soft: #e8effd;
+  --color-danger-soft: #fdf2f2;
+  --color-success-soft: #f2fbf6;
+  --color-warn-soft: #fff8eb;
+
+  --radius-card: 16px;
+  --radius-modal: 20px;
+  --radius-field: 12px;
+  --radius-button: 12px;
+  --radius-chip: 999px;
+
+  --shadow-card: 0 10px 30px rgb(76 60 160 / 7%);
+  --shadow-pop: 0 20px 50px rgb(27 27 51 / 16%);
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --color-violet: #8b7cf0;
+  --color-violet-dark: #a596ff;
+  --color-violet-soft: #2b2648;
+  --color-violet-border: #3c3560;
+  --color-shell: #14121d;
+  --color-bg: #15131f;
+  --color-surface: #1f1c2b;
+
+  --color-accent: var(--color-violet);
+  --color-accent-soft: var(--color-violet-soft);
+  --color-accent-border: var(--color-violet-border);
+  --color-text: #f3f1fb;
+  --color-text-muted: #a6a1bf;
+  --color-border: #2f2b45;
+  --color-track: #2a2740;
+
+  --color-soft: #242138;
+  --color-card-border: #322e49;
+  --color-field-border: #383350;
+  --color-row-border: #2c2842;
+  --color-chip-bg: #2b2741;
+  --color-muted: #a6a1bf;
+  --color-muted-soft: #7c7796;
+  --color-violet-track: #4a3fa0;
+
+  --color-water: #8fb0ff;
+  --color-water-soft: #1e2742;
+  --color-danger-soft: #3a2227;
+  --color-success-soft: #1d2f26;
+  --color-warn-soft: #352c1c;
+
+  --shadow-card: 0 10px 30px rgb(0 0 0 / 38%);
+  --shadow-pop: 0 20px 50px rgb(0 0 0 / 55%);
+
+  color-scheme: dark;
+}

@@ -1,20 +1,195 @@
-.auth {
-  max-width: 420px;
-  margin: 4rem auto;
+/* Вход и регистрация: слева брендовая панель, справа карточка формы. */
+
+:host {
+  display: block;
+  width: 100%;
 }
 
-h1 {
-  transition: color 0.2s ease;
+.auth-page {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  width: 100%;
+  max-width: 1080px;
+  min-height: min(720px, calc(100vh - 32px));
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--color-surface);
+  box-shadow: 0 30px 80px rgb(76 60 160 / 16%);
+}
 
-  &.accent {
-    color: #2f855a;
+/* Брендовая панель: фиолетовый градиент и крупный слоган. */
+.auth-brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: clamp(28px, 3vw, 48px);
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 85% 12%, rgb(255 255 255 / 18%), transparent 42%),
+    radial-gradient(circle at 8% 92%, rgb(255 255 255 / 12%), transparent 46%),
+    linear-gradient(150deg, #7b6cf0 0%, #6c5ce7 48%, #5646c9 100%);
+  color: #fff;
+}
+
+/* Логотип на фиолетовом делаем белым: цветной знак на градиенте спорит с фоном. */
+.brand-logo {
+  filter: brightness(0) invert(1);
+  opacity: 0.95;
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  h1 {
+    margin: 0;
+    font-size: clamp(30px, 2.8vw, 44px);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin: 0;
+    max-width: 34ch;
+    color: rgb(255 255 255 / 78%);
+    font-size: clamp(13px, 1vw, 15px);
+    line-height: 1.55;
+  }
+}
+
+.brand-points {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: rgb(255 255 255 / 92%);
+    font-size: clamp(13px, 0.95vw, 15px);
+  }
+
+  svg {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    padding: 3px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 18%);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.brand-foot {
+  margin: 0;
+  color: rgb(255 255 255 / 60%);
+  font-size: 12px;
+}
+
+/* Правая колонка: карточка формы по центру. */
+.auth-panel {
+  display: grid;
+  place-items: center;
+  padding: clamp(24px, 3vw, 48px);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 380px;
+}
+
+.card-head {
+  margin-bottom: 22px;
+
+  h2 {
+    margin: 4px 0 6px;
+    color: var(--color-text);
+    font-size: clamp(24px, 2vw, 30px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.eyebrow {
+  color: var(--color-violet);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Переключатель режима. */
+.mode-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: var(--color-chip-bg);
+
+  button {
+    padding: 10px 12px;
+    border: none;
+    border-radius: 10px;
+    background: none;
+    color: #6b678a;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+
+    &.active {
+      background: var(--color-surface);
+      color: var(--color-violet);
+      box-shadow: 0 6px 16px rgb(76 60 160 / 10%);
+    }
   }
 }
 
 form {
   display: grid;
-  gap: 1rem;
-  margin-top: 1.5rem;
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+
+  input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--color-field-border);
+    border-radius: 12px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 15px;
+
+    &:focus {
+      outline: 2px solid var(--color-violet-soft);
+      border-color: var(--color-violet);
+    }
+  }
 }
 
 /* Анимация запускается заново при смене класса: имена анимаций разные. */
@@ -40,52 +215,118 @@ form {
   display: block;
 
   input {
-    padding-right: 2.6rem;
+    padding-right: 42px;
   }
 }
 
 .eye {
   position: absolute;
-  right: 0.35rem;
+  right: 6px;
   top: 50%;
-  transform: translateY(-50%);
-  margin-top: 0.18rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.3rem;
+  padding: 6px;
+  transform: translateY(-50%);
   border: none;
+  border-radius: 8px;
   background: none;
-  color: #6b7280;
-  border-radius: 6px;
+  color: var(--color-muted);
 
   &:hover {
-    background: #f3f4f6;
-    color: #374151;
+    background: var(--color-violet-soft);
+    color: var(--color-violet);
   }
 }
 
 .submit {
-  margin-top: 0.25rem;
+  margin-top: 4px;
+  padding: 13px 20px;
+  border: none;
+  border-radius: 12px;
+  background: var(--color-violet);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 10px 24px rgb(108 92 231 / 26%);
+  transition: background 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--color-violet-dark);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
 }
 
-.switch {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 1.25rem;
-  flex-wrap: wrap;
+.foot {
+  margin: 18px 0 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  text-align: center;
 
   .link {
     padding: 0;
-    color: #2f855a;
+    border: none;
+    background: none;
+    color: var(--color-violet);
+    font: inherit;
     font-weight: 600;
-    text-decoration: none;
-    border-bottom: 1px dashed transparent;
-    transition: border-color 0.15s ease;
 
     &:hover {
-      border-bottom-color: #2f855a;
+      text-decoration: underline;
     }
+  }
+}
+
+/* Подсказка «сессия истекла»: не ошибка, поэтому мягкий фиолетовый блок. */
+.notice {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-violet-border);
+  border-radius: 12px;
+  background: var(--color-violet-soft);
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+/* На узких экранах панель бренда становится верхней полосой. */
+@media (max-width: 880px) {
+  .auth-page {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    max-width: 520px;
+  }
+
+  .auth-brand {
+    gap: 14px;
+    padding: 22px 24px;
+
+    .brand-copy h1 {
+      font-size: 26px;
+    }
+
+    .brand-copy p,
+    .brand-points,
+    .brand-foot {
+      display: none;
+    }
+  }
+
+  .auth-panel {
+    padding: 26px 24px 32px;
+  }
+}
+
+@media (max-width: 520px) {
+  .auth-brand {
+    padding: 18px 20px;
+  }
+
+  .auth-panel {
+    padding: 22px 20px 28px;
   }
 }

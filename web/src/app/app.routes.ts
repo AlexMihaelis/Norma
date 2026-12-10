@@ -33,6 +33,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/profile/profile.page').then((module) => module.ProfilePage),
   },
   {
+    path: 'settings',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/settings/settings.page').then((module) => module.SettingsPage),
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/home/home.page').then((module) => module.HomePage),

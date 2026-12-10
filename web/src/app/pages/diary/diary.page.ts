@@ -1,11 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DiaryDay, DiaryTotals, MealKind, Plan, mealTitles } from '../../core/api.models';
+import { DiaryDay, DiaryMeal, DiaryTotals, FoodSummary, MealKind, Plan, StatsDay, mealTitles } from '../../core/api.models';
 import { toLocalIso } from '../../core/date';
 import { describeProblem } from '../../core/problem';
 import { NutritionRingComponent } from '../../ui/nutrition-ring/nutrition-ring.component';
+import { StatsService } from '../stats/stats.service';
 import { AddEntryComponent } from './add-entry.component';
+import { CreateFoodComponent } from './create-food.component';
 import { DiaryService } from './diary.service';
 
 interface CalendarDay {
@@ -17,6 +19,16 @@ interface CalendarDay {
   isFuture: boolean;
 }
 
+/** День недели в полосе калорий: сколько съедено и выбран ли он сейчас. */
+interface WeekDay {
+  iso: string;
+  label: string;
+  kcal: number;
+  isSelected: boolean;
+  isToday: boolean;
+  isFuture: boolean;
+}
+
 /**
  * Экран дня: кольцо КБЖУ, шесть приемов и стрелки по датам. День и цель
  * грузятся независимо: без профиля и веса цель не посчитать, но дневник
@@ -24,20 +36,34 @@ interface CalendarDay {
  */
 @Component({
   selector: 'app-diary-page',
-  imports: [AddEntryComponent, RouterLink, NutritionRingComponent],
+  imports: [AddEntryComponent, CreateFoodComponent, RouterLink, NutritionRingComponent],
   templateUrl: './diary.page.html',
   styleUrl: './diary.page.scss',
 })
 export class DiaryPage implements OnInit {
   private readonly diary = inject(DiaryService);
+  private readonly stats = inject(StatsService);
 
   protected readonly day = signal<DiaryDay | null>(null);
   protected readonly plan = signal<Plan | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly planError = signal<string | null>(null);
   protected readonly needsSetup = signal(false);
-  protected readonly openMeal = signal<MealKind | null>(null);
+
+  /** Какой прием сейчас пополняем: null - окно добавления закрыто. */
+  protected readonly addMeal = signal<MealKind | null>(null);
+
+  /** Окно «Свой продукт» поверх окна приема и созданный продукт для подстановки. */
+  protected readonly createFoodOpen = signal(false);
+  protected readonly createdFood = signal<FoodSummary | null>(null);
+
+  /** Раскрытые приемы: по умолчанию раскрыты те, где уже что-то есть. */
+  protected readonly mealOpen = signal<Partial<Record<MealKind, boolean>>>({});
+
   protected readonly titles = mealTitles;
+
+  /** Дни текущей недели из статистики: по ним рисуется полоса калорий. */
+  protected readonly weekStats = signal<StatsDay[]>([]);
 
   /** Выбранная дата: по умолчанию сегодня, стрелки ходят в прошлое. */
   protected readonly selected = signal<Date>(this.startOfToday());
@@ -122,6 +148,39 @@ export class DiaryPage implements OnInit {
     };
   });
 
+  /** Дни недели выбранного дня: понедельник - воскресенье. */
+  protected readonly weekDays = computed<WeekDay[]>(() => {
+    const monday = this.mondayOf(this.selected());
+    const byDate = new Map(this.weekStats().map((day) => [day.date, day]));
+    const todayIso = toLocalIso(this.startOfToday());
+    const selectedIso = this.dateIso();
+    const labels = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+    return labels.map((label, index) => {
+      const date = new Date(monday);
+      date.setDate(monday.getDate() + index);
+      const iso = toLocalIso(date);
+
+      return {
+        iso,
+        label,
+        kcal: Math.round(byDate.get(iso)?.kcal ?? 0),
+        isSelected: iso === selectedIso,
+        isToday: iso === todayIso,
+        isFuture: iso > todayIso,
+      };
+    });
+  });
+
+  protected readonly weekTarget = computed(() => this.plan()?.targetKcal ?? null);
+
+  /** Верхняя граница полосы: цель или самый калорийный день недели. */
+  protected readonly weekMax = computed(() => {
+    const values = this.weekDays().map((day) => day.kcal);
+
+    return Math.max(1, this.weekTarget() ?? 0, ...values);
+  });
+
   ngOnInit(): void {
     this.load();
   }
@@ -154,6 +213,25 @@ export class DiaryPage implements OnInit {
         }
       },
     });
+
+    this.loadWeek();
+  }
+
+  /** Неделя вокруг выбранного дня: сегодняшний и будущие дни не запрашиваем. */
+  private loadWeek(): void {
+    const monday = this.mondayOf(this.selected());
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+
+    const todayIso = toLocalIso(this.startOfToday());
+    const from = toLocalIso(monday);
+    const sundayIso = toLocalIso(sunday);
+    const to = sundayIso > todayIso ? todayIso : sundayIso;
+
+    this.stats.get(from, to).subscribe({
+      next: (stats) => this.weekStats.set(stats.days),
+      error: () => this.weekStats.set([]),
+    });
   }
 
   protected previousDay(): void {
@@ -176,8 +254,17 @@ export class DiaryPage implements OnInit {
   }
 
   @HostListener('document:keydown.escape')
-  protected closeCalendarOnEscape(): void {
+  protected closeOnEscape(): void {
     this.calendarOpen.set(false);
+
+    if (this.createFoodOpen()) {
+      this.closeCreateFood();
+      return;
+    }
+
+    if (this.addMeal() !== null) {
+      this.closeAdd();
+    }
   }
 
   protected previousMonth(): void {
@@ -233,8 +320,76 @@ export class DiaryPage implements OnInit {
     this.load();
   }
 
-  protected toggle(kind: MealKind): void {
-    this.openMeal.set(this.openMeal() === kind ? null : kind);
+  protected openAdd(kind: MealKind): void {
+    this.createdFood.set(null);
+    this.addMeal.set(kind);
+  }
+
+  protected closeAdd(): void {
+    this.addMeal.set(null);
+    this.createFoodOpen.set(false);
+  }
+
+  protected openCreateFood(): void {
+    this.createFoodOpen.set(true);
+  }
+
+  protected closeCreateFood(): void {
+    this.createFoodOpen.set(false);
+  }
+
+  /** Продукт создан: закрываем форму, окно приема подставит его само. */
+  protected onFoodCreated(food: FoodSummary): void {
+    this.createFoodOpen.set(false);
+    this.createdFood.set(food);
+  }
+
+  /** Прием раскрыт? Явный выбор пользователя важнее значения по умолчанию. */
+  protected isMealOpen(meal: DiaryMeal): boolean {
+    const explicit = this.mealOpen()[meal.kind];
+
+    return explicit ?? meal.items.length > 0;
+  }
+
+  protected toggleMeal(kind: MealKind): void {
+    const meal = this.day()?.meals.find((item) => item.kind === kind);
+    const current = meal === undefined ? false : (this.mealOpen()[kind] ?? meal.items.length > 0);
+
+    this.mealOpen.update((state) => ({ ...state, [kind]: !current }));
+  }
+
+  /** Позиция добавлена: закрываем окно, разворачиваем прием и перечитываем день. */
+  protected onAddedEntry(): void {
+    const kind = this.addMeal();
+
+    if (kind !== null) {
+      this.mealOpen.update((state) => ({ ...state, [kind]: true }));
+    }
+
+    this.addMeal.set(null);
+    this.load();
+  }
+
+  /** Клик по дню в полосе недели: переходим на этот день и показываем его. */
+  protected pickWeekDay(day: WeekDay): void {
+    if (day.isFuture) {
+      return;
+    }
+
+    const [year, month, date] = day.iso.split('-').map(Number);
+
+    this.selected.set(new Date(year, month - 1, date));
+    this.load();
+  }
+
+  protected barHeight(day: WeekDay): number {
+    return Math.round((day.kcal / this.weekMax()) * 100);
+  }
+
+  protected targetLineTop(): number {
+    const target = this.weekTarget();
+
+    return target === null ? 0 : Math.round((target / this.weekMax()) * 100);
   }
 
   protected remove(entryId: string): void {
@@ -250,6 +405,11 @@ export class DiaryPage implements OnInit {
 
   protected formatNumber(value: number | null | undefined): string {
     return value === null || value === undefined ? '—' : value.toLocaleString('ru-RU');
+  }
+
+  /** Круглые граммы и килокалории для строк приема. */
+  protected round(value: number | null | undefined): string {
+    return value === null || value === undefined ? '—' : Math.round(value).toLocaleString('ru-RU');
   }
 
   /** «Среда, 25 ноября»: день недели в макете с большой буквы. */
@@ -268,5 +428,12 @@ export class DiaryPage implements OnInit {
 
   private firstOfMonth(date: Date): Date {
     return new Date(date.getFullYear(), date.getMonth(), 1);
+  }
+
+  /** Понедельник недели, в которую попадает дата. */
+  private mondayOf(date: Date): Date {
+    const offset = (date.getDay() + 6) % 7;
+
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() - offset);
   }
 }

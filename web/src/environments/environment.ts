@@ -8,4 +8,5 @@ export const environment = {
 export const storageKeys = {
   token: 'norma.token',
   email: 'norma.email',
+  theme: 'norma.theme',
 } as const;

@@ -1,38 +1,150 @@
-.chart-wrap {
-  position: relative;
-  height: 160px;
-  margin: 0.75rem 0 0.5rem;
+/* График веса: сетка, подписи осей, полые точки и плашка последнего веса. */
+
+.plot {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  grid-template-rows: 1fr 26px;
+  gap: 0 10px;
+  height: clamp(190px, 15vw, 260px);
+  margin-top: var(--space-8);
 }
 
-.chart {
-  display: block;
-  width: 100%;
-  height: 100%;
+.y-axis {
+  grid-area: 1 / 1;
+  position: relative;
+}
+
+.y-label {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .area {
-  fill: var(--color-accent-soft);
+  grid-area: 1 / 2;
+  position: relative;
+  /* Иначе содержимое графика задает минимальную высоту и вылезает за карточку. */
+  min-height: 0;
 }
 
+.chart {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.grid {
+  position: absolute;
+  inset: 0;
+}
+
+.grid-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--color-row-border);
+  transform: translateY(-50%);
+}
+
+/* Точка: полый кружок с толстой обводкой, при наведении заливается. */
 .dot {
   position: absolute;
-  width: 10px;
-  height: 10px;
+  width: 13px;
+  height: 13px;
   padding: 0;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 2px solid #2f855a;
-  background: #fff;
+  border: 3px solid var(--color-violet);
+  background: var(--color-surface);
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 
-  &:hover,
+  &::after {
+    /* Зона попадания шире самой точки. */
+    content: '';
+    position: absolute;
+    inset: -9px;
+  }
+
+  &:hover {
+    background: var(--color-violet-soft);
+  }
+
   &.active {
-    background: #2f855a;
-    width: 13px;
-    height: 13px;
+    background: var(--color-violet);
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+}
+
+/* Плашка со значением: над последней точкой, у правого края уезжает влево. */
+.badge {
+  position: absolute;
+  top: 0;
+  transform: translate(10px, -110%);
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgb(76 60 160 / 12%);
+
+  &.flip {
+    transform: translate(-100%, -110%) translateX(-10px);
+  }
+}
+
+.x-axis {
+  grid-area: 2 / 2;
+  position: relative;
+}
+
+.x-label {
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
+  color: var(--color-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+
+  &:first-child {
+    transform: translateX(0);
+  }
+
+  &:last-child {
+    transform: translateX(-100%);
   }
 }
 
 .picked {
-  margin: 0.25rem 0 0;
+  margin: var(--space-8) 0 0;
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+.hint-line {
+  margin: var(--space-8) 0 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.empty {
+  margin: var(--space-16) 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.muted {
+  color: var(--color-text-muted);
 }

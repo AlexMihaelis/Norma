@@ -1,112 +1,482 @@
-.search {
-  position: relative;
-  margin-bottom: 0.75rem;
+/* Окно добавления: поиск, «часто выбираешь», выбранная позиция и форма своего продукта. */
+
+:host {
+  display: block;
 }
 
-.found {
-  list-style: none;
-  margin: 0.35rem 0 0;
-  padding: 0;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  max-height: 260px;
-  overflow-y: auto;
-  background: #fff;
+/* Две колонки: слева поиск и выбор, справа собранный в прием список. */
+.add-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 18px 24px;
+  align-items: start;
 }
 
-.found-row {
+.picker-pane {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.15rem;
-  width: 100%;
-  background: none;
+  gap: 16px;
+  min-width: 0;
+}
+
+.draft-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--color-row-border);
+  border-radius: 16px;
+  background: var(--color-soft);
+}
+
+.entry-error,
+.entry-foot {
+  grid-column: 1 / -1;
+}
+
+/* Таблица собранных позиций. */
+.draft-table {
+  display: flex;
+  flex-direction: column;
+}
+
+.draft-head,
+.draft-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px 54px 26px;
+  gap: 8px;
+  align-items: center;
+}
+
+.draft-head {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-row-border);
+  color: var(--color-text-muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.draft-row {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--color-row-border);
+  font-size: 13px;
+}
+
+.draft-name {
+  overflow: hidden;
+  color: var(--color-text);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.draft-qty {
+  color: var(--color-text-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.draft-kcal {
+  color: var(--color-text);
+  font-weight: 600;
+  text-align: right;
+}
+
+.draft-remove {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
   border: none;
-  border-bottom: 1px solid #f1f5f9;
-  color: #111827;
-  padding: 0.55rem 0.75rem;
-  text-align: left;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-muted-soft);
+
+  svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
 
   &:hover {
-    background: #f8fafc;
+    background: var(--color-danger-soft);
+    color: #c4553f;
   }
 }
 
-.found-name {
-  font-weight: 600;
+.draft-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 700;
 }
 
-.picked {
+.search {
+  position: relative;
+  display: block;
+
+  svg {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    fill: none;
+    stroke: var(--color-text-muted);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+
+  input {
+    width: 100%;
+    padding: 13px 16px 13px 46px;
+    border: 1px solid var(--color-field-border);
+    border-radius: 14px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 16px;
+
+    &:focus {
+      outline: 2px solid var(--color-violet-soft);
+      border-color: var(--color-violet);
+    }
+  }
+}
+
+.section-title {
+  margin: 4px 0 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.options {
+  display: grid;
+  gap: 8px;
+  max-height: min(260px, 34vh);
+  overflow: auto;
+}
+
+.option {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid #bbf7d0;
-  background: #f0fdf4;
-  border-radius: 8px;
-  margin-bottom: 0.75rem;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-row-border);
+  border-radius: 14px;
+  background: var(--color-soft);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
 
-  .link {
-    background: none;
-    border: none;
-    color: #15803d;
-    padding: 0;
-    text-decoration: underline;
-    font-size: 0.9rem;
+  &:hover {
+    border-color: var(--color-violet-border);
+    background: var(--color-violet-soft);
   }
 }
 
-.row {
+.option-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.option-meta {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.hint-line {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+
+  &.small {
+    font-size: 12px;
+  }
+}
+
+/* Выбранная позиция: количество, живой пересчет и быстрые граммовки. */
+.picked {
+  padding: 18px;
+  border: 1px solid var(--color-violet-border);
+  border-radius: 16px;
+  background: var(--color-soft);
+}
+
+.picked-head {
   display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.75rem;
+}
 
-  label {
-    flex: 1 1 180px;
+.picked-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  strong {
+    color: var(--color-text);
+    font-size: 17px;
+    line-height: 1.25;
   }
 }
 
-.create-block {
-  margin-top: var(--space-8);
+.picked-meta {
+  color: var(--color-text-muted);
+  font-size: 13px;
 }
 
-.create-form {
-  margin-top: var(--space-8);
-  padding: clamp(var(--space-12), 1.2vw, var(--space-16));
-  border-radius: var(--radius-field);
-  background: var(--color-track);
-  display: grid;
-  gap: var(--space-12);
+.picked-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.qty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qty-label {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.qty-box {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 0 14px;
+  border: 1px solid var(--color-field-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+
+  &:focus-within {
+    border-color: var(--color-violet);
+    outline: 2px solid var(--color-violet-soft);
+  }
+
+  input {
+    width: 72px;
+    padding: 10px 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .qty-unit {
+    color: var(--color-text-muted);
+    font-size: 13px;
+  }
+}
+
+.picked-kcal {
+  color: var(--color-text);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+
+  span {
+    margin-left: 5px;
+    color: var(--color-text-muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+.add-button {
+  margin-left: auto;
+}
+
+.quick-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed #e8e3f6;
+}
+
+.quick {
+  min-width: 52px;
+  padding: 7px 12px;
+  border: 1px solid var(--color-field-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+
+  &:hover {
+    border-color: var(--color-violet-border);
+    color: var(--color-violet);
+  }
+
+  &.active {
+    border-color: var(--color-violet);
+    background: var(--color-violet);
+    color: #fff;
+  }
+}
+
+/* Форма своего продукта. */
+.create {
+  padding-top: 16px;
+  border-top: 1px dashed var(--color-row-border);
 }
 
 .create-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 160px;
-  gap: var(--space-12);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px;
 }
 
 .create-macros {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: var(--space-12);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
 }
 
-.create-form select {
-  width: 100%;
-  margin-top: 0.35rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--space-8);
-  font: inherit;
+.create-row label,
+.create-macros label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.create-row input,
+.create-row select,
+.create-macros input {
+  padding: 10px 12px;
+  border: 1px solid var(--color-field-border);
+  border-radius: 12px;
   background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
 }
 
 .create-actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-12);
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+/* Кнопки. */
+.primary-button {
+  padding: 11px 22px;
+  border: none;
+  border-radius: 12px;
+  background: var(--color-violet);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgb(108 92 231 / 22%);
+
+  &:hover:not(:disabled) {
+    background: var(--color-violet-dark);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  &.small {
+    padding: 9px 16px;
+    font-size: 13px;
+  }
+
+  &.wide {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+.outline-button {
+  padding: 10px 18px;
+  border: 1px solid var(--color-field-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-violet);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+
+  &:hover {
+    border-color: var(--color-violet);
+    background: var(--color-violet-soft);
+  }
+}
+
+.link {
+  align-self: center;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-violet);
+  font: inherit;
+  font-size: 13px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.entry-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+@media (max-width: 860px) {
+  .add-entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .create-row,
+  .create-macros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .options {
+    max-height: none;
+  }
 }

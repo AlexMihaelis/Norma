@@ -1,0 +1,35 @@
+<div class="nutrition">
+  <div class="nutrition-head">
+    <span>КБЖУ на 100 г</span>
+    @if (manualActive()) {
+      <span class="nutrition-badge">свои</span>
+    }
+  </div>
+
+  <p class="nutrition-kcal">
+    {{ hasNutrition() ? (kcalPer100() | number: '1.0-0') : '—' }}
+    <span>ккал</span>
+  </p>
+
+  <ul class="nutrition-list">
+    <li>
+      <span class="dot protein" aria-hidden="true"></span>
+      Белки
+      <b>{{ hasNutrition() ? (proteinPer100() | number: '1.0-0') : '—' }} г</b>
+    </li>
+    <li>
+      <span class="dot fat" aria-hidden="true"></span>
+      Жиры
+      <b>{{ hasNutrition() ? (fatPer100() | number: '1.0-0') : '—' }} г</b>
+    </li>
+    <li>
+      <span class="dot carbs" aria-hidden="true"></span>
+      Углеводы
+      <b>{{ hasNutrition() ? (carbsPer100() | number: '1.0-0') : '—' }} г</b>
+    </li>
+  </ul>
+
+  <p class="nutrition-weight">
+    Вес блюда: <b>{{ grams() | number: '1.0-0' }} г</b>
+  </p>
+</div>

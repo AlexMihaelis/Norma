@@ -1,0 +1,94 @@
+<div class="picker" (click)="$event.stopPropagation()">
+  <div class="field" [class.empty]="value() === null" [class.invalid]="invalid()">
+    <button
+      type="button"
+      class="field-icon-button"
+      aria-label="Открыть календарь"
+      [attr.aria-expanded]="open()"
+      (click)="toggle()"
+    >
+      <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM8 3v4M16 3v4M4 11h16" />
+      </svg>
+    </button>
+
+    <input
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      [value]="text()"
+      [attr.placeholder]="placeholder()"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+      (blur)="commit()"
+      (keydown.enter)="commit()"
+    />
+
+    <button type="button" class="field-calendar-button" aria-label="Открыть календарь" (click)="toggle()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </button>
+  </div>
+
+  @if (open()) {
+    <div class="popup" role="dialog" aria-label="Выбор даты">
+      <header class="popup-head">
+        <button type="button" class="nav" aria-label="Предыдущий месяц" (click)="previousMonth()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+        </button>
+
+        <div class="month-selects">
+          <select aria-label="Месяц" [value]="monthValue()" (change)="onMonthSelect($any($event.target).value)">
+            @for (month of months; track month; let index = $index) {
+              <option [value]="index">{{ month }}</option>
+            }
+          </select>
+
+          <select aria-label="Год" [value]="yearValue()" (change)="onYearSelect($any($event.target).value)">
+            @for (year of years; track year) {
+              <option [value]="year">{{ year }}</option>
+            }
+          </select>
+        </div>
+
+        <button type="button" class="nav" aria-label="Следующий месяц" (click)="nextMonth()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+        </button>
+      </header>
+
+      <div class="weekdays" aria-hidden="true">
+        <span>Пн</span>
+        <span>Вт</span>
+        <span>Ср</span>
+        <span>Чт</span>
+        <span>Пт</span>
+        <span>Сб</span>
+        <span>Вс</span>
+      </div>
+
+      <div class="grid">
+        @for (cell of days(); track cell.iso) {
+          @if (cell.day === 0) {
+            <span class="empty-cell"></span>
+          } @else {
+            <button
+              type="button"
+              class="day"
+              [class.selected]="isSelected(cell.iso)"
+              [class.today]="isToday(cell.iso)"
+              [disabled]="cell.disabled"
+              (click)="select(cell.iso)"
+            >
+              {{ cell.day }}
+            </button>
+          }
+        }
+      </div>
+
+      <footer class="popup-foot">
+        <button type="button" class="clear" (click)="clear()">Очистить</button>
+      </footer>
+    </div>
+  }
+</div>

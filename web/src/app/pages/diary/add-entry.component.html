@@ -1,158 +1,179 @@
-@if (error(); as message) {
-  <p class="error">{{ message }}</p>
-}
-
-<div class="search">
-  <label>
-    Продукт
-    <input
-      [value]="query()"
-      (input)="onQuery($any($event.target).value)"
-      (keydown.enter)="searchNow()"
-      placeholder="например, молоко или гречка"
-    />
-  </label>
-
-  @if (results().length > 0) {
-    <ul class="found">
-      @for (food of results(); track food.id) {
-        <li>
-          <button type="button" class="found-row" (click)="pick(food)">
-            <span class="found-name">{{ food.name }}</span>
-            <span class="muted">
-              {{ food.kcalPer100g }} ккал/100 {{ food.baseUnit === 'Milliliter' ? 'мл' : 'г' }} ·
-              Б {{ food.proteinPer100g }} · Ж {{ food.fatPer100g }} · У {{ food.carbsPer100g }}
-            </span>
-          </button>
-        </li>
-      }
-    </ul>
-  } @else if (searched()) {
-    <p class="muted small">
-      Ничего не найдено. Попробуй другое слово или создай свой продукт ниже.
-    </p>
-  }
-</div>
-
-<div class="create-block">
-  <button type="button" class="link" (click)="toggleCreate()">
-    {{ showCreate() ? 'Скрыть форму' : 'Нет нужного продукта? Создать свой' }}
-  </button>
-
-  @if (showCreate()) {
-    <div class="create-form">
-      @if (createError(); as message) {
-        <p class="error">{{ message }}</p>
-      }
-
-      <div class="create-row">
-        <label>
-          Название
-          <input
-            maxlength="100"
-            placeholder="например, творожная запеканка"
-            [value]="newName()"
-            (input)="onNewName($any($event.target).value)"
-          />
-        </label>
-
-        <label>
-          Единица
-          <select [value]="newUnit()" (change)="onNewUnit($any($event.target).value)">
-            <option value="Gram">граммы</option>
-            <option value="Milliliter">миллилитры</option>
-          </select>
-        </label>
-      </div>
-
-      <div class="create-macros">
-        <label>
-          Ккал / 100
-          <input
-            type="number"
-            min="0"
-            max="950"
-            step="0.1"
-            inputmode="decimal"
-            [value]="newKcal()"
-            (input)="onNewNumber('kcal', $any($event.target).value)"
-          />
-        </label>
-        <label>
-          Белки / 100
-          <input
-            type="number"
-            min="0"
-            max="100"
-            step="0.1"
-            inputmode="decimal"
-            [value]="newProtein()"
-            (input)="onNewNumber('protein', $any($event.target).value)"
-          />
-        </label>
-        <label>
-          Жиры / 100
-          <input
-            type="number"
-            min="0"
-            max="100"
-            step="0.1"
-            inputmode="decimal"
-            [value]="newFat()"
-            (input)="onNewNumber('fat', $any($event.target).value)"
-          />
-        </label>
-        <label>
-          Углеводы / 100
-          <input
-            type="number"
-            min="0"
-            max="100"
-            step="0.1"
-            inputmode="decimal"
-            [value]="newCarbs()"
-            (input)="onNewNumber('carbs', $any($event.target).value)"
-          />
-        </label>
-      </div>
-
-      <div class="create-actions">
-        <button type="button" (click)="createFood()" [disabled]="createBusy()">
-          {{ createBusy() ? 'Создаю…' : 'Создать и выбрать' }}
-        </button>
-        <span class="muted small">Значения на 100 г или 100 мл. Продукт попадет в общий каталог.</span>
-      </div>
-    </div>
-  }
-</div>
-
-@if (selected(); as food) {
-  <div class="picked">
-    <div>
-      <strong>{{ food.name }}</strong>
-      <span class="muted">
-        {{ food.kcalPer100g }} ккал/100 {{ food.baseUnit === 'Milliliter' ? 'мл' : 'г' }}
-      </span>
-    </div>
-    <button type="button" class="link" (click)="clearSelection()">другой продукт</button>
-  </div>
-
-  <div class="row">
-    <label>
-      Количество, {{ unitLabel() }}
+<div class="add-entry">
+  <div class="picker-pane">
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m16 16 4 4" />
+      </svg>
       <input
-        type="number"
-        min="0.1"
-        max="5000"
-        step="0.1"
-        inputmode="decimal"
-        [value]="quantity()"
-        (input)="onQuantityInput($any($event.target).value)"
+        type="search"
+        placeholder="Найти продукт или рецепт"
+        autocomplete="off"
+        [value]="query()"
+        (input)="onQuery($any($event.target).value)"
+        (keydown.enter)="searchNow()"
       />
     </label>
 
-    <button type="button" (click)="submit()" [disabled]="busy()">
-      {{ busy() ? 'Сохраняю…' : 'Добавить' }}
-    </button>
+    @if (selected(); as option) {
+      <div class="picked">
+        <div class="picked-head">
+          <div class="picked-info">
+            <strong>{{ option.name }}</strong>
+            <span class="picked-meta">
+              {{ formatKcal(option.kcalPer100g) }} ккал / 100
+              {{ option.unit === 'Milliliter' ? 'мл' : 'г' }}
+              @if (option.note) {
+                · {{ option.note }}
+              }
+            </span>
+          </div>
+
+          <button type="button" class="link" (click)="clearSelection()">Выбрать другой</button>
+        </div>
+
+        <div class="picked-controls">
+          <label class="qty">
+            <span class="qty-label">Количество, {{ unitLabel() }}</span>
+            <span class="qty-box">
+              <input
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                [value]="quantityText()"
+                (input)="onQuantity($any($event.target).value)"
+              />
+              <span class="qty-unit">{{ unitLabel() }}</span>
+            </span>
+          </label>
+
+          <span class="picked-kcal">{{ quantityKcal() }}<span>ккал</span></span>
+
+          <button type="button" class="primary-button add-button" (click)="addToDraft()">Добавить</button>
+        </div>
+
+        <div class="quick-row">
+          @for (value of quickQuantities; track value) {
+            <button
+              type="button"
+              class="quick"
+              [class.active]="quantityText() === value.toString()"
+              (click)="setQuantity(value)"
+            >
+              {{ value }}
+            </button>
+          }
+        </div>
+      </div>
+    } @else {
+      @if (query().trim() === '') {
+        @if (hints().length > 0) {
+          <h3 class="section-title">{{ hintsTitle() }}</h3>
+
+          <div class="options">
+            @for (item of hints(); track item.kind + item.id) {
+              <button type="button" class="option" (click)="pick(item)">
+                <span class="option-name">{{ item.name }}</span>
+                <span class="option-meta">{{ formatKcal(item.kcalPer100g) }} ккал / 100 г</span>
+              </button>
+            }
+          </div>
+        }
+
+        @if (favoriteRecipes().length > 0) {
+          <h3 class="section-title">{{ recipeTitle() }}</h3>
+
+          <div class="options">
+            @for (item of favoriteRecipes(); track item.kind + item.id) {
+              <button type="button" class="option" (click)="pick(item)">
+                <span class="option-name">{{ item.name }}</span>
+                <span class="option-meta">
+                  {{ formatKcal(item.kcalPer100g) }} ккал / 100 г
+                  @if (item.note) {
+                    · {{ item.note }}
+                  }
+                </span>
+              </button>
+            }
+          </div>
+        }
+
+        @if (hints().length === 0 && favoriteRecipes().length === 0) {
+          <p class="hint-line">
+            Начни вводить название - найдем в каталоге продуктов и в твоих рецептах.
+          </p>
+        }
+      } @else if (results().length > 0) {
+        <div class="options">
+          @for (item of results(); track item.kind + item.id) {
+            <button type="button" class="option" (click)="pick(item)">
+              <span class="option-name">{{ item.name }}</span>
+              <span class="option-meta">
+                {{ formatKcal(item.kcalPer100g) }} ккал / 100 г
+                @if (item.note) {
+                  · {{ item.note }}
+                }
+              </span>
+            </button>
+          }
+        </div>
+      } @else if (searched()) {
+        <p class="hint-line">Ничего не нашлось. Добавь свой продукт - он попадет в общий каталог.</p>
+      }
+    }
   </div>
-}
+
+  <aside class="draft-pane">
+    <h3 class="section-title">В приеме {{ draft().length > 0 ? '(' + draft().length + ')' : '' }}</h3>
+
+    @if (draft().length === 0) {
+      <p class="hint-line">
+        Выбери продукт, укажи количество и нажми «В список» - соберем несколько позиций и запишем разом.
+      </p>
+    } @else {
+      <div class="draft-table">
+        <div class="draft-head">
+          <span>Продукт</span>
+          <span>Кол-во</span>
+          <span>Ккал</span>
+          <span></span>
+        </div>
+
+        @for (item of draft(); track $index) {
+          <div class="draft-row">
+            <span class="draft-name">{{ item.option.name }}</span>
+            <span class="draft-qty">{{ formatQuantity(item.quantity) }} {{ unitOf(item.option) }}</span>
+            <span class="draft-kcal">{{ draftKcal(item) }}</span>
+            <button
+              type="button"
+              class="draft-remove"
+              title="Убрать из списка"
+              (click)="removeDraft($index)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+          </div>
+        }
+
+        <div class="draft-total">
+          <span>Итого</span>
+          <span>{{ draftTotal() }} ккал</span>
+        </div>
+      </div>
+
+      <button type="button" class="primary-button wide" (click)="saveDraft()" [disabled]="busy()">
+        {{ busy() ? 'Записываю…' : 'Записать в дневник' }}
+      </button>
+    }
+  </aside>
+
+  @if (error(); as message) {
+    <p class="error entry-error">{{ message }}</p>
+  }
+
+  <footer class="entry-foot">
+    <button type="button" class="outline-button" (click)="requestCreate()">Свой продукт</button>
+
+    <span class="hint-line small">Нет в каталоге? Добавь - продукт попадет в общий поиск.</span>
+  </footer>
+</div>

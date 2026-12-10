@@ -1,140 +1,242 @@
+<header class="stats-head">
+  <h1>Статистика</h1>
+
+  <div class="stats-controls">
+    <div class="periods">
+      @for (option of periods; track option.days) {
+        <button
+          type="button"
+          class="period"
+          [class.active]="period() === option.days"
+          (click)="setPeriod(option.days)"
+        >
+          {{ option.title }}
+        </button>
+      }
+    </div>
+
+    <div class="range">
+      <button type="button" class="range-button" aria-label="Предыдущий период" (click)="goBack()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 5-7 7 7 7" />
+        </svg>
+      </button>
+
+      <span class="range-label">{{ rangeLabel() }}</span>
+
+      <button
+        type="button"
+        class="range-button"
+        aria-label="Следующий период"
+        [disabled]="page() === 0"
+        (click)="goForward()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m9 5 7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
 @if (error(); as message) {
   <p class="error">{{ message }}</p>
 }
 
-<header class="page-head">
-  <h1>Статистика</h1>
-
-  <div class="periods">
-    @for (option of periods; track option.days) {
-      <button
-        type="button"
-        class="period"
-        [class.active]="period() === option.days"
-        (click)="setPeriod(option.days)"
-      >
-        {{ option.title }}
-      </button>
-    }
-  </div>
-</header>
-
 @if (data(); as value) {
-  <section class="card summary-card">
-    <div class="summary-grid">
-      @for (item of summary(); track item.label) {
-        <div class="summary-cell">
-          <span class="summary-label">{{ item.label }}</span>
-          <span class="summary-value">
-            {{ formatNumber(item.value) }}@if (item.unit !== 'ккал') { г }
-          </span>
-          @if (item.target !== null) {
-            <span class="summary-note">
-              из {{ formatNumber(item.target) }}@if (item.unit !== 'ккал') { г }
-            </span>
-          }
-        </div>
+  @if (value.days.length === 0) {
+    <section class="empty-card">
+      <p class="empty-title">За этот период записей нет</p>
+      <p class="empty-text">Попробуй другой период или вернись к текущей неделе.</p>
+      @if (page() > 0) {
+        <button type="button" class="empty-button" (click)="goToday()">К текущему периоду</button>
       }
-    </div>
-  </section>
+    </section>
+  } @else {
+    <section class="kpi-grid">
+      <article class="kpi">
+        <span class="kpi-icon calories">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.2-.2-4.1 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"
+            />
+          </svg>
+        </span>
+        <div class="kpi-body">
+          <span class="kpi-label">Калории</span>
+          <p class="kpi-value">{{ formatNumber(totals().kcal) }} <span>ккал</span></p>
+          <span class="kpi-foot">≈ {{ formatNumber(value.averages.kcal) }} / день</span>
+        </div>
+      </article>
 
-  <section class="card bars-card">
-    <div class="card-head">
-      <h2>Калории по дням</h2>
-    </div>
+      <article class="kpi">
+        <span class="kpi-icon protein">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 4C10 4 4 10 4 20c10 0 16-6 16-16z" />
+            <path d="M4 20c4-4 8-6 13-8" />
+          </svg>
+        </span>
+        <div class="kpi-body">
+          <span class="kpi-label">Белки</span>
+          <p class="kpi-value">{{ formatNumber(totals().protein) }} <span>г</span></p>
+          <span class="kpi-foot">≈ {{ formatNumber(value.averages.protein) }} г / день</span>
+        </div>
+      </article>
 
-    <div class="chart">
-      <div class="plot">
-        @if (targetPercent(); as percent) {
-          <div class="target-line" [style.bottom.%]="percent"></div>
-          <span class="target-label" [style.bottom.%]="percent">{{ formatNumber(target()) }}</span>
-        }
+      <article class="kpi">
+        <span class="kpi-icon fat">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />
+          </svg>
+        </span>
+        <div class="kpi-body">
+          <span class="kpi-label">Жиры</span>
+          <p class="kpi-value">{{ formatNumber(totals().fat) }} <span>г</span></p>
+          <span class="kpi-foot">≈ {{ formatNumber(value.averages.fat) }} г / день</span>
+        </div>
+      </article>
 
-        <div #stripRef class="strip">
-          <div class="strip-content" [class.dense]="period() > 7">
-            <div
-              class="strip-inner"
-              [class.dense]="period() > 7"
-              [style.grid-template-columns]="
-                period() > 7
-                  ? 'repeat(' + chartDays().length + ', var(--day-w))'
-                  : 'repeat(' + chartDays().length + ', minmax(0, 1fr))'
-              "
-            >
-              @for (day of chartDays(); track day.iso) {
-                <div class="column" [class.month-start]="day.label === '1'">
-                  <div class="bar-track">
-                    @if (day.kcal !== null) {
-                      <span
-                        class="bar-value"
-                        [class.dense]="period() > 7"
-                        [style.bottom.%]="barHeight(day.kcal)"
-                      >
-                        {{ period() > 7 ? compact(day.kcal) : formatNumber(day.kcal) }}
-                      </span>
-                    }
+      <article class="kpi">
+        <span class="kpi-icon carbs">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 21V8M12 12l-4-3M12 12l4-3M12 16l-4-3M12 16l4-3M12 8c-2-1-2-3 0-4 2 1 2 3 0 4z" />
+          </svg>
+        </span>
+        <div class="kpi-body">
+          <span class="kpi-label">Углеводы</span>
+          <p class="kpi-value">{{ formatNumber(totals().carbs) }} <span>г</span></p>
+          <span class="kpi-foot">≈ {{ formatNumber(value.averages.carbs) }} г / день</span>
+        </div>
+      </article>
+    </section>
 
-                    @if (day.kcal !== null) {
-                      <span
-                        class="bar"
-                        [class.over]="isOver(day)"
-                        [style.height.%]="barHeight(day.kcal)"
-                      ></span>
-                    }
-                  </div>
+    @if (chart(); as model) {
+      <section class="chart-card">
+        <header class="chart-head">
+          <div>
+            <h2>Динамика</h2>
+            <p>Калории и вклад БЖУ, ккал</p>
+          </div>
 
-                  <span class="bar-day">{{ day.label }}</span>
-                </div>
+          <div class="legend">
+            @for (item of model.series; track item.key) {
+              <span class="legend-item">
+                <span class="legend-dot" [style.background]="item.color"></span>
+                {{ item.title }}
+              </span>
+            }
+          </div>
+        </header>
+
+        <div class="chart">
+          <div class="y-axis">
+            @for (tick of model.yTicks; track tick.value) {
+              <span class="y-label" [style.bottom.%]="tick.percent">{{ tick.label }}</span>
+            }
+          </div>
+
+          <div class="plot">
+            <svg viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
+              @for (tick of model.yTicks; track tick.value) {
+                <line
+                  class="grid"
+                  x1="0"
+                  y1="0"
+                  x2="1000"
+                  y2="0"
+                  [attr.transform]="'translate(0 ' + tick.y + ')'"
+                />
               }
-            </div>
 
-            @if (months().length > 0) {
-              <div class="month-labels">
-                @for (month of months(); track month.key) {
-                  <span
-                    class="month-label"
-                    [style.left]="'calc(' + month.offset + ' * (var(--day-w) + var(--gap)))'"
-                  >
-                    {{ month.title }}
-                  </span>
+              @if (model.targetY !== null) {
+                <line
+                  class="target"
+                  x1="0"
+                  y1="0"
+                  x2="1000"
+                  y2="0"
+                  [attr.transform]="'translate(0 ' + model.targetY + ')'"
+                />
+              }
+
+              @for (series of model.series; track series.key) {
+                @for (path of series.paths; track path) {
+                  <path class="series" [attr.d]="path" [attr.stroke]="series.color" />
                 }
-              </div>
+              }
+            </svg>
+
+            @for (series of model.series; track series.key) {
+              @for (dot of series.dots; track $index) {
+                <span
+                  class="chart-dot"
+                  [style.left.%]="dot.x / 10"
+                  [style.top.%]="dot.y / 3"
+                  [style.border-color]="series.color"
+                ></span>
+              }
             }
           </div>
         </div>
-      </div>
-    </div>
-  </section>
 
-  <section class="card days-card">
-    <div class="card-head">
-      <h2>Дни</h2>
-      <span class="card-meta">дней с записями: {{ value.averages.daysWithEntries }}</span>
-    </div>
-
-    @if (days().length === 0) {
-      <p class="muted">За этот период записей нет.</p>
-    } @else {
-      <table class="days">
-        <thead>
-          <tr>
-            <th>Дата</th>
-            <th>Вес</th>
-            <th>Калории</th>
-            <th>БЖУ</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (day of days(); track day.date) {
-            <tr>
-              <td>{{ formatDate(day.date) }}</td>
-              <td>{{ day.weightKg === null ? '—' : format(day.weightKg, 1) }}</td>
-              <td>{{ formatNumber(day.kcal) }}</td>
-              <td class="bju">{{ bju(day) }}</td>
-            </tr>
+        <div class="x-axis">
+          @for (tick of model.xTicks; track tick.x) {
+            <span class="x-label" [style.left.%]="tick.percent">{{ tick.label }}</span>
           }
-        </tbody>
-      </table>
+        </div>
+
+        <p class="chart-note">
+          @if (model.targetKcal !== null) {
+            Пунктир - цель {{ formatNumber(model.targetKcal) }} ккал.
+          }
+          БЖУ на графике показаны вкладом в калории.
+        </p>
+      </section>
     }
-  </section>
+
+    <section class="history-card">
+      <header class="history-head">
+        <div>
+          <h2>История по дням</h2>
+          <p>Дата, вес, калории и БЖУ - как в дневнике</p>
+        </div>
+        <span class="history-meta">дней с записями: {{ value.averages.daysWithEntries }}</span>
+      </header>
+
+      <div class="table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Вес</th>
+              <th class="num">Калории</th>
+              <th>Б / Ж / У</th>
+              <th class="num">Расход</th>
+              <th class="num">Отклонение</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (day of historyDays(); track day.date) {
+              <tr>
+                <td class="date">{{ formatDate(day.date) }}</td>
+                <td>{{ day.weightKg === null ? '—' : format(day.weightKg, 1) + ' кг' }}</td>
+                <td class="num">{{ formatNumber(day.kcal) }}</td>
+                <td class="bju">{{ bju(day) }}</td>
+                <td class="num">{{ formatNumber(day.activityKcal) }}</td>
+                <td
+                  class="num diff"
+                  [class.over]="deviationClass(day) === 'over'"
+                  [class.under]="deviationClass(day) === 'under'"
+                >
+                  {{ signed(day.diffKcal) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+} @else if (!error()) {
+  <p class="muted">Загружаю статистику…</p>
 }

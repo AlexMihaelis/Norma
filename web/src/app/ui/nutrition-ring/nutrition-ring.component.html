@@ -1,5 +1,5 @@
 <svg viewBox="0 0 108 108" aria-hidden="true">
-  <circle class="track" cx="54" cy="54" [attr.r]="radius" />
+  <circle class="track" cx="54" cy="54" [attr.r]="radius" pathLength="100" />
 
   @for (arc of arcs(); track arc.color) {
     <circle
@@ -7,6 +7,7 @@
       cx="54"
       cy="54"
       [attr.r]="radius"
+      pathLength="100"
       [attr.stroke]="arc.color"
       [attr.stroke-dasharray]="arc.dash"
       [attr.stroke-dashoffset]="arc.offset"

@@ -16,6 +16,7 @@ interface RingArc {
   selector: 'app-nutrition-ring',
   templateUrl: './nutrition-ring.component.html',
   styleUrl: './nutrition-ring.component.scss',
+  host: { '[class.large]': "size() === 'lg'" },
 })
 export class NutritionRingComponent {
   readonly kcal = input.required<number>();
@@ -23,13 +24,17 @@ export class NutritionRingComponent {
   readonly fat = input.required<number>();
   readonly carbs = input.required<number>();
 
-  /** Кольцо 108x108, обводка 12: радиус 46 оставляет по 10 пикселей с каждой стороны. */
+  /** Размер: обычный для главной, крупный - в дневнике. */
+  readonly size = input<'md' | 'lg'>('md');
+
+  /** Кольцо 108x108, обводка 15: радиус 46 оставляет по 10 пикселей с каждой стороны. */
   protected readonly radius = 46;
 
-  private readonly circumference = 2 * Math.PI * 46;
-
-  /** Зазор между секторами: цвета не сливаются в один бублик. */
-  private readonly gap = 6;
+  /**
+   * Зазор между секторами в процентах длины окружности (у круга pathLength=100).
+   * Тонкий зазор убирает «шов» на стыке и делает доли различимыми глазом.
+   */
+  private readonly gap = 1;
 
   protected readonly arcs = computed<RingArc[]>(() => {
     const parts = [
@@ -44,18 +49,21 @@ export class NutritionRingComponent {
       return [];
     }
 
-    const usable = this.circumference - this.gap * parts.length;
+    // Один макрос - ровное кольцо без зазоров; несколько - с зазором.
+    const gap = parts.length > 1 ? this.gap : 0;
+    const usable = 100 - gap * parts.length;
     let sent = 0;
 
     return parts.map((part) => {
-      const length = (part.kcal / total) * usable;
+      // Совсем маленькая доля все равно должна быть видна, а не исчезать в шве.
+      const length = Math.max(0.8, (part.kcal / total) * usable);
       const arc = {
         color: part.color,
-        dash: `${length.toFixed(2)} ${(this.circumference - length).toFixed(2)}`,
+        dash: `${length.toFixed(2)} ${(100 - length).toFixed(2)}`,
         offset: -sent,
       };
 
-      sent += length + this.gap;
+      sent += length + gap;
 
       return arc;
     });

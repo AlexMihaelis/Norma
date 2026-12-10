@@ -1,0 +1,93 @@
+<header class="page-head">
+  <h1>Настройки</h1>
+  <p class="muted">Внешний вид и аккаунт. Остальное появится позже - показываем честно.</p>
+</header>
+
+<section class="card">
+  <h2>Тема</h2>
+  <p class="card-lead">Выбор запоминается на этом устройстве. «Системная» следует за настройкой ОС.</p>
+
+  <div class="themes">
+    @for (item of modes; track item.value) {
+      <button
+        type="button"
+        class="theme-option"
+        [class.active]="theme.mode() === item.value"
+        [attr.aria-pressed]="theme.mode() === item.value"
+        (click)="selectMode(item.value)"
+      >
+        <span class="preview" [class.dark]="item.value === 'dark'" [class.system]="item.value === 'system'">
+          <span class="preview-sidebar"></span>
+          <span class="preview-body">
+            <span class="preview-line wide"></span>
+            <span class="preview-line"></span>
+            <span class="preview-line short"></span>
+          </span>
+        </span>
+
+        <span class="theme-title">{{ item.title }}</span>
+        <span class="theme-hint">{{ item.hint }}</span>
+
+        @if (theme.mode() === item.value) {
+          <span class="check" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+          </span>
+        }
+      </button>
+    }
+  </div>
+</section>
+
+<section class="card">
+  <h2>Аккаунт</h2>
+
+  <div class="account">
+    @if (account.avatarDataUrl(); as image) {
+      <img class="avatar" [src]="image" alt="Аватар" />
+    } @else {
+      <span class="avatar initials">{{ account.initials() }}</span>
+    }
+
+    <div class="identity">
+      <span class="name">{{ account.displayName() }}</span>
+      <span class="email">{{ account.email() }}</span>
+    </div>
+
+    <button type="button" class="outline-button" (click)="signOut()">Выйти</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Скоро</h2>
+  <p class="card-lead">Эти настройки появятся отдельными задачами.</p>
+
+  <div class="rows">
+    <div class="row">
+      <span class="row-label">Часовой пояс</span>
+      <span class="row-value">
+        <span class="pill">Москва (UTC+3)</span>
+        <span class="soon">скоро</span>
+      </span>
+    </div>
+    <div class="row">
+      <span class="row-label">Единицы измерения</span>
+      <span class="row-value">
+        <span class="pill">граммы и килограммы</span>
+        <span class="soon">скоро</span>
+      </span>
+    </div>
+    <div class="row">
+      <span class="row-label">Выгрузка данных</span>
+      <span class="row-value">
+        <span class="pill">JSON</span>
+        <span class="soon">скоро</span>
+      </span>
+    </div>
+    <div class="row">
+      <span class="row-label">Удаление аккаунта</span>
+      <span class="row-value">
+        <span class="soon">скоро</span>
+      </span>
+    </div>
+  </div>
+</section>
