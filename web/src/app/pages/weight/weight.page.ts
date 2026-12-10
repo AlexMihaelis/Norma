@@ -14,6 +14,8 @@ import {
 import { WeightService } from '../../core/weight.service';
 import { describeProblem } from '../../core/problem';
 import { parseDecimal } from '../../core/number';
+import { toLocalIso } from '../../core/date';
+import { DatePickerComponent } from '../../ui/date-picker/date-picker.component';
 import { WeightChartComponent } from './weight-chart.component';
 import { ZoneScaleComponent } from './zone-scale.component';
 
@@ -23,7 +25,7 @@ type ProgressTab = 'weight' | 'body' | 'bmi';
 /** Экран веса: динамика, итоги, обхваты, история и зоны ИМТ. */
 @Component({
   selector: 'app-weight-page',
-  imports: [ReactiveFormsModule, WeightChartComponent, ZoneScaleComponent],
+  imports: [ReactiveFormsModule, WeightChartComponent, ZoneScaleComponent, DatePickerComponent],
   templateUrl: './weight.page.html',
   styleUrl: './weight.page.scss',
 })
@@ -52,6 +54,9 @@ export class WeightPage implements OnInit {
   protected readonly bmiTitles = bmiCategoryTitles;
   protected readonly bodyTitles = bodyMeasurementTitles;
   protected readonly today = new Date().toISOString().slice(0, 10);
+
+  /** Локальная сегодняшняя дата для верхней границы календаря. */
+  protected readonly todayIso = toLocalIso(new Date());
 
   protected readonly weightZoneLabels = [
     'Недостаток веса',

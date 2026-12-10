@@ -3,6 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { MealKind, Recipe, mealTitles } from '../../core/api.models';
 import { toLocalIso } from '../../core/date';
+import { parseDecimal } from '../../core/number';
 import { describeProblem } from '../../core/problem';
 import { RecipesService } from './recipes.service';
 
@@ -34,9 +35,9 @@ export class AddToDiaryComponent {
   );
 
   protected onGrams(raw: string): void {
-    const parsed = Number(raw.replace(',', '.').trim());
+    const parsed = parseDecimal(raw);
 
-    this.grams.set(Number.isFinite(parsed) ? Math.max(0, parsed) : 0);
+    this.grams.set(parsed === null ? 0 : Math.max(0, parsed));
   }
 
   protected onMeal(raw: string): void {

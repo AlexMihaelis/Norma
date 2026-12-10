@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { CreateFoodRequest, FoodSummary, Recipe, RecipeRequest, RecipeTag } from '../../core/api.models';
 import { preparePhoto } from '../../core/image-file';
+import { parseDecimal } from '../../core/number';
 import { describeProblem } from '../../core/problem';
 import { RecipeNutritionComponent } from './recipe-nutrition.component';
 import { RecipePhotoComponent } from './recipe-photo.component';
@@ -485,9 +486,7 @@ export class RecipeFormComponent implements OnInit {
   }
 }
 
-/** Число из строки с запятой; пустое или мусор - ноль. */
+/** Число из строки с запятой или точкой; пустое или мусор - ноль. */
 function number(raw: string): number {
-  const parsed = Number(raw.replace(',', '.').trim());
-
-  return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+  return Math.max(0, parseDecimal(raw) ?? 0);
 }

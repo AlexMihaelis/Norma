@@ -416,16 +416,18 @@
   inset: 0;
   z-index: 60;
   display: grid;
-  place-items: center;
-  padding: var(--space-16);
+  /* Выравниваем по верху: календарь даты может выйти за низ модалки, тогда
+     прокручивается сам фон, а не обрезается поповер. */
+  place-items: start center;
+  overflow-y: auto;
+  padding: 32px var(--space-16);
   background: rgb(27 27 51 / 32%);
   backdrop-filter: blur(2px);
 }
 
 .modal {
   width: min(720px, 100%);
-  max-height: calc(100vh - 32px);
-  overflow: auto;
+  /* Без overflow: иначе выпадающий календарь обрезается границей модалки. */
   border-radius: 20px;
   background: var(--color-surface);
   box-shadow: 0 30px 80px rgb(27 27 51 / 28%);
@@ -545,6 +547,5 @@
 
   .modal {
     width: 100%;
-    max-height: calc(100vh - 24px);
   }
 }

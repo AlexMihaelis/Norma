@@ -119,7 +119,11 @@
                     [value]="editKgText()"
                     (input)="onEditKg($any($event.target).value)"
                   />
-                  <input type="date" [value]="editDate()" (input)="editDate.set($any($event.target).value)" />
+                  <app-date-picker
+                    [value]="editDate() || null"
+                    [max]="todayIso"
+                    (valueChange)="editDate.set($event ?? '')"
+                  />
                   <button type="button" class="primary-button small" (click)="saveEdit()" [disabled]="editBusy()">
                     Сохранить
                   </button>
@@ -252,10 +256,14 @@
             />
           </label>
 
-          <label class="modal-field">
+          <div class="modal-field">
             <span>Дата</span>
-            <input type="date" formControlName="date" />
-          </label>
+            <app-date-picker
+              [value]="form.controls.date.value || null"
+              [max]="todayIso"
+              (valueChange)="form.controls.date.setValue($event ?? '')"
+            />
+          </div>
         </div>
 
         <footer class="modal-actions">
@@ -297,10 +305,14 @@
           </label>
         }
 
-        <label class="modal-field">
+        <div class="modal-field">
           <span>Дата</span>
-          <input type="date" [value]="bodyDate()" (input)="bodyDate.set($any($event.target).value)" />
-        </label>
+          <app-date-picker
+            [value]="bodyDate() || null"
+            [max]="todayIso"
+            (valueChange)="bodyDate.set($event ?? '')"
+          />
+        </div>
       </div>
 
       <footer class="modal-actions">
