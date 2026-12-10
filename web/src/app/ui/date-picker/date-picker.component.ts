@@ -102,10 +102,99 @@ export class DatePickerComponent {
     return cells;
   });
 
-  /** Ручной ввод: не трогаем набранный текст, только подсвечиваем ошибку. */
-  protected onInput(raw: string): void {
-    this.text.set(raw);
-    this.invalid.set(raw.trim() !== '' && this.parseText(raw) === null);
+  /**
+   * Ввод по маске дд.мм.гггг: пользователь набирает только цифры, точки ставим
+   * сами. Каретку возвращаем после того же количества цифр, иначе она прыгала бы
+   * в конец, когда маска добавляет разделитель.
+   */
+  protected onInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const caret = input.selectionStart ?? input.value.length;
+    const digitsBefore = input.value.slice(0, caret).replace(/\D/g, '').length;
+    const formatted = this.mask(input.value);
+
+    this.text.set(formatted);
+    this.invalid.set(formatted !== '' && this.parseText(formatted) === null);
+
+    const position = this.caretPosition(formatted, digitsBefore);
+
+    // Angular перерисует поле своим значением - возвращаем каретку после этого.
+    setTimeout(() => {
+      input.value = formatted;
+      input.setSelectionRange(position, position);
+    });
+  }
+
+  /** Backspace по авто-точке убирает ещё и цифру перед ней, иначе шаг «залипает». */
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Backspace') {
+      return;
+    }
+
+    const input = event.target as HTMLInputElement;
+
+    if (input.selectionStart !== input.selectionEnd || input.selectionStart === 0) {
+      return;
+    }
+
+    const caret = input.selectionStart ?? 0;
+
+    if (!input.value.slice(0, caret).endsWith('.')) {
+      return;
+    }
+
+    event.preventDefault();
+
+    const digits = input.value.replace(/\D/g, '');
+    const digitsBefore = input.value.slice(0, caret - 1).replace(/\D/g, '').length;
+    const next = digits.slice(0, Math.max(0, digitsBefore - 1)) + digits.slice(digitsBefore);
+    const formatted = this.mask(next);
+
+    this.text.set(formatted);
+    this.invalid.set(formatted !== '' && this.parseText(formatted) === null);
+
+    const position = this.caretPosition(formatted, Math.max(0, digitsBefore - 1));
+
+    setTimeout(() => {
+      input.value = formatted;
+      input.setSelectionRange(position, position);
+    });
+  }
+
+  /** Только цифры, максимум 8, точки после дня и месяца. */
+  private mask(raw: string): string {
+    const digits = raw.replace(/\D/g, '').slice(0, 8);
+
+    if (digits.length <= 2) {
+      return digits;
+    }
+
+    if (digits.length <= 4) {
+      return `${digits.slice(0, 2)}.${digits.slice(2)}`;
+    }
+
+    return `${digits.slice(0, 2)}.${digits.slice(2, 4)}.${digits.slice(4)}`;
+  }
+
+  /** Позиция каретки после `digits` цифр в уже отформатированной строке. */
+  private caretPosition(formatted: string, digits: number): number {
+    if (digits <= 0) {
+      return 0;
+    }
+
+    let seen = 0;
+
+    for (let index = 0; index < formatted.length; index += 1) {
+      if (/\d/.test(formatted[index])) {
+        seen += 1;
+
+        if (seen === digits) {
+          return index + 1;
+        }
+      }
+    }
+
+    return formatted.length;
   }
 
   /** Значение фиксируем на blur или Enter - тогда поле можно переформатировать. */

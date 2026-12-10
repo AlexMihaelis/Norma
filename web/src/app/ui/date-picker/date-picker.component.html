@@ -18,7 +18,8 @@
       autocomplete="off"
       [value]="text()"
       [attr.placeholder]="placeholder()"
-      (input)="onInput($any($event.target).value)"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
       (blur)="commit()"
       (keydown.enter)="commit()"
     />
