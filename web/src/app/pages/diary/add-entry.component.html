@@ -64,6 +64,73 @@
             </button>
           }
         </div>
+
+        @if (option.kind === 'food') {
+          <div class="portions">
+            @if (portions().length > 0) {
+              <div class="portion-list">
+                @for (portion of portions(); track portion.id) {
+                  <span class="portion">
+                    <button type="button" class="portion-use" (click)="usePortion(portion)">
+                      {{ portionLabel(portion) }}
+                    </button>
+                    <button
+                      type="button"
+                      class="portion-remove"
+                      title="Удалить порцию"
+                      aria-label="Удалить порцию"
+                      (click)="removePortion(portion, $event)"
+                    >
+                      ×
+                    </button>
+                  </span>
+                }
+              </div>
+            }
+
+            @if (portionFormOpen()) {
+              <div class="portion-form">
+                <input
+                  type="text"
+                  placeholder="например, яйцо"
+                  maxlength="50"
+                  [value]="portionName()"
+                  (input)="onPortionName($any($event.target).value)"
+                />
+
+                <span class="portion-amount">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    placeholder="55"
+                    [value]="portionAmount()"
+                    (input)="onPortionAmount($any($event.target).value)"
+                  />
+                  <span>{{ unitLabel() }}</span>
+                </span>
+
+                <button
+                  type="button"
+                  class="portion-save"
+                  [disabled]="portionBusy()"
+                  (click)="savePortion()"
+                >
+                  {{ portionBusy() ? 'Сохраняю…' : 'Сохранить' }}
+                </button>
+
+                <button type="button" class="link" (click)="cancelPortionForm()">Отмена</button>
+              </div>
+            } @else {
+              <button type="button" class="portion-add" (click)="openPortionForm()">
+                + своя порция
+              </button>
+            }
+
+            @if (portionError(); as message) {
+              <p class="error">{{ message }}</p>
+            }
+          </div>
+        }
       </div>
     } @else {
       @if (query().trim() === '') {

@@ -180,6 +180,18 @@ export interface RecipeListResponse {
   items: RecipeSummary[];
 }
 
+/** Порция продукта: «яйцо» = 55 г (или мл для жидкостей), задает сам пользователь. */
+export interface FoodPortion {
+  id: string;
+  foodId: string;
+  name: string;
+  amount: number;
+}
+
+export interface PortionListResponse {
+  items: FoodPortion[];
+}
+
 /** Тело создания и полной замены рецепта. */
 export interface RecipeRequest {
   name: string;

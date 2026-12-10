@@ -30,6 +30,7 @@ using Norma.Api.Features.Favorites.DeleteFavorite;
 using Norma.Api.Features.Favorites.ListFavorites;
 using Norma.Api.Features.Foods.CreateFood;
 using Norma.Api.Features.Foods.GetFoodSuggestions;
+using Norma.Api.Features.Foods.Portions;
 using Norma.Api.Features.Foods.SearchFoods;
 using Norma.Api.Features.Health;
 using Norma.Api.Features.Plan;
@@ -243,6 +244,9 @@ public static class ApiHost
         api.MapSearchFoods();
         api.MapFoodSuggestions();
         api.MapCreateFood();
+        api.MapListPortions();
+        api.MapAddPortion();
+        api.MapDeletePortion();
         api.MapRegister();
         api.MapLogin();
         api.MapMe();

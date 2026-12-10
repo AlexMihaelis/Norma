@@ -480,3 +480,126 @@
     max-height: none;
   }
 }
+/* Порции продукта: быстрые кнопки «яйцо · 55 г» и своя порция. */
+.portions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.portion-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.portion {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--color-field-border);
+  border-radius: 999px;
+  background: var(--color-soft);
+}
+
+.portion-use {
+  padding: 8px 6px 8px 12px;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-violet);
+  }
+}
+
+.portion-remove {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  align-self: stretch;
+  border: none;
+  background: none;
+  color: var(--color-muted);
+  font-size: 15px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-danger-soft);
+    color: #c4553f;
+  }
+}
+
+.portion-add {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-violet);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.portion-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px dashed var(--color-field-border);
+  border-radius: 12px;
+  background: var(--color-soft);
+
+  > input {
+    flex: 1 1 150px;
+  }
+
+  input {
+    padding: 9px 12px;
+    border: 1px solid var(--color-field-border);
+    border-radius: 10px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 14px;
+  }
+}
+
+.portion-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+
+  input {
+    width: 76px;
+  }
+}
+
+.portion-save {
+  padding: 9px 14px;
+  border: none;
+  border-radius: 10px;
+  background: var(--color-violet);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}

@@ -215,6 +215,39 @@ namespace Norma.Api.Data.Migrations
                     b.ToTable("food_names", (string)null);
                 });
 
+            modelBuilder.Entity("Norma.Api.Data.Entities.FoodPortion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<double>("Amount")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FoodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FoodId");
+
+                    b.HasIndex("UserId", "FoodId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("food_portions", (string)null);
+                });
+
             modelBuilder.Entity("Norma.Api.Data.Entities.Meal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -625,6 +658,25 @@ namespace Norma.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Food");
+                });
+
+            modelBuilder.Entity("Norma.Api.Data.Entities.FoodPortion", b =>
+                {
+                    b.HasOne("Norma.Api.Data.Entities.Food", "Food")
+                        .WithMany()
+                        .HasForeignKey("FoodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Norma.Api.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Food");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Norma.Api.Data.Entities.Meal", b =>

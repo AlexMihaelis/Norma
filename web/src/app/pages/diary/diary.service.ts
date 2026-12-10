@@ -9,10 +9,12 @@ import {
   DiaryEntry,
   DiaryRepeatResult,
   FavoriteListResponse,
+  FoodPortion,
   FoodSearchResponse,
   FoodSuggestionsResponse,
   FoodSummary,
   Plan,
+  PortionListResponse,
 } from '../../core/api.models';
 
 /** Запросы экрана дня: дневник, цель, поиск продукта и запись позиции. */
@@ -30,6 +32,24 @@ export class DiaryService {
       fromDate,
       date,
     });
+  }
+
+  /** Порции продукта: «яйцо = 55 г», чтобы не считать граммы руками. */
+  portions(foodId: string): Observable<PortionListResponse> {
+    return this.http.get<PortionListResponse>(`${environment.apiUrl}/foods/${foodId}/portions`);
+  }
+
+  addPortion(foodId: string, name: string, amount: number): Observable<FoodPortion> {
+    return this.http.post<FoodPortion>(`${environment.apiUrl}/foods/${foodId}/portions`, {
+      name,
+      amount,
+    });
+  }
+
+  deletePortion(foodId: string, portionId: string): Observable<void> {
+    return this.http.delete<void>(
+      `${environment.apiUrl}/foods/${foodId}/portions/${portionId}`,
+    );
   }
 
   plan(): Observable<Plan> {

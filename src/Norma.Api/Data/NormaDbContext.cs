@@ -33,6 +33,8 @@ public sealed class NormaDbContext(DbContextOptions<NormaDbContext> options) : D
 
     public DbSet<FavoriteFood> FavoriteFoods => Set<FavoriteFood>();
 
+    public DbSet<FoodPortion> FoodPortions => Set<FoodPortion>();
+
     public DbSet<BodyMeasurement> BodyMeasurements => Set<BodyMeasurement>();
 
     public DbSet<Recipe> Recipes => Set<Recipe>();

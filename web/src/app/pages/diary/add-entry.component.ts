@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subject, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap } from 'rxjs';
-import { FavoriteFood, FoodSummary, MealKind, RecipeSummary } from '../../core/api.models';
+import { FavoriteFood, FoodPortion, FoodSummary, MealKind, RecipeSummary } from '../../core/api.models';
 import { parseDecimal } from '../../core/number';
 import { describeProblem } from '../../core/problem';
 import { RecipesService } from '../recipes/recipes.service';
@@ -78,6 +78,14 @@ export class AddEntryComponent implements OnInit {
 
   /** Быстрые граммовки: чаще всего пишут 50, 100, 150 или 200. */
   protected readonly quickQuantities = [50, 100, 150, 200];
+
+  /** Порции выбранного продукта и форма «своя порция». */
+  protected readonly portions = signal<FoodPortion[]>([]);
+  protected readonly portionFormOpen = signal(false);
+  protected readonly portionName = signal('');
+  protected readonly portionAmount = signal('');
+  protected readonly portionBusy = signal(false);
+  protected readonly portionError = signal<string | null>(null);
 
   /** Блок подсказок: избранное важнее истории, история важнее каталога. */
   protected readonly hints = computed(() =>
@@ -185,10 +193,116 @@ export class AddEntryComponent implements OnInit {
     this.results.set([]);
     this.searched.set(false);
     this.error.set(null);
+
+    this.portions.set([]);
+    this.portionFormOpen.set(false);
+    this.portionError.set(null);
+
+    if (option.kind === 'food') {
+      this.loadPortions(option.id);
+    }
   }
 
   protected clearSelection(): void {
     this.selected.set(null);
+    this.portions.set([]);
+    this.portionFormOpen.set(false);
+  }
+
+  /** Клик по порции подставляет её вес в количество. */
+  protected usePortion(portion: FoodPortion): void {
+    this.quantityText.set(this.formatAmount(portion.amount));
+  }
+
+  protected openPortionForm(): void {
+    if (this.selected()?.kind !== 'food') {
+      return;
+    }
+
+    this.portionName.set('');
+    this.portionAmount.set(this.quantityText());
+    this.portionError.set(null);
+    this.portionFormOpen.set(true);
+  }
+
+  protected cancelPortionForm(): void {
+    this.portionFormOpen.set(false);
+  }
+
+  protected onPortionName(raw: string): void {
+    this.portionName.set(raw);
+  }
+
+  protected onPortionAmount(raw: string): void {
+    this.portionAmount.set(raw);
+  }
+
+  /** Своя порция: имя и вес в базовой единице продукта. */
+  protected savePortion(): void {
+    const option = this.selected();
+
+    if (option === null || option.kind !== 'food' || this.portionBusy()) {
+      return;
+    }
+
+    const name = this.portionName().trim();
+    const amount = parseDecimal(this.portionAmount());
+
+    if (name.length < 2) {
+      this.portionError.set('Название порции - хотя бы 2 символа.');
+      return;
+    }
+
+    if (amount === null || amount < 0.1 || amount > 5000) {
+      this.portionError.set('В порции должно быть от 0,1 до 5000 граммов или миллилитров.');
+      return;
+    }
+
+    this.portionBusy.set(true);
+    this.portionError.set(null);
+
+    this.diary.addPortion(option.id, name, amount).subscribe({
+      next: (portion) => {
+        this.portionBusy.set(false);
+        this.portionFormOpen.set(false);
+        this.loadPortions(option.id);
+        this.usePortion(portion);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.portionBusy.set(false);
+        this.portionError.set(describeProblem(error));
+      },
+    });
+  }
+
+  protected removePortion(portion: FoodPortion, event: Event): void {
+    event.stopPropagation();
+
+    const option = this.selected();
+
+    if (option === null) {
+      return;
+    }
+
+    this.diary.deletePortion(option.id, portion.id).subscribe({
+      next: () => this.portions.update((items) => items.filter((item) => item.id !== portion.id)),
+      error: () => undefined,
+    });
+  }
+
+  private loadPortions(foodId: string): void {
+    this.diary.portions(foodId).subscribe({
+      next: (response) => this.portions.set(response.items),
+      error: () => this.portions.set([]),
+    });
+  }
+
+  private formatAmount(value: number): string {
+    return String(Number(value.toFixed(1))).replace('.', ',');
+  }
+
+  protected portionLabel(portion: FoodPortion): string {
+    return `${portion.name} · ${this.formatAmount(portion.amount)} ${this.unitLabel()}`;
   }
 
   /** КБЖУ выбранной позиции для набранного количества. */
