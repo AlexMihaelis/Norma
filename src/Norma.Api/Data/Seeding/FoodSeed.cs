@@ -120,5 +120,8 @@ internal static class FoodSeed
         new("Кофе с молоком", FoodState.Unknown, 35, 1, 1.5, 4, FoodUnit.Milliliter, ["латте", "капучино"]),
         new("Чай без сахара", FoodState.Unknown, 1, 0, 0, 0.2, FoodUnit.Milliliter, ["чай"]),
         new("Вода питьевая", FoodState.Unknown, 0, 0, 0, 0, FoodUnit.Milliliter, ["вода"]),
+
+        // Расширенный кураторский набор: овощи, фрукты, рыба, крупы и готовые блюда.
+        ..FoodSeedExtra.Items,
     ];
 }
