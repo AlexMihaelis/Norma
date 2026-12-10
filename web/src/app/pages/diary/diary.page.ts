@@ -57,6 +57,19 @@ export class DiaryPage implements OnInit {
   protected readonly createFoodOpen = signal(false);
   protected readonly createdFood = signal<FoodSummary | null>(null);
 
+  /** «Повторить день»: подтверждение в модалке, итог показываем строкой под шапкой. */
+  protected readonly repeatOpen = signal(false);
+  protected readonly repeatBusy = signal(false);
+  protected readonly repeatError = signal<string | null>(null);
+  protected readonly repeatNotice = signal<string | null>(null);
+
+  protected readonly previousLabel = computed(() => {
+    const date = new Date(this.selected());
+    date.setDate(date.getDate() - 1);
+
+    return this.formatDateLabel(date);
+  });
+
   /** Раскрытые приемы: по умолчанию раскрыты те, где уже что-то есть. */
   protected readonly mealOpen = signal<Partial<Record<MealKind, boolean>>>({});
 
@@ -328,6 +341,50 @@ export class DiaryPage implements OnInit {
   protected closeAdd(): void {
     this.addMeal.set(null);
     this.createFoodOpen.set(false);
+  }
+
+  protected openRepeat(): void {
+    this.repeatError.set(null);
+    this.repeatOpen.set(true);
+  }
+
+  protected closeRepeat(): void {
+    this.repeatOpen.set(false);
+  }
+
+  /** Копируем позиции предыдущего дня в выбранный: API уже умеет, нужен только UI. */
+  protected confirmRepeat(): void {
+    if (this.repeatBusy()) {
+      return;
+    }
+
+    const target = this.dateIso();
+    const source = new Date(this.selected());
+    source.setDate(source.getDate() - 1);
+
+    this.repeatBusy.set(true);
+    this.repeatError.set(null);
+
+    this.diary.repeat(toLocalIso(source), target).subscribe({
+      next: (result) => {
+        this.repeatBusy.set(false);
+        this.repeatOpen.set(false);
+        this.day.set(result);
+        this.loadWeek();
+
+        const notice =
+          result.copiedCount === 0
+            ? result.hint ?? 'В предыдущем дне нечего повторять.'
+            : `Скопировано позиций: ${result.copiedCount}.`;
+
+        this.repeatNotice.set(notice);
+        setTimeout(() => this.repeatNotice.set(null), 5000);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.repeatBusy.set(false);
+        this.repeatError.set(describeProblem(error));
+      },
+    });
   }
 
   protected openCreateFood(): void {

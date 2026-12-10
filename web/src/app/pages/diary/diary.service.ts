@@ -7,6 +7,7 @@ import {
   CreateFoodRequest,
   DiaryDay,
   DiaryEntry,
+  DiaryRepeatResult,
   FavoriteListResponse,
   FoodSearchResponse,
   FoodSuggestionsResponse,
@@ -21,6 +22,14 @@ export class DiaryService {
 
   day(date: string): Observable<DiaryDay> {
     return this.http.get<DiaryDay>(`${environment.apiUrl}/diary`, { params: { date } });
+  }
+
+  /** Повторить позиции другого дня в выбранном: по умолчанию вчера в сегодня. */
+  repeat(fromDate: string, date: string): Observable<DiaryRepeatResult> {
+    return this.http.post<DiaryRepeatResult>(`${environment.apiUrl}/diary/repeat`, {
+      fromDate,
+      date,
+    });
   }
 
   plan(): Observable<Plan> {

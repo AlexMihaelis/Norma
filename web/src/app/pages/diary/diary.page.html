@@ -95,8 +95,24 @@
     @if (!isToday()) {
       <button type="button" class="day-today" (click)="today()">сегодня</button>
     }
+
+    <button
+      type="button"
+      class="repeat-button"
+      title="Повторить предыдущий день"
+      (click)="openRepeat()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 7h11a5 5 0 0 1 0 10H9M7 4 4 7l3 3" />
+      </svg>
+      <span>Повторить</span>
+    </button>
   </div>
 </header>
+
+@if (repeatNotice(); as notice) {
+  <p class="repeat-notice">{{ notice }}</p>
+}
 
 <section class="card summary-card">
   <app-nutrition-ring
@@ -297,6 +313,46 @@
       <div class="modal-body">
         <app-create-food (created)="onFoodCreated($event)" (closed)="closeCreateFood()" />
       </div>
+    </section>
+  </div>
+}
+
+@if (repeatOpen()) {
+  <div class="modal-backdrop" (click)="closeRepeat()">
+    <section
+      class="modal repeat-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Повторить день"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-head">
+        <div>
+          <span class="modal-caption">Копирование позиций</span>
+          <h2>Повторить предыдущий день?</h2>
+        </div>
+
+        <button type="button" class="modal-close" aria-label="Закрыть" (click)="closeRepeat()">×</button>
+      </header>
+
+      <div class="modal-body">
+        <p class="modal-text">
+          Скопируем все приёмы за <strong>{{ previousLabel() }}</strong> в
+          <strong>{{ dateLabel() }}</strong>. Позиции добавятся к уже записанным - если в дне
+          что-то есть, появятся дубли.
+        </p>
+
+        @if (repeatError(); as message) {
+          <p class="error">{{ message }}</p>
+        }
+      </div>
+
+      <footer class="modal-actions">
+        <button type="button" class="ghost-button" (click)="closeRepeat()">Отмена</button>
+        <button type="button" class="primary-button" (click)="confirmRepeat()" [disabled]="repeatBusy()">
+          {{ repeatBusy() ? 'Копирую…' : 'Повторить' }}
+        </button>
+      </footer>
     </section>
   </div>
 }

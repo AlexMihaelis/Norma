@@ -62,6 +62,12 @@ export interface DiaryDay {
   totals: DiaryTotals;
 }
 
+/** Повтор дня: сколько позиций скопировали и как выглядит день после этого. */
+export interface DiaryRepeatResult extends DiaryDay {
+  copiedCount: number;
+  hint: string | null;
+}
+
 /** Продукт из поиска и избранного: КБЖУ на 100 г или 100 мл. */
 export interface FoodSummary {
   id: string;
