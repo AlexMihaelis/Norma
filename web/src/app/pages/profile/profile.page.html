@@ -116,12 +116,12 @@
           </span>
           <span class="row-value">
             @if (editing()) {
-              <select formControlName="sex">
-                <option [ngValue]="null">не указан</option>
-                @for (value of sexes; track value) {
-                  <option [ngValue]="value">{{ sexTitles[value] }}</option>
-                }
-              </select>
+              <app-select-field
+                [options]="sexOptions"
+                [value]="form.controls.sex.value ?? ''"
+                placeholder="не указан"
+                (valueChange)="onSex($event)"
+              />
             } @else {
               <span class="value">{{ sexLabel() }}</span>
             }
@@ -153,12 +153,12 @@
           </span>
           <span class="row-value">
             @if (editing()) {
-              <select formControlName="activity">
-                <option [ngValue]="null">не указана</option>
-                @for (value of activities; track value) {
-                  <option [ngValue]="value">{{ activityTitles[value] }}</option>
-                }
-              </select>
+              <app-select-field
+                [options]="activityOptions"
+                [value]="form.controls.activity.value ?? ''"
+                placeholder="не указана"
+                (valueChange)="onActivity($event)"
+              />
             } @else {
               <span class="value">{{ activityLabel() }}</span>
             }
@@ -180,12 +180,12 @@
           </span>
           <span class="row-value">
             @if (editing()) {
-              <select formControlName="goal">
-                <option [ngValue]="null">не указана</option>
-                @for (value of goals; track value) {
-                  <option [ngValue]="value">{{ goalTitles[value] }}</option>
-                }
-              </select>
+              <app-select-field
+                [options]="goalOptions"
+                [value]="form.controls.goal.value ?? ''"
+                placeholder="не указана"
+                (valueChange)="onGoal($event)"
+              />
             } @else {
               <span class="value">{{ goalLabel() }}</span>
             }
@@ -381,12 +381,12 @@
               <div class="onboarding-grid">
                 <label class="field">
                   <span>Пол</span>
-                  <select formControlName="sex">
-                    <option [ngValue]="null">не указан</option>
-                    @for (value of sexes; track value) {
-                      <option [ngValue]="value">{{ sexTitles[value] }}</option>
-                    }
-                  </select>
+                  <app-select-field
+                    [options]="sexOptions"
+                    [value]="form.controls.sex.value ?? ''"
+                    placeholder="не указан"
+                    (valueChange)="onSex($event)"
+                  />
                 </label>
 
                 <label class="field">
@@ -406,12 +406,12 @@
 
                 <label class="field">
                   <span>Активность</span>
-                  <select formControlName="activity">
-                    <option [ngValue]="null">не указана</option>
-                    @for (value of activities; track value) {
-                      <option [ngValue]="value">{{ activityTitles[value] }}</option>
-                    }
-                  </select>
+                  <app-select-field
+                    [options]="activityOptions"
+                    [value]="form.controls.activity.value ?? ''"
+                    placeholder="не указана"
+                    (valueChange)="onActivity($event)"
+                  />
                 </label>
               </div>
             </div>
@@ -425,12 +425,12 @@
               <div class="onboarding-grid">
                 <label class="field">
                   <span>Цель</span>
-                  <select formControlName="goal">
-                    <option [ngValue]="null">не указана</option>
-                    @for (value of goals; track value) {
-                      <option [ngValue]="value">{{ goalTitles[value] }}</option>
-                    }
-                  </select>
+                  <app-select-field
+                    [options]="goalOptions"
+                    [value]="form.controls.goal.value ?? ''"
+                    placeholder="не указана"
+                    (valueChange)="onGoal($event)"
+                  />
                 </label>
 
                 <label class="field">

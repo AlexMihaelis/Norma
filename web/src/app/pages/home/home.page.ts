@@ -22,6 +22,7 @@ import { WeightService } from '../../core/weight.service';
 import { AccountService } from '../../core/account.service';
 import { NutritionRingComponent } from '../../ui/nutrition-ring/nutrition-ring.component';
 import { DatePickerComponent } from '../../ui/date-picker/date-picker.component';
+import { SelectFieldComponent } from '../../ui/select-field/select-field.component';
 import { HomeService } from './home.service';
 
 interface ChartPoint {
@@ -78,7 +79,7 @@ const PlotBottom = 168;
  */
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, DecimalPipe, NutritionRingComponent, DatePickerComponent],
+  imports: [RouterLink, DecimalPipe, NutritionRingComponent, DatePickerComponent, SelectFieldComponent],
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
 })
@@ -105,6 +106,12 @@ export class HomePage implements OnInit {
   protected readonly todayIso = toLocalIso(new Date());
 
   protected readonly activityKinds = Object.keys(activityKindTitles) as ActivityKind[];
+
+  /** Варианты для выпадающего списка «Вид» в форме активности. */
+  protected readonly activityKindOptions = this.activityKinds.map((kind) => ({
+    value: kind,
+    label: activityKindTitles[kind],
+  }));
 
   /** Форма «Записать активность»: вид, минуты и дата. */
   protected readonly activityOpen = signal(false);

@@ -928,3 +928,7 @@
     align-items: flex-start;
   }
 }
+/* Кастомный список в строках профиля: ширина как у остальных полей. */
+.row-value app-select-field {
+  width: min(220px, 100%);
+}

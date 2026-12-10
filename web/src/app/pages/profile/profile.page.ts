@@ -28,6 +28,7 @@ import { toLocalIso } from '../../core/date';
 import { AccountService } from '../../core/account.service';
 import { WeightService } from '../../core/weight.service';
 import { DatePickerComponent } from '../../ui/date-picker/date-picker.component';
+import { SelectFieldComponent, SelectOption } from '../../ui/select-field/select-field.component';
 import { ProfileService } from './profile.service';
 
 /** Прогресс к цели: что делаем с весом и сколько уже пройдено. */
@@ -55,7 +56,7 @@ interface OnboardingDraft {
  */
 @Component({
   selector: 'app-profile-page',
-  imports: [ReactiveFormsModule, RouterLink, DatePickerComponent],
+  imports: [ReactiveFormsModule, RouterLink, DatePickerComponent, SelectFieldComponent],
   templateUrl: './profile.page.html',
   styleUrl: './profile.page.scss',
 })
@@ -126,6 +127,22 @@ export class ProfilePage implements OnInit {
     'VeryActive',
   ];
   protected readonly goals: Goal[] = ['Lose', 'Maintain', 'Gain'];
+
+  /** Варианты выпадающих списков: пустое значение - «не указано». */
+  protected readonly sexOptions: SelectOption[] = [
+    { value: '', label: 'не указан' },
+    ...this.sexes.map((sex) => ({ value: sex, label: sexTitles[sex] })),
+  ];
+
+  protected readonly activityOptions: SelectOption[] = [
+    { value: '', label: 'не указана' },
+    ...this.activities.map((activity) => ({ value: activity, label: activityTitles[activity] })),
+  ];
+
+  protected readonly goalOptions: SelectOption[] = [
+    { value: '', label: 'не указана' },
+    ...this.goals.map((goal) => ({ value: goal, label: goalTitles[goal] })),
+  ];
 
   protected readonly form = new FormGroup({
     sex: new FormControl<Sex | null>(null),
@@ -308,6 +325,19 @@ export class ProfilePage implements OnInit {
 
   protected onBirthDate(iso: string | null): void {
     this.form.controls.birthDate.setValue(iso ?? '');
+  }
+
+  /** Выбор из списка: пустое значение означает «не указано». */
+  protected onSex(raw: string | null): void {
+    this.form.controls.sex.setValue((raw ?? null) as Sex | null);
+  }
+
+  protected onActivity(raw: string | null): void {
+    this.form.controls.activity.setValue((raw ?? null) as ActivityLevel | null);
+  }
+
+  protected onGoal(raw: string | null): void {
+    this.form.controls.goal.setValue((raw ?? null) as Goal | null);
   }
 
   /** Первый замер можно записать прямо здесь: без веса цель не посчитать. */

@@ -3,6 +3,7 @@ import { Component, inject, output, signal } from '@angular/core';
 import { FoodSummary } from '../../core/api.models';
 import { parseDecimal } from '../../core/number';
 import { describeProblem } from '../../core/problem';
+import { SelectFieldComponent, SelectOption } from '../../ui/select-field/select-field.component';
 import { DiaryService } from './diary.service';
 
 /**
@@ -11,6 +12,7 @@ import { DiaryService } from './diary.service';
  */
 @Component({
   selector: 'app-create-food',
+  imports: [SelectFieldComponent],
   templateUrl: './create-food.component.html',
   styleUrl: './create-food.component.scss',
 })
@@ -24,6 +26,10 @@ export class CreateFoodComponent {
 
   protected readonly name = signal('');
   protected readonly unit = signal<'Gram' | 'Milliliter'>('Gram');
+  protected readonly unitOptions: SelectOption[] = [
+    { value: 'Gram', label: 'граммы' },
+    { value: 'Milliliter', label: 'миллилитры' },
+  ];
   protected readonly kcal = signal('');
   protected readonly protein = signal('');
   protected readonly fat = signal('');

@@ -236,11 +236,11 @@
       <div class="modal-body">
         <label class="modal-field">
           <span>Вид</span>
-          <select [value]="activityKind()" (change)="activityKind.set($any($event.target).value)">
-            @for (kind of activityKinds; track kind) {
-              <option [value]="kind">{{ activityTitles[kind] }}</option>
-            }
-          </select>
+          <app-select-field
+            [options]="activityKindOptions"
+            [value]="activityKind()"
+            (valueChange)="activityKind.set($any($event) ?? 'Walking')"
+          />
         </label>
 
         <label class="modal-field">

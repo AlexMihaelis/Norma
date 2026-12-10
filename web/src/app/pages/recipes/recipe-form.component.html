@@ -263,10 +263,11 @@
 
                 <label class="field">
                   Единица
-                  <select [value]="quickUnit()" (change)="onQuickUnit($any($event.target).value)">
-                    <option value="Gram">граммы</option>
-                    <option value="Milliliter">миллилитры</option>
-                  </select>
+                  <app-select-field
+                    [options]="unitOptions"
+                    [value]="quickUnit()"
+                    (valueChange)="onQuickUnit($any($event) ?? 'Gram')"
+                  />
                 </label>
 
                 <label class="field">

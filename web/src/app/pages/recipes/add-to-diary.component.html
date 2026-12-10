@@ -24,11 +24,11 @@
 
       <label>
         Прием пищи
-        <select [value]="meal()" (change)="onMeal($any($event.target).value)">
-          @for (item of mealList; track item) {
-            <option [value]="item">{{ meals[item] }}</option>
-          }
-        </select>
+        <app-select-field
+          [options]="mealOptions"
+          [value]="meal()"
+          (valueChange)="onMeal($any($event) ?? 'Lunch')"
+        />
       </label>
     </div>
 

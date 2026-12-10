@@ -12,10 +12,11 @@
 
     <label class="field unit-field">
       <span>Единица</span>
-      <select [value]="unit()" (change)="onUnit($any($event.target).value)">
-        <option value="Gram">граммы</option>
-        <option value="Milliliter">миллилитры</option>
-      </select>
+      <app-select-field
+        [options]="unitOptions"
+        [value]="unit()"
+        (valueChange)="onUnit($any($event) ?? 'Gram')"
+      />
     </label>
   </div>
 

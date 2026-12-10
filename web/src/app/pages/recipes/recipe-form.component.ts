@@ -7,6 +7,7 @@ import { CreateFoodRequest, FoodSummary, Recipe, RecipeRequest, RecipeTag } from
 import { preparePhoto } from '../../core/image-file';
 import { parseDecimal } from '../../core/number';
 import { describeProblem } from '../../core/problem';
+import { SelectFieldComponent, SelectOption } from '../../ui/select-field/select-field.component';
 import { RecipeNutritionComponent } from './recipe-nutrition.component';
 import { RecipePhotoComponent } from './recipe-photo.component';
 import { RecipesService } from './recipes.service';
@@ -30,7 +31,7 @@ interface ManualNutrition {
  */
 @Component({
   selector: 'app-recipe-form',
-  imports: [DecimalPipe, RecipePhotoComponent, RecipeNutritionComponent],
+  imports: [DecimalPipe, RecipePhotoComponent, RecipeNutritionComponent, SelectFieldComponent],
   templateUrl: './recipe-form.component.html',
   styleUrl: './recipe-form.component.scss',
 })
@@ -65,6 +66,10 @@ export class RecipeFormComponent implements OnInit {
   protected readonly quickOpen = signal(false);
   protected readonly quickName = signal('');
   protected readonly quickUnit = signal<'Gram' | 'Milliliter'>('Gram');
+  protected readonly unitOptions: SelectOption[] = [
+    { value: 'Gram', label: 'граммы' },
+    { value: 'Milliliter', label: 'миллилитры' },
+  ];
   protected readonly quickKcal = signal('');
   protected readonly quickProtein = signal('');
   protected readonly quickFat = signal('');

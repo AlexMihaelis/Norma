@@ -5,12 +5,13 @@ import { MealKind, Recipe, mealTitles } from '../../core/api.models';
 import { toLocalIso } from '../../core/date';
 import { parseDecimal } from '../../core/number';
 import { describeProblem } from '../../core/problem';
+import { SelectFieldComponent, SelectOption } from '../../ui/select-field/select-field.component';
 import { RecipesService } from './recipes.service';
 
 /** Модалка «записать в дневник»: граммовка и прием пищи. */
 @Component({
   selector: 'app-add-to-diary',
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, SelectFieldComponent],
   templateUrl: './add-to-diary.component.html',
   styleUrl: './add-to-diary.component.scss',
 })
@@ -24,6 +25,10 @@ export class AddToDiaryComponent {
 
   protected readonly meals = mealTitles;
   protected readonly mealList = Object.keys(mealTitles) as MealKind[];
+  protected readonly mealOptions: SelectOption[] = this.mealList.map((item) => ({
+    value: item,
+    label: mealTitles[item],
+  }));
 
   protected readonly grams = signal(150);
   protected readonly meal = signal<MealKind>('Lunch');
