@@ -100,11 +100,22 @@ export class HomePage implements OnInit {
   /** Границы области графика: те же числа, что в шаблоне SVG. */
   protected readonly plot = { left: PlotLeft, right: PlotRight, top: PlotTop, bottom: PlotBottom };
 
-  /** Приветствие по времени суток, как в макете. */
+  /**
+   * Приветствие по времени суток: ночь 23:00-04:59, утро 05:00-11:59,
+   * день 12:00-17:59, вечер 18:00-22:59.
+   */
   protected readonly greeting = computed(() => {
     const hour = new Date().getHours();
 
-    return hour < 12 ? 'Доброе утро' : hour < 18 ? 'Добрый день' : 'Добрый вечер';
+    if (hour >= 23 || hour < 5) {
+      return 'Доброй ночи';
+    }
+
+    if (hour < 12) {
+      return 'Доброе утро';
+    }
+
+    return hour < 18 ? 'Добрый день' : 'Добрый вечер';
   });
 
   protected readonly currentKg = computed(
