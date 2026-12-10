@@ -7,7 +7,7 @@
 
 .nutrition {
   padding: 18px;
-  border: 1px solid #ede9f9;
+  border: 1px solid var(--color-card-border);
   border-radius: 18px;
   background: var(--color-surface);
   box-shadow: 0 14px 34px rgb(76 60 160 / 8%);
@@ -17,7 +17,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #a29dbb;
+  color: var(--color-muted);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -44,7 +44,7 @@
 
   span {
     margin-left: 5px;
-    color: #9a94b3;
+    color: var(--color-muted);
     font-size: 12.5px;
     font-weight: 600;
     letter-spacing: 0;
@@ -62,7 +62,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    color: #7a7496;
+    color: var(--color-muted);
     font-size: 13px;
   }
 
@@ -96,7 +96,7 @@
   margin: 13px 0 0;
   padding-top: 11px;
   border-top: 1px solid #f2eefb;
-  color: #9a94b3;
+  color: var(--color-muted);
   font-size: 12.5px;
 
   b {

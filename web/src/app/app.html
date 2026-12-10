@@ -21,21 +21,22 @@
           </a>
         }
 
-        <button type="button" class="nav-item" disabled title="Скоро">
+        <a class="nav-item" routerLink="/settings" routerLinkActive="active" title="Настройки">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path [attr.d]="settingsIcon" />
           </svg>
           <span class="nav-title">Настройки</span>
-        </button>
+        </a>
       </nav>
 
       <div class="sidebar-footer">
         <button
           type="button"
           class="icon-button"
-          disabled
-          title="Темная тема - позже"
+          [class.active]="theme.resolved() === 'light'"
+          title="Светлая тема"
           aria-label="Светлая тема"
+          (click)="theme.set('light')"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path [attr.d]="sunIcon" />
@@ -45,9 +46,10 @@
         <button
           type="button"
           class="icon-button"
-          disabled
-          title="Темная тема - позже"
-          aria-label="Темная тема"
+          [class.active]="theme.resolved() === 'dark'"
+          title="Тёмная тема"
+          aria-label="Тёмная тема"
+          (click)="theme.set('dark')"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path [attr.d]="moonIcon" />

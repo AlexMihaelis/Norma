@@ -8,7 +8,7 @@
 .card {
   margin-bottom: 18px;
   padding: clamp(20px, 1.4vw, 30px);
-  border: 1px solid #ede9f9;
+  border: 1px solid var(--color-card-border);
   border-radius: 20px;
   background: var(--color-surface);
   box-shadow: 0 8px 24px rgb(76 60 160 / 5%);
@@ -65,7 +65,7 @@
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 1px solid #e8e4f5;
+  border: 1px solid var(--color-field-border);
   border-radius: 50%;
   background: var(--color-surface);
   color: var(--color-text-muted);
@@ -94,7 +94,7 @@
   gap: 10px;
   height: 40px;
   padding: 0 18px;
-  border: 1px solid #e8e4f5;
+  border: 1px solid var(--color-field-border);
   border-radius: 999px;
   background: var(--color-surface);
   color: var(--color-text);
@@ -129,7 +129,7 @@
   z-index: 40;
   width: 290px;
   padding: 14px;
-  border: 1px solid #ede9f9;
+  border: 1px solid var(--color-card-border);
   border-radius: 16px;
   background: var(--color-surface);
   box-shadow: 0 20px 50px rgb(27 27 51 / 16%);
@@ -201,7 +201,7 @@
   }
 
   &.out {
-    color: #c9c4dc;
+    color: var(--color-muted-soft);
   }
 
   &.today {
@@ -215,7 +215,7 @@
   }
 
   &:disabled {
-    color: #c9c4dc;
+    color: var(--color-muted-soft);
     cursor: default;
   }
 }
@@ -225,7 +225,7 @@
   justify-content: flex-end;
   margin-top: 8px;
   padding-top: 10px;
-  border-top: 1px solid #f3f0fb;
+  border-top: 1px solid var(--color-row-border);
 }
 
 .cal-today {
@@ -295,7 +295,7 @@
   gap: 10px;
   margin-top: 4px;
   padding-top: 14px;
-  border-top: 1px solid #f3f0fb;
+  border-top: 1px solid var(--color-row-border);
 }
 
 .swatch {
@@ -326,9 +326,9 @@
 /* Полоса калорий за неделю: столбики и пунктир цели. */
 .week-chart {
   padding: clamp(14px, 1vw, 20px);
-  border: 1px solid #f0edfa;
+  border: 1px solid var(--color-row-border);
   border-radius: 16px;
-  background: #fbfaff;
+  background: var(--color-soft);
 }
 
 .week-head {
@@ -425,7 +425,7 @@
 
 /* Сегодняшний столбик светлее: день еще не закончился. */
 .week-day.today .bar {
-  background: #c9c0fa;
+  background: var(--color-violet-track);
 }
 
 .week-day.selected .bar-wrap {
@@ -548,7 +548,7 @@
   align-items: center;
   gap: 12px;
   padding: 10px 0;
-  border-top: 1px solid #f4f1fc;
+  border-top: 1px solid var(--color-row-border);
 }
 
 .row-name {
@@ -578,7 +578,7 @@
   border: none;
   border-radius: 50%;
   background: none;
-  color: #b8b2cc;
+  color: var(--color-muted-soft);
 
   svg {
     width: 15px;

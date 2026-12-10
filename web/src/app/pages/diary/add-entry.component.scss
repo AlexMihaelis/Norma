@@ -25,9 +25,9 @@
   gap: 12px;
   min-width: 0;
   padding: 14px;
-  border: 1px solid #f0edfa;
+  border: 1px solid var(--color-row-border);
   border-radius: 16px;
-  background: #fbfaff;
+  background: var(--color-soft);
 }
 
 .entry-error,
@@ -51,7 +51,7 @@
 
 .draft-head {
   padding-bottom: 6px;
-  border-bottom: 1px solid #ece8f7;
+  border-bottom: 1px solid var(--color-row-border);
   color: var(--color-text-muted);
   font-size: 11px;
   letter-spacing: 0.04em;
@@ -60,7 +60,7 @@
 
 .draft-row {
   padding: 9px 0;
-  border-bottom: 1px solid #f4f1fc;
+  border-bottom: 1px solid var(--color-row-border);
   font-size: 13px;
 }
 
@@ -93,7 +93,7 @@
   border: none;
   border-radius: 50%;
   background: none;
-  color: #b8b2cc;
+  color: var(--color-muted-soft);
 
   svg {
     width: 12px;
@@ -140,7 +140,7 @@
   input {
     width: 100%;
     padding: 13px 16px 13px 46px;
-    border: 1px solid #e8e4f5;
+    border: 1px solid var(--color-field-border);
     border-radius: 14px;
     background: var(--color-surface);
     color: var(--color-text);
@@ -176,9 +176,9 @@
   justify-content: space-between;
   gap: 16px;
   padding: 12px 16px;
-  border: 1px solid #f0edfa;
+  border: 1px solid var(--color-row-border);
   border-radius: 14px;
-  background: #fbfaff;
+  background: var(--color-soft);
   color: var(--color-text);
   font: inherit;
   text-align: left;
@@ -216,7 +216,7 @@
   padding: 18px;
   border: 1px solid var(--color-violet-border);
   border-radius: 16px;
-  background: #fbfaff;
+  background: var(--color-soft);
 }
 
 .picked-head {
@@ -267,7 +267,7 @@
   display: inline-flex;
   align-items: baseline;
   padding: 0 14px;
-  border: 1px solid #e4e0f2;
+  border: 1px solid var(--color-field-border);
   border-radius: 12px;
   background: var(--color-surface);
 
@@ -325,7 +325,7 @@
 .quick {
   min-width: 52px;
   padding: 7px 12px;
-  border: 1px solid #e4e0f2;
+  border: 1px solid var(--color-field-border);
   border-radius: 10px;
   background: var(--color-surface);
   color: var(--color-text-muted);
@@ -348,7 +348,7 @@
 /* Форма своего продукта. */
 .create {
   padding-top: 16px;
-  border-top: 1px dashed #ece8f7;
+  border-top: 1px dashed var(--color-row-border);
 }
 
 .create-row {
@@ -378,7 +378,7 @@
 .create-row select,
 .create-macros input {
   padding: 10px 12px;
-  border: 1px solid #e4e0f2;
+  border: 1px solid var(--color-field-border);
   border-radius: 12px;
   background: var(--color-surface);
   color: var(--color-text);
@@ -429,7 +429,7 @@
 
 .outline-button {
   padding: 10px 18px;
-  border: 1px solid #e4e0f2;
+  border: 1px solid var(--color-field-border);
   border-radius: 12px;
   background: var(--color-surface);
   color: var(--color-violet);

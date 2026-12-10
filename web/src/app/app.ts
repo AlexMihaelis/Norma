@@ -2,6 +2,7 @@ import { Component, HostListener, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AccountService } from './core/account.service';
 import { AuthService } from './core/auth.service';
+import { ThemeService } from './core/theme.service';
 import { LogoComponent } from './ui/logo/logo.component';
 
 interface NavItem {
@@ -21,6 +22,7 @@ interface NavItem {
 export class App {
   protected readonly auth = inject(AuthService);
   protected readonly account = inject(AccountService);
+  protected readonly theme = inject(ThemeService);
   protected readonly menuOpen = signal(false);
   private readonly router = inject(Router);
 

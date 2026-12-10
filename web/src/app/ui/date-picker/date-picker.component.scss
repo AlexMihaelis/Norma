@@ -12,7 +12,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 8px 4px 12px;
-  border: 1px solid #e8e4f5;
+  border: 1px solid var(--color-field-border);
   border-radius: 12px;
   background: var(--color-surface);
   color: var(--color-text);
@@ -100,7 +100,7 @@
   z-index: 50;
   width: 300px;
   padding: 14px;
-  border: 1px solid #ede9f9;
+  border: 1px solid var(--color-card-border);
   border-radius: 16px;
   background: var(--color-surface);
   box-shadow: 0 20px 50px rgb(27 27 51 / 16%);
@@ -208,7 +208,7 @@
   }
 
   &:disabled {
-    color: #c9c4dc;
+    color: var(--color-muted-soft);
     cursor: default;
   }
 }
@@ -222,7 +222,7 @@
   justify-content: flex-end;
   margin-top: 8px;
   padding-top: 10px;
-  border-top: 1px solid #f3f0fb;
+  border-top: 1px solid var(--color-row-border);
 }
 
 .clear {

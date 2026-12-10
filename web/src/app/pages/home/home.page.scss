@@ -94,11 +94,11 @@
 }
 
 .grid {
-  stroke: #ece7f8;
+  stroke: var(--color-row-border);
   stroke-width: 1;
 
   &.vertical {
-    stroke: #f3efff;
+    stroke: var(--color-soft);
   }
 }
 
@@ -133,7 +133,7 @@
 
 .bubble rect {
   fill: var(--color-surface);
-  stroke: #ece7f8;
+  stroke: var(--color-row-border);
   stroke-width: 1;
 }
 

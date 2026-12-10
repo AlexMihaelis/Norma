@@ -2,7 +2,7 @@
 :host {
   display: block;
   min-height: 100vh;
-  background: linear-gradient(180deg, #fbfaff 0%, #f3efff 100%);
+  background: var(--color-shell);
 }
 
 .shell {
@@ -98,6 +98,11 @@
   border-radius: 50%;
   background: var(--color-track);
   color: var(--color-text-muted);
+
+  &.active {
+    background: var(--color-violet-soft);
+    color: var(--color-violet);
+  }
 
   svg {
     width: 19px;

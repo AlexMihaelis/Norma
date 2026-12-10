@@ -6,7 +6,7 @@
   height: 44px;
   margin: 0;
   padding: 0 13px;
-  border: 1px solid #e8e4f5;
+  border: 1px solid var(--color-field-border);
   border-radius: 12px;
   background: var(--color-surface);
   color: var(--color-text);
@@ -65,7 +65,7 @@
   flex: 0 0 auto;
   padding: clamp(18px, 1.6vw, 26px) clamp(18px, 2vw, 30px) clamp(14px, 1.2vw, 20px);
   background: var(--color-surface);
-  border-bottom: 1px solid #f1eefb;
+  border-bottom: 1px solid var(--color-row-border);
 }
 
 .head-copy {
@@ -135,7 +135,7 @@
   min-height: 0;
   overflow-y: auto;
   padding: clamp(14px, 1.4vw, 22px) clamp(18px, 2vw, 28px) clamp(18px, 1.8vw, 26px);
-  background: linear-gradient(180deg, #faf8ff 0%, #f4f1ff 100%);
+  background: linear-gradient(180deg, var(--color-soft) 0%, #f4f1ff 100%);
 }
 
 .form-col {
@@ -157,7 +157,7 @@
 
 .nutrition-hint {
   margin: 0 2px;
-  color: #a29dbb;
+  color: var(--color-muted);
   font-size: 11px;
   line-height: 1.45;
 }
@@ -166,7 +166,7 @@
 
 .panel {
   padding: clamp(14px, 1.2vw, 18px);
-  border: 1px solid #ede9f9;
+  border: 1px solid var(--color-card-border);
   border-radius: 18px;
   background: var(--color-surface);
   box-shadow: 0 8px 24px rgb(76 60 160 / 4%);
@@ -228,8 +228,8 @@
   height: 20px;
   padding: 0 8px;
   border-radius: 999px;
-  background: #f1eefb;
-  color: #7a6fb0;
+  background: var(--color-row-border);
+  color: var(--color-muted);
   font-size: 10.5px;
   font-weight: 700;
   white-space: nowrap;
@@ -241,7 +241,7 @@
   min-width: 0;
   font-size: 12px;
   font-weight: 600;
-  color: #6f6a8a;
+  color: var(--color-muted);
 }
 
 .label-row {
@@ -253,14 +253,14 @@
 .field-label {
   font-size: 12px;
   font-weight: 600;
-  color: #6f6a8a;
+  color: var(--color-muted);
 }
 
 .counter {
   margin-left: auto;
   font-size: 11px;
   font-weight: 500;
-  color: #a29dbb;
+  color: var(--color-muted);
 }
 
 .field input,
@@ -281,7 +281,7 @@
   margin: 0;
   font-size: 11.5px;
   line-height: 1.45;
-  color: #9a94b3;
+  color: var(--color-muted);
 }
 
 /* ---------- Фото и название ---------- */
@@ -380,7 +380,7 @@
   width: 148px;
   height: 44px;
   padding: 0 12px;
-  border: 1px solid #e8e4f5;
+  border: 1px solid var(--color-field-border);
   border-radius: 12px;
   background: var(--color-surface);
   color: var(--color-text-muted);
@@ -438,13 +438,13 @@
   padding: 0 10px;
   border: none;
   border-radius: 999px;
-  background: #eef0fd;
-  color: #4b4670;
+  background: var(--color-chip-bg);
+  color: var(--color-text-muted);
   font-size: 12px;
   font-weight: 700;
 
   &:hover {
-    background: #e3e6fa;
+    background: var(--color-chip-bg);
   }
 
   &.active {
@@ -469,7 +469,7 @@
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border: 1px solid #f0ecfb;
+  border: 1px solid var(--color-row-border);
   border-radius: 12px;
   background: #f8f6ff;
 }
@@ -481,7 +481,7 @@
   height: 22px;
   border-radius: 7px;
   background: var(--color-surface);
-  color: #8b84a8;
+  color: var(--color-muted);
   font-size: 10.5px;
   font-weight: 700;
 }
@@ -501,7 +501,7 @@
   gap: 4px;
   height: 32px;
   padding: 0 8px;
-  border: 1px solid #e8e4f5;
+  border: 1px solid var(--color-field-border);
   border-radius: 9px;
   background: var(--color-surface);
 
@@ -528,7 +528,7 @@
   .unit {
     font-size: 10.5px;
     font-weight: 600;
-    color: #9a94b3;
+    color: var(--color-muted);
   }
 
   &:focus-within {
@@ -537,7 +537,7 @@
 }
 
 .row-kcal {
-  color: #9a94b3;
+  color: var(--color-muted);
   font-size: 11px;
   text-align: right;
   white-space: nowrap;
@@ -578,7 +578,7 @@
   padding: 12px 14px;
   border: 1px dashed #ded7f6;
   border-radius: 12px;
-  color: #9a94b3;
+  color: var(--color-muted);
   font-size: 12.5px;
 
   svg {
@@ -586,7 +586,7 @@
     width: 20px;
     height: 20px;
     fill: none;
-    stroke: #b9b1d6;
+    stroke: var(--color-muted);
     stroke-width: 1.6;
     stroke-linecap: round;
   }
@@ -612,7 +612,7 @@
   height: 17px;
   transform: translateY(-50%);
   fill: none;
-  stroke: #a29dbb;
+  stroke: var(--color-muted);
   stroke-width: 1.8;
   stroke-linecap: round;
   pointer-events: none;
@@ -630,7 +630,7 @@
   gap: 4px;
   height: 44px;
   padding: 0 12px;
-  border: 1px solid #e8e4f5;
+  border: 1px solid var(--color-field-border);
   border-radius: 12px;
   background: var(--color-surface);
 
@@ -738,7 +738,7 @@
 
 .found-meta {
   font-size: 11px;
-  color: #9a94b3;
+  color: var(--color-muted);
 }
 
 /* ---------- Быстрый продукт ---------- */
@@ -748,7 +748,7 @@
   padding: 14px;
   border: 1px dashed #d9d2f4;
   border-radius: 14px;
-  background: #fbf9ff;
+  background: var(--color-soft);
 }
 
 .quick-head {
@@ -768,7 +768,7 @@
   p {
     margin: 2px 0 0;
     font-size: 11.5px;
-    color: #9a94b3;
+    color: var(--color-muted);
   }
 }
 
@@ -838,7 +838,7 @@
 .tag-group-title {
   display: block;
   margin-bottom: 6px;
-  color: #a29dbb;
+  color: var(--color-muted);
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -855,14 +855,14 @@
   padding: 7px 12px;
   border: none;
   border-radius: 999px;
-  background: #eef0fd;
-  color: #4b4670;
+  background: var(--color-chip-bg);
+  color: var(--color-text-muted);
   font-size: 12px;
   font-weight: 600;
   text-transform: capitalize;
 
   &:hover {
-    background: #e3e6fa;
+    background: var(--color-chip-bg);
   }
 
   &.active {
@@ -897,8 +897,8 @@
   width: 28px;
   height: 28px;
   border-radius: 9px;
-  background: #f1eefb;
-  color: #7a6fb0;
+  background: var(--color-row-border);
+  color: var(--color-muted);
 
   svg {
     width: 15px;
@@ -934,7 +934,7 @@
   margin-left: auto;
   flex: 0 0 auto;
   fill: none;
-  stroke: #9a94b3;
+  stroke: var(--color-muted);
   stroke-width: 2;
   stroke-linecap: round;
   transition: transform 0.15s ease;
@@ -946,7 +946,7 @@
 
 .manual-body {
   padding: 0 16px 16px;
-  border-top: 1px dashed #f0ecfb;
+  border-top: 1px dashed var(--color-row-border);
 }
 
 .manual-grid {
@@ -985,7 +985,7 @@
   gap: 12px;
   flex: 0 0 auto;
   padding: 14px clamp(18px, 2vw, 28px);
-  border-top: 1px solid #f1eefb;
+  border-top: 1px solid var(--color-row-border);
   background: var(--color-surface);
 }
 
@@ -994,7 +994,7 @@
   align-items: center;
   gap: 7px;
   flex-wrap: wrap;
-  color: #9a94b3;
+  color: var(--color-muted);
   font-size: 11.5px;
 
   b {
@@ -1013,7 +1013,7 @@
 
 .ghost-dark {
   padding: 12px 18px;
-  border: 1px solid #e8e4f5;
+  border: 1px solid var(--color-field-border);
   border-radius: 12px;
   background: var(--color-surface);
   color: var(--color-text);
