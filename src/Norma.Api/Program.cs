@@ -8,7 +8,9 @@ using Microsoft.OpenApi.Models;
 using Norma.Api.Data;
 using Norma.Api.Data.Entities;
 using Norma.Api.Data.Seeding;
+using Norma.Api.Features.Account.DeleteAccount;
 using Norma.Api.Features.Account.DeleteAvatar;
+using Norma.Api.Features.Account.ExportData;
 using Norma.Api.Features.Account.UpdateAvatar;
 using Norma.Api.Features.Account.UpdateNickname;
 using Norma.Api.Features.Activity.AddActivity;
@@ -247,6 +249,8 @@ public static class ApiHost
         api.MapUpdateNickname();
         api.MapUpdateAvatar();
         api.MapDeleteAvatar();
+        api.MapExportData();
+        api.MapDeleteAccount();
         api.MapAddWeight();
         api.MapListWeight();
         api.MapUpdateWeight();

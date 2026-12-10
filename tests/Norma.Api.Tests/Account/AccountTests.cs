@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 
 namespace Norma.Api.Tests.Account;
@@ -175,6 +176,74 @@ public sealed class AccountTests
         Assert.Equal(HttpStatusCode.Unauthorized, nickname.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, avatar.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, deleted.StatusCode);
+    }
+
+    [Fact]
+    public async Task Export_returns_profile_weight_and_water()
+    {
+        var connectionString = await ResetAsync();
+        await using var app = await StartApiAsync(connectionString);
+
+        var user = await RegisterAsync(app, "account-export@example.com");
+
+        using var profile = await SendAsync(
+            app,
+            HttpMethod.Put,
+            "/api/v1/me/profile",
+            user.Token,
+            new
+            {
+                sex = "Male",
+                birthDate = "1990-05-01",
+                heightCm = 180,
+                activity = "Moderate",
+                goal = "Maintain",
+                targetWeightKg = 78,
+                kgPerWeek = 0.25,
+            });
+        Assert.Equal(HttpStatusCode.OK, profile.StatusCode);
+
+        using var weight = await SendAsync(app, HttpMethod.Post, "/api/v1/weight", user.Token, new { kg = 80 });
+        Assert.Equal(HttpStatusCode.Created, weight.StatusCode);
+
+        using var water = await SendAsync(app, HttpMethod.Post, "/api/v1/water", user.Token, new { ml = 250 });
+        Assert.Equal(HttpStatusCode.Created, water.StatusCode);
+
+        using var response = await SendAsync(app, HttpMethod.Get, "/api/v1/me/export", user.Token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var root = document.RootElement;
+
+        Assert.Equal(user.Email, root.GetProperty("email").GetString());
+        Assert.Equal("Male", root.GetProperty("profile").GetProperty("sex").GetString());
+        Assert.Equal(1, root.GetProperty("weights").GetArrayLength());
+        Assert.Equal(1, root.GetProperty("water").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Delete_removes_account_and_login_stops_working()
+    {
+        var connectionString = await ResetAsync();
+        await using var app = await StartApiAsync(connectionString);
+
+        const string email = "account-delete@example.com";
+        const string password = "correct-horse-battery";
+
+        var user = await RegisterAsync(app, email);
+
+        using var deleted = await SendAsync(app, HttpMethod.Delete, "/api/v1/me", user.Token);
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+
+        // Старый токен жив, но пользователя уже нет: повторное удаление - 404.
+        using var again = await SendAsync(app, HttpMethod.Delete, "/api/v1/me", user.Token);
+        Assert.Equal(HttpStatusCode.NotFound, again.StatusCode);
+
+        // Войти тем же паролем больше нельзя.
+        using var login = await app.Client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new { email, password });
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
     }
 
     private static async Task<HttpResponseMessage> SendAsync(

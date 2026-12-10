@@ -58,6 +58,41 @@
 </section>
 
 <section class="card">
+  <h2>Данные</h2>
+  <p class="card-lead">Твои записи принадлежат тебе: их можно забрать одним файлом или удалить вместе с аккаунтом.</p>
+
+  <div class="rows">
+    <div class="row">
+      <span class="row-label">Выгрузка данных</span>
+      <span class="row-value">
+        <span class="pill">JSON</span>
+        <button type="button" class="outline-button small" (click)="exportData()" [disabled]="exportBusy()">
+          {{ exportBusy() ? 'Собираю…' : 'Скачать' }}
+        </button>
+      </span>
+    </div>
+
+    <div class="row">
+      <span class="row-label">Удаление аккаунта</span>
+      <span class="row-value">
+        <button type="button" class="danger-button" (click)="openDelete()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M10 11v5M14 11v5"
+            />
+          </svg>
+          Удалить аккаунт
+        </button>
+      </span>
+    </div>
+  </div>
+
+  @if (exportError(); as message) {
+    <p class="error-line">{{ message }}</p>
+  }
+</section>
+
+<section class="card">
   <h2>Скоро</h2>
   <p class="card-lead">Эти настройки появятся отдельными задачами.</p>
 
@@ -76,18 +111,51 @@
         <span class="soon">скоро</span>
       </span>
     </div>
-    <div class="row">
-      <span class="row-label">Выгрузка данных</span>
-      <span class="row-value">
-        <span class="pill">JSON</span>
-        <span class="soon">скоро</span>
-      </span>
-    </div>
-    <div class="row">
-      <span class="row-label">Удаление аккаунта</span>
-      <span class="row-value">
-        <span class="soon">скоро</span>
-      </span>
-    </div>
   </div>
 </section>
+
+@if (deleteOpen()) {
+  <div class="modal-backdrop" (click)="closeDelete()">
+    <section
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Удалить аккаунт"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-head">
+        <h2>Удалить аккаунт?</h2>
+        <button type="button" class="modal-close" aria-label="Закрыть" (click)="closeDelete()">×</button>
+      </header>
+
+      <div class="modal-body">
+        <p class="muted">
+          Уйдут профиль, вес, вода, активность, дневник, рецепты и избранное. Вернуть
+          данные после удаления нельзя - сначала лучше скачать выгрузку.
+        </p>
+
+        <label class="modal-field">
+          <span>Напиши УДАЛИТЬ, чтобы подтвердить</span>
+          <input
+            type="text"
+            autocomplete="off"
+            placeholder="УДАЛИТЬ"
+            [value]="deleteInput()"
+            (input)="onDeleteInput($any($event.target).value)"
+          />
+        </label>
+
+        @if (deleteError(); as message) {
+          <p class="error-line">{{ message }}</p>
+        }
+      </div>
+
+      <footer class="modal-actions">
+        <button type="button" class="ghost-button" (click)="closeDelete()">Отмена</button>
+        <button type="button" class="danger-button solid" (click)="confirmDelete()" [disabled]="deleteBusy()">
+          {{ deleteBusy() ? 'Удаляю…' : 'Удалить навсегда' }}
+        </button>
+      </footer>
+    </section>
+  </div>
+}
