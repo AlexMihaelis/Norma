@@ -144,17 +144,17 @@
   }
 
   &.calories {
-    background: #fdeceb;
+    background: var(--color-danger-soft);
     color: #ef8a7e;
   }
 
   &.protein {
-    background: #e9f7ef;
+    background: var(--color-success-soft);
     color: #5aa87e;
   }
 
   &.fat {
-    background: #fdf4e3;
+    background: var(--color-warn-soft);
     color: #d9a11a;
   }
 

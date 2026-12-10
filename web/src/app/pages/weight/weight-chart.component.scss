@@ -50,7 +50,7 @@
   left: 0;
   right: 0;
   height: 1px;
-  background: #eeebfa;
+  background: var(--color-row-border);
   transform: translateY(-50%);
 }
 

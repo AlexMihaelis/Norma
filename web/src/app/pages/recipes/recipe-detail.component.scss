@@ -358,7 +358,7 @@
 }
 
 .added-note {
-  background: #e9f7ef;
+  background: var(--color-success-soft);
   color: #2f855a;
 
   a {
@@ -368,7 +368,7 @@
 }
 
 .form-error {
-  background: #fdf2f2;
+  background: var(--color-danger-soft);
   color: #9b2c2c;
 }
 
@@ -377,7 +377,7 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  background: #fdf2f2;
+  background: var(--color-danger-soft);
   color: #9b2c2c;
 }
 
@@ -420,7 +420,7 @@
   padding: 0;
   border: 1px solid #f3d6d6;
   border-radius: 12px;
-  background: #fdf2f2;
+  background: var(--color-danger-soft);
   color: #c53030;
 
   svg {
@@ -431,7 +431,7 @@
   }
 
   &:hover {
-    background: #fbe3e3;
+    background: var(--color-danger-soft);
   }
 }
 

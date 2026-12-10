@@ -408,7 +408,7 @@
   }
 
   .week-day.future & {
-    background: #f2f1f9;
+    background: var(--color-track);
   }
 }
 
@@ -590,7 +590,7 @@
   }
 
   &:hover {
-    background: #fff1ef;
+    background: var(--color-danger-soft);
     color: #c4553f;
   }
 }

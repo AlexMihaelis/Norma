@@ -471,7 +471,7 @@
   padding: 8px 10px;
   border: 1px solid var(--color-row-border);
   border-radius: 12px;
-  background: #f8f6ff;
+  background: var(--color-soft);
 }
 
 .row-index {
@@ -565,7 +565,7 @@
   }
 
   &:hover {
-    background: #fdeef0;
+    background: var(--color-danger-soft);
     color: #d14d63;
   }
 }
@@ -921,7 +921,7 @@
   align-items: center;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #e9f7ef;
+  background: var(--color-success-soft);
   color: #2f855a;
   font-size: 10.5px;
   font-weight: 700;
@@ -974,7 +974,7 @@
   margin: 0;
   padding: 11px clamp(18px, 2vw, 28px);
   border-top: 1px solid #f8dede;
-  background: #fdf2f2;
+  background: var(--color-danger-soft);
   color: #9b2c2c;
   font-size: 12.5px;
 }

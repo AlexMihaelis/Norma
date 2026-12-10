@@ -43,6 +43,13 @@
   --color-muted-soft: #b8b2cc;
   --color-violet-track: #c9c0fa;
 
+  /* Статусные плашки: ошибки, успех, предупреждения, вода. */
+  --color-water: #2563eb;
+  --color-water-soft: #e8effd;
+  --color-danger-soft: #fdf2f2;
+  --color-success-soft: #f2fbf6;
+  --color-warn-soft: #fff8eb;
+
   --radius-card: 16px;
   --radius-modal: 20px;
   --radius-field: 12px;
@@ -80,6 +87,12 @@
   --color-muted: #a6a1bf;
   --color-muted-soft: #7c7796;
   --color-violet-track: #4a3fa0;
+
+  --color-water: #8fb0ff;
+  --color-water-soft: #1e2742;
+  --color-danger-soft: #3a2227;
+  --color-success-soft: #1d2f26;
+  --color-warn-soft: #352c1c;
 
   --shadow-card: 0 10px 30px rgb(0 0 0 / 38%);
   --shadow-pop: 0 20px 50px rgb(0 0 0 / 55%);
