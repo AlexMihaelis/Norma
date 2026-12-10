@@ -1,7 +1,9 @@
+using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Norma.Api.Tests;
 
@@ -34,6 +36,11 @@ public sealed class ApiApp : IAsyncDisposable
             // приложение на старте полезло бы применять миграции к локальной
             // базе разработчика. Свою схему каждый тест готовит сам.
             builder.Environment.EnvironmentName = "Testing";
+
+            // Ошибки сервера собираем в память: без этого 500 в тесте - просто
+            // код ответа, и причину приходится искать наугад.
+            builder.Logging.AddProvider(LogCollector.Instance);
+
             configure?.Invoke(builder);
         });
 
@@ -50,10 +57,69 @@ public sealed class ApiApp : IAsyncDisposable
         return new ApiApp(app, new HttpClient { BaseAddress = new Uri(address) });
     }
 
+    /// <summary>Что сервер успел записать в лог за время прогона тестов.</summary>
+    public static string CapturedLogs() => LogCollector.Dump();
+
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();
         await app.StopAsync();
         await app.DisposeAsync();
+    }
+}
+
+/// <summary>
+/// Копит предупреждения и ошибки сервера, чтобы упавший тест мог показать
+/// настоящую причину, а не только код ответа.
+/// </summary>
+internal sealed class LogCollector : ILoggerProvider
+{
+    private const int Limit = 200;
+
+    private static readonly ConcurrentQueue<string> Lines = new();
+
+    public static readonly LogCollector Instance = new();
+
+    public ILogger CreateLogger(string categoryName) => new Entry(categoryName);
+
+    public static string Dump() => Lines.IsEmpty ? "(лог пуст)" : string.Join(Environment.NewLine, Lines);
+
+    public void Dispose()
+    {
+    }
+
+    private static void Add(string line)
+    {
+        Lines.Enqueue(line);
+
+        while (Lines.Count > Limit && Lines.TryDequeue(out _))
+        {
+        }
+    }
+
+    private sealed class Entry(string category) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (!IsEnabled(logLevel))
+            {
+                return;
+            }
+
+            var message = formatter(state, exception);
+            var suffix = exception is null ? string.Empty : $"{Environment.NewLine}{exception}";
+
+            Add($"[{logLevel}] {category}: {message}{suffix}");
+        }
     }
 }
