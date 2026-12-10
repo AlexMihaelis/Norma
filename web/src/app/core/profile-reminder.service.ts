@@ -63,13 +63,29 @@ export class ProfileReminderService {
     const state = await this.loadState();
 
     if (state !== null) {
-      this.pending.set(state.incomplete || !state.hasWeight);
+      this.pending.set((state.incomplete || !state.hasWeight) && !this.cleared());
     }
   }
 
   dismiss(): void {
     this.markShown();
     this.visible.set(false);
+  }
+
+  /**
+   * «Удалить все уведомления»: чистим панель и колокольчик до следующего окна.
+   * Если профиль так и не заполнен, напоминание вернется - это не «выключить навсегда».
+   */
+  dismissAll(): void {
+    const key = this.clearKey();
+
+    if (key !== null) {
+      localStorage.setItem(key, this.windowKey());
+    }
+
+    this.markShown();
+    this.visible.set(false);
+    this.pending.set(false);
   }
 
   /** Клик по карточке: открываем профиль сразу с формой дозаполнения. */
@@ -86,11 +102,18 @@ export class ProfileReminderService {
       return;
     }
 
-    // Колокольчик показывает недозаполненный профиль в любое время суток.
-    this.pending.set(state.incomplete || !state.hasWeight);
+    // Колокольчик показывает недозаполненный профиль в любое время суток,
+    // кроме окна, в котором уведомления уже удалили вручную.
+    this.pending.set((state.incomplete || !state.hasWeight) && !this.cleared());
 
     if (!state.incomplete && state.hasWeight) {
       // Профиль дозаполнили - убираем карточку, даже если она уже висела.
+      this.visible.set(false);
+
+      return;
+    }
+
+    if (this.cleared()) {
       this.visible.set(false);
 
       return;
@@ -166,5 +189,22 @@ export class ProfileReminderService {
     const email = this.account.email();
 
     return email === null ? null : `norma.reminder.${email}`;
+  }
+
+  /** Отметка «уведомления удалены» живет в пределах текущего окна. */
+  private clearKey(): string | null {
+    const email = this.account.email();
+
+    return email === null ? null : `norma.reminder.cleared.${email}`;
+  }
+
+  private cleared(): boolean {
+    const key = this.clearKey();
+
+    return key !== null && localStorage.getItem(key) === this.windowKey();
+  }
+
+  private windowKey(): string {
+    return `${toLocalIso(new Date())}:${this.slotNow() ?? 'night'}`;
   }
 }

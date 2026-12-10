@@ -132,6 +132,11 @@ export class App {
     this.reminder.open();
   }
 
+  /** Урна в панели: чистим уведомления до следующего окна напоминания. */
+  protected clearNotifications(): void {
+    this.reminder.dismissAll();
+  }
+
   @HostListener('document:click')
   protected closeMenu(): void {
     this.menuOpen.set(false);

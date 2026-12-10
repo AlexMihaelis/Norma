@@ -97,9 +97,26 @@
             <div class="notifications" (click)="$event.stopPropagation()">
               <header class="notif-head">
                 <strong>Уведомления</strong>
-                @if (reminder.pending()) {
-                  <span class="notif-count">1</span>
-                }
+
+                <div class="notif-actions">
+                  @if (reminder.pending()) {
+                    <span class="notif-count">1</span>
+                  }
+
+                  <button
+                    type="button"
+                    class="notif-clear"
+                    title="Удалить все уведомления"
+                    aria-label="Удалить все уведомления"
+                    (click)="clearNotifications()"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M10 11v5M14 11v5"
+                      />
+                    </svg>
+                  </button>
+                </div>
               </header>
 
               @if (reminder.pending()) {
@@ -119,10 +136,6 @@
               } @else {
                 <p class="notif-empty">Новых уведомлений нет</p>
               }
-
-              <footer class="notif-foot">
-                Напоминания о профиле приходят дважды в день - утром и вечером.
-              </footer>
             </div>
           }
         </div>
