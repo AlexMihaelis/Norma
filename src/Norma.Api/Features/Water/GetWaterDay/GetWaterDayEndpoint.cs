@@ -25,6 +25,7 @@ public static class GetWaterDayEndpoint
         DateOnly? date,
         ClaimsPrincipal principal,
         NormaDbContext db,
+        HttpContext http,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -35,7 +36,7 @@ public static class GetWaterDayEndpoint
             return TypedResults.Unauthorized();
         }
 
-        var day = date ?? DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var day = date ?? UserTime.Today(http, clock);
 
         return TypedResults.Ok(await WaterDayReader.ReadAsync(db, userId.Value, day, cancellationToken));
     }

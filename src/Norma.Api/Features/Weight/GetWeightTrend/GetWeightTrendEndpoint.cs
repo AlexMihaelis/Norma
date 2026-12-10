@@ -34,6 +34,7 @@ public static class GetWeightTrendEndpoint
     private static async Task<Results<Ok<WeightTrendResponse>, UnauthorizedHttpResult>> Handle(
         ClaimsPrincipal principal,
         NormaDbContext db,
+        HttpContext http,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -44,7 +45,7 @@ public static class GetWeightTrendEndpoint
             return TypedResults.Unauthorized();
         }
 
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var today = UserTime.Today(http, clock);
 
         // Цель, рост, пол и дата рождения - из профиля.
         var profile = await db.UserProfiles

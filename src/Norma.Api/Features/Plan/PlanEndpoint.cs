@@ -33,6 +33,7 @@ public static class PlanEndpoint
     private static async Task<Results<Ok<PlanResponse>, ValidationProblem, UnauthorizedHttpResult>> Handle(
         ClaimsPrincipal principal,
         NormaDbContext db,
+        HttpContext http,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -98,7 +99,7 @@ public static class PlanEndpoint
             return TypedResults.ValidationProblem(errors, title: "Профиль не заполнен");
         }
 
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var today = UserTime.Today(http, clock);
 
         var coreProfile = ProfileBuilder.From(
             sex!.Value,

@@ -36,6 +36,7 @@ public static class UpdateProfileEndpoint
         UpdateProfileRequest? request,
         ClaimsPrincipal principal,
         NormaDbContext db,
+        HttpContext http,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -55,7 +56,7 @@ public static class UpdateProfileEndpoint
         }
 
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var today = UserTime.Today(http, clock);
 
         if (request.BirthDate is DateOnly birthDate)
         {

@@ -26,6 +26,7 @@ public static class DeleteLastWaterEndpoint
         DateOnly? date,
         ClaimsPrincipal principal,
         NormaDbContext db,
+        HttpContext http,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -36,7 +37,7 @@ public static class DeleteLastWaterEndpoint
             return TypedResults.Unauthorized();
         }
 
-        var day = date ?? DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var day = date ?? UserTime.Today(http, clock);
 
         var last = await db.WaterIntakes
             .Where(intake => intake.UserId == userId && intake.Date == day)

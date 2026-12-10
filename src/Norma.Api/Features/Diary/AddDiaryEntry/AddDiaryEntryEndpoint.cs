@@ -37,6 +37,7 @@ public static class AddDiaryEntryEndpoint
         AddDiaryEntryRequest? request,
         ClaimsPrincipal principal,
         NormaDbContext db,
+        HttpContext http,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -74,11 +75,11 @@ public static class AddDiaryEntryEndpoint
             errors["quantity"] = [$"Количество должно быть в диапазоне {MinQuantity}-{MaxQuantity}."];
         }
 
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var today = UserTime.Today(http, clock);
         var date = request?.Date ?? today;
 
         // Допуск в сутки: у пользователя может быть уже следующий день по местному времени.
-        if (date > today.AddDays(1))
+        if (date > today)
         {
             errors["date"] = ["Дата не может быть в будущем."];
         }

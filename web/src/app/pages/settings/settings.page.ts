@@ -30,6 +30,9 @@ export class SettingsPage {
     { value: 'system', title: 'Системная', hint: 'Переключается вместе с темой операционной системы.' },
   ];
 
+  /** Пояс определяется браузером: сервер получает его заголовком и считает «сегодня» по нему. */
+  protected readonly timeZone = detectedTimeZone();
+
   protected readonly exportBusy = signal(false);
   protected readonly exportError = signal<string | null>(null);
 
@@ -115,5 +118,19 @@ export class SettingsPage {
     link.download = `norma-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
+  }
+}
+
+/** «Europe/Moscow · UTC+03:00» - чтобы было видно, какой пояс реально используется. */
+function detectedTimeZone(): string {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const offset = new Intl.DateTimeFormat('ru-RU', { timeZone: zone, timeZoneName: 'shortOffset' })
+      .formatToParts(new Date())
+      .find((part) => part.type === 'timeZoneName')?.value;
+
+    return offset ? `${zone} · ${offset}` : zone;
+  } catch {
+    return 'UTC';
   }
 }

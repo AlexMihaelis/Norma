@@ -15,10 +15,20 @@ import { storageKeys } from '../../environments/environment';
  */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const token = localStorage.getItem(storageKeys.token);
-  const authorized =
-    token === null ? request : request.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
+  const timeZone = browserTimeZone();
+  const headers: Record<string, string> = {};
 
-  return next(authorized).pipe(
+  if (token !== null) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  if (timeZone !== null) {
+    headers['X-TimeZone'] = timeZone;
+  }
+
+  const prepared = Object.keys(headers).length === 0 ? request : request.clone({ setHeaders: headers });
+
+  return next(prepared).pipe(
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 401 && !isAuthCall(request.url)) {
         redirectToLogin();
@@ -28,6 +38,15 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     }),
   );
 };
+
+/** Пояс устройства: сервер считает по нему «сегодня», иначе ночью запись уходит во «вчера». */
+function browserTimeZone(): string | null {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /** 401 на входе и регистрации - это неверный пароль, а не истекшая сессия. */
 function isAuthCall(url: string): boolean {

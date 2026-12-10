@@ -26,6 +26,7 @@ public static class GetActivityDayEndpoint
         DateOnly? date,
         ClaimsPrincipal principal,
         NormaDbContext db,
+        HttpContext http,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -36,7 +37,7 @@ public static class GetActivityDayEndpoint
             return TypedResults.Unauthorized();
         }
 
-        var day = date ?? DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var day = date ?? UserTime.Today(http, clock);
 
         var items = await db.ActivityRecords
             .Where(record => record.UserId == userId && record.Date == day)

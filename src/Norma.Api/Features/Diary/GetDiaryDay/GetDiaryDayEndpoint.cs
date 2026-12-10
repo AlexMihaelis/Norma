@@ -25,6 +25,7 @@ public static class GetDiaryDayEndpoint
         DateOnly? date,
         ClaimsPrincipal principal,
         NormaDbContext db,
+        HttpContext http,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -35,7 +36,7 @@ public static class GetDiaryDayEndpoint
             return TypedResults.Unauthorized();
         }
 
-        var day = date ?? DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var day = date ?? UserTime.Today(http, clock);
 
         return TypedResults.Ok(
             await DiaryDayReader.ReadAsync(db, userId.Value, day, cancellationToken));

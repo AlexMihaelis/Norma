@@ -31,6 +31,7 @@ public static class RepeatDiaryDayEndpoint
         RepeatDiaryRequest? request,
         ClaimsPrincipal principal,
         NormaDbContext db,
+        HttpContext http,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -45,17 +46,17 @@ public static class RepeatDiaryDayEndpoint
 
         var onlyKind = DiaryParsing.ParseOptionalMeal(request?.Meal, errors);
 
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var today = UserTime.Today(http, clock);
         var targetDate = request?.Date ?? today;
         var sourceDate = request?.FromDate ?? targetDate.AddDays(-1);
 
         // Допуск в сутки: клиент живет в местном времени, сервер считает по UTC.
-        if (targetDate > today.AddDays(1))
+        if (targetDate > today)
         {
             errors["date"] = ["Дата не может быть в будущем."];
         }
 
-        if (sourceDate > today.AddDays(1))
+        if (sourceDate > today)
         {
             errors["fromDate"] = ["Дата источника не может быть в будущем."];
         }

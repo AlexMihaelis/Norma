@@ -40,6 +40,7 @@ public static class GetStatsEndpoint
         DateOnly? to,
         ClaimsPrincipal principal,
         NormaDbContext db,
+        HttpContext http,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -50,7 +51,7 @@ public static class GetStatsEndpoint
             return TypedResults.Unauthorized();
         }
 
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var today = UserTime.Today(http, clock);
         var end = to ?? today;
         var start = from ?? end.AddDays(-(DefaultPeriodDays - 1));
 
@@ -62,7 +63,7 @@ public static class GetStatsEndpoint
         }
 
         // Допуск в сутки: клиент присылает местную дату, а сервер считает сегодня по UTC.
-        if (end > today.AddDays(1))
+        if (end > today)
         {
             errors["to"] = ["Конец периода не может быть в будущем."];
         }

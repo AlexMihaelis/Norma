@@ -30,6 +30,7 @@ public static class UpdateWeightEndpoint
         UpdateWeightRequest? request,
         ClaimsPrincipal principal,
         NormaDbContext db,
+        HttpContext http,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -47,10 +48,10 @@ public static class UpdateWeightEndpoint
             errors["kg"] = [$"Вес должен быть в диапазоне {MinKg}-{MaxKg} кг."];
         }
 
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var today = UserTime.Today(http, clock);
 
         // Допуск в сутки: местная дата может быть впереди UTC-даты сервера.
-        if (request?.Date is DateOnly date && date > today.AddDays(1))
+        if (request?.Date is DateOnly date && date > today)
         {
             errors["date"] = ["Дата не может быть в будущем."];
         }

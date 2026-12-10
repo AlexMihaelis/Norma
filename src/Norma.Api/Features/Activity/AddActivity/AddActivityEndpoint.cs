@@ -31,6 +31,7 @@ public static class AddActivityEndpoint
         AddActivityRequest? request,
         ClaimsPrincipal principal,
         NormaDbContext db,
+        HttpContext http,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -49,11 +50,11 @@ public static class AddActivityEndpoint
             errors["minutes"] = [$"Длительность должна быть в диапазоне {MinMinutes}-{MaxMinutes} минут."];
         }
 
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var today = UserTime.Today(http, clock);
         var date = request?.Date ?? today;
 
         // Допуск в сутки: у пользователя может быть уже следующий день по местному времени.
-        if (date > today.AddDays(1))
+        if (date > today)
         {
             errors["date"] = ["Дата не может быть в будущем."];
         }
