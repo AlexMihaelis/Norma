@@ -27,6 +27,7 @@ export class App {
   protected readonly theme = inject(ThemeService);
   protected readonly reminder = inject(ProfileReminderService);
   protected readonly menuOpen = signal(false);
+  protected readonly notificationsOpen = signal(false);
   private readonly router = inject(Router);
 
   /** Разделы сайдбара. Иконки - пути SVG в сетке 24x24, рисуются штрихом. */
@@ -110,17 +111,37 @@ export class App {
   /** Меню аккаунта: клик по нику или аватару. Клик по ссылке меню его закрывает. */
   protected toggleMenu(event: MouseEvent): void {
     event.stopPropagation();
+    this.notificationsOpen.set(false);
     this.menuOpen.update((open) => !open);
+  }
+
+  /** Колокольчик: панель уведомлений. Перед показом обновляем состояние профиля. */
+  protected toggleNotifications(event: MouseEvent): void {
+    event.stopPropagation();
+    this.menuOpen.set(false);
+    this.notificationsOpen.update((open) => !open);
+
+    if (this.notificationsOpen()) {
+      void this.reminder.refresh();
+    }
+  }
+
+  /** Из уведомления в профиль: сразу с открытой формой дозаполнения. */
+  protected openReminder(): void {
+    this.notificationsOpen.set(false);
+    this.reminder.open();
   }
 
   @HostListener('document:click')
   protected closeMenu(): void {
     this.menuOpen.set(false);
+    this.notificationsOpen.set(false);
   }
 
   @HostListener('document:keydown.escape')
   protected closeMenuOnEscape(): void {
     this.menuOpen.set(false);
+    this.notificationsOpen.set(false);
   }
 
   protected signOut(): void {

@@ -75,12 +75,57 @@
 
         <span class="spacer"></span>
 
-        <button type="button" class="icon-button bell" disabled title="Уведомления скоро" aria-label="Уведомления">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path [attr.d]="bellIcon" />
-          </svg>
-          <span class="bell-dot"></span>
-        </button>
+        <div class="bell-wrap">
+          <button
+            type="button"
+            class="icon-button bell"
+            [class.active]="notificationsOpen()"
+            [attr.aria-expanded]="notificationsOpen()"
+            title="Уведомления"
+            aria-label="Уведомления"
+            (click)="toggleNotifications($event)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path [attr.d]="bellIcon" />
+            </svg>
+            @if (reminder.pending()) {
+              <span class="bell-dot"></span>
+            }
+          </button>
+
+          @if (notificationsOpen()) {
+            <div class="notifications" (click)="$event.stopPropagation()">
+              <header class="notif-head">
+                <strong>Уведомления</strong>
+                @if (reminder.pending()) {
+                  <span class="notif-count">1</span>
+                }
+              </header>
+
+              @if (reminder.pending()) {
+                <button type="button" class="notif-item" (click)="openReminder()">
+                  <span class="notif-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M12 8v5M12 16.5v.5" />
+                      <circle cx="12" cy="12" r="9" />
+                    </svg>
+                  </span>
+
+                  <span class="notif-text">
+                    <strong>{{ reminder.title() }}</strong>
+                    <span>{{ reminder.text() }}</span>
+                  </span>
+                </button>
+              } @else {
+                <p class="notif-empty">Новых уведомлений нет</p>
+              }
+
+              <footer class="notif-foot">
+                Напоминания о профиле приходят дважды в день - утром и вечером.
+              </footer>
+            </div>
+          }
+        </div>
 
         <div class="account-block">
           <button

@@ -31,6 +31,9 @@ export class ProfileReminderService {
   readonly title = signal('Профиль заполнен не до конца');
   readonly text = signal('Без пола, даты рождения, роста и цели не посчитать норму калорий.');
 
+  /** Есть ли что показать в колокольчике: профиль или вес недозаполнены. */
+  readonly pending = signal(false);
+
   private timer: ReturnType<typeof setInterval> | null = null;
 
   start(): void {
@@ -52,6 +55,16 @@ export class ProfileReminderService {
     }
 
     this.visible.set(false);
+    this.pending.set(false);
+  }
+
+  /** Проверить состояние сейчас: колокольчик и панель уведомлений просят свежие данные. */
+  async refresh(): Promise<void> {
+    const state = await this.loadState();
+
+    if (state !== null) {
+      this.pending.set(state.incomplete || !state.hasWeight);
+    }
   }
 
   dismiss(): void {
@@ -67,26 +80,26 @@ export class ProfileReminderService {
   }
 
   private async tick(): Promise<void> {
-    const slot = this.slotNow();
-
-    if (slot === null || (this.shown(slot) && !this.visible())) {
-      return;
-    }
-
     const state = await this.loadState();
 
     if (state === null) {
       return;
     }
 
-    // Профиль дозаполнили - убираем карточку, даже если она уже висела.
+    // Колокольчик показывает недозаполненный профиль в любое время суток.
+    this.pending.set(state.incomplete || !state.hasWeight);
+
     if (!state.incomplete && state.hasWeight) {
+      // Профиль дозаполнили - убираем карточку, даже если она уже висела.
       this.visible.set(false);
 
       return;
     }
 
-    if (this.visible()) {
+    const slot = this.slotNow();
+
+    // Всплывающая карточка - только в дневных окнах и один раз за окно.
+    if (slot === null || (this.shown(slot) && !this.visible()) || this.visible()) {
       return;
     }
 
