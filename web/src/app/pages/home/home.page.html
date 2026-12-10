@@ -174,7 +174,19 @@
       <header class="card-head">
         <h2 class="card-title">Активность</h2>
 
-        <a class="chevron" routerLink="/stats" aria-label="Статистика активности">›</a>
+        <div class="head-actions">
+          <button
+            type="button"
+            class="plus"
+            (click)="openActivity()"
+            title="Записать активность"
+            aria-label="Записать активность"
+          >
+            +
+          </button>
+
+          <a class="chevron" routerLink="/stats" aria-label="Статистика активности">›</a>
+        </div>
       </header>
 
       <div class="activity-bottom">
@@ -206,3 +218,65 @@
     </article>
   </div>
 </section>
+
+@if (activityOpen()) {
+  <div class="modal-backdrop" (click)="closeActivity()">
+    <section
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Записать активность"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-head">
+        <h2>Записать активность</h2>
+        <button type="button" class="modal-close" aria-label="Закрыть" (click)="closeActivity()">×</button>
+      </header>
+
+      <div class="modal-body">
+        <label class="modal-field">
+          <span>Вид</span>
+          <select [value]="activityKind()" (change)="activityKind.set($any($event.target).value)">
+            @for (kind of activityKinds; track kind) {
+              <option [value]="kind">{{ activityTitles[kind] }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="modal-field">
+          <span>Длительность, минут</span>
+          <input
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="30"
+            [value]="activityMinutesText()"
+            (input)="onActivityMinutes($any($event.target).value)"
+          />
+        </label>
+
+        <div class="modal-field">
+          <span>Дата</span>
+          <app-date-picker
+            [value]="activityDate() || null"
+            [max]="todayIso"
+            (valueChange)="activityDate.set($event ?? todayIso)"
+          />
+        </div>
+
+        @if (activityError(); as message) {
+          <p class="modal-error">{{ message }}</p>
+        }
+
+        <p class="modal-hint">Калории считаются примерно, по весу из последнего замера.</p>
+      </div>
+
+      <footer class="modal-actions">
+        <button type="button" class="ghost-button" (click)="closeActivity()">Отмена</button>
+        <button type="button" class="primary-button" (click)="saveActivity()" [disabled]="activityBusy()">
+          {{ activityBusy() ? 'Сохраняю…' : 'Записать' }}
+        </button>
+      </footer>
+    </section>
+  </div>
+}

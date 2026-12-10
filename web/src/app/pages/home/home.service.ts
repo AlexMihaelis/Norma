@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { ActivityDay, Plan, WaterDay } from '../../core/api.models';
+import { ActivityDay, ActivityKind, ActivityRecord, Plan, WaterDay } from '../../core/api.models';
 
 /** Данные главного экрана, которых нет в других сервисах: план, вода, активность. */
 @Injectable({ providedIn: 'root' })
@@ -19,6 +19,11 @@ export class HomeService {
 
   activity(date: string): Observable<ActivityDay> {
     return this.http.get<ActivityDay>(`${environment.apiUrl}/activity`, { params: { date } });
+  }
+
+  /** Записать тренировку: вид, минуты и дата (по умолчанию сегодня). */
+  addActivity(kind: ActivityKind, minutes: number, date: string): Observable<ActivityRecord> {
+    return this.http.post<ActivityRecord>(`${environment.apiUrl}/activity`, { kind, minutes, date });
   }
 
   /** Стакан воды: 250 мл, чтобы кнопка «+» на карточке воды работала без формы. */

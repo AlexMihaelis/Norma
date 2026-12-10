@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, Observable, of } from 'rxjs';
 import {
   ActivityDay,
+  ActivityKind,
   DiaryDay,
   DiaryTotals,
   Plan,
@@ -14,10 +15,13 @@ import {
   activityKindTitles,
 } from '../../core/api.models';
 import { describeProblem } from '../../core/problem';
+import { parseDecimal } from '../../core/number';
+import { toLocalIso } from '../../core/date';
 import { DiaryService } from '../diary/diary.service';
 import { WeightService } from '../../core/weight.service';
 import { AccountService } from '../../core/account.service';
 import { NutritionRingComponent } from '../../ui/nutrition-ring/nutrition-ring.component';
+import { DatePickerComponent } from '../../ui/date-picker/date-picker.component';
 import { HomeService } from './home.service';
 
 interface ChartPoint {
@@ -74,7 +78,7 @@ const PlotBottom = 168;
  */
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, DecimalPipe, NutritionRingComponent],
+  imports: [RouterLink, DecimalPipe, NutritionRingComponent, DatePickerComponent],
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
 })
@@ -96,6 +100,19 @@ export class HomePage implements OnInit {
   protected readonly today = new Date();
   protected readonly dateIso = this.today.toISOString().slice(0, 10);
   protected readonly activityTitles = activityKindTitles;
+
+  /** Локальная сегодняшняя дата для верхней границы календаря. */
+  protected readonly todayIso = toLocalIso(new Date());
+
+  protected readonly activityKinds = Object.keys(activityKindTitles) as ActivityKind[];
+
+  /** Форма «Записать активность»: вид, минуты и дата. */
+  protected readonly activityOpen = signal(false);
+  protected readonly activityKind = signal<ActivityKind>('Walking');
+  protected readonly activityMinutesText = signal('30');
+  protected readonly activityDate = signal(this.todayIso);
+  protected readonly activityBusy = signal(false);
+  protected readonly activityError = signal<string | null>(null);
 
   /** Границы области графика: те же числа, что в шаблоне SVG. */
   protected readonly plot = { left: PlotLeft, right: PlotRight, top: PlotTop, bottom: PlotBottom };
@@ -291,6 +308,54 @@ export class HomePage implements OnInit {
     const longest = Math.max(1, ...this.activityItems().map((item) => item.minutes));
 
     return Math.max(14, Math.round((minutes / longest) * 100));
+  }
+
+  protected openActivity(): void {
+    this.activityKind.set('Walking');
+    this.activityMinutesText.set('30');
+    this.activityDate.set(this.todayIso);
+    this.activityError.set(null);
+    this.activityOpen.set(true);
+  }
+
+  protected closeActivity(): void {
+    this.activityOpen.set(false);
+  }
+
+  protected onActivityMinutes(raw: string): void {
+    this.activityMinutesText.set(raw);
+  }
+
+  /** Запись тренировки: минуты целые, 1-1440, дата не в будущем (это и API проверяет). */
+  protected saveActivity(): void {
+    if (this.activityBusy()) {
+      return;
+    }
+
+    const minutes = parseDecimal(this.activityMinutesText());
+
+    if (minutes === null || !Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
+      this.activityError.set('Длительность - целое число минут от 1 до 1440.');
+      return;
+    }
+
+    this.activityBusy.set(true);
+    this.activityError.set(null);
+
+    this.home.addActivity(this.activityKind(), minutes, this.activityDate()).subscribe({
+      next: () => {
+        this.activityBusy.set(false);
+        this.activityOpen.set(false);
+        this.home.activity(this.dateIso).subscribe({
+          next: (day) => this.activity.set(day),
+          error: () => undefined,
+        });
+      },
+      error: (error: HttpErrorResponse) => {
+        this.activityBusy.set(false);
+        this.activityError.set(describeProblem(error));
+      },
+    });
   }
 
   ngOnInit(): void {
