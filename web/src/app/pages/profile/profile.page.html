@@ -2,7 +2,20 @@
 
 <input #avatarInput type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onAvatarSelected($event)" />
 
-@if (!onboarding()) {
+@if (!firstRun() && incomplete()) {
+  <section class="fill-hint">
+    <div class="fill-text">
+      <strong>Профиль заполнен не до конца</strong>
+      <span>
+        Без пола, даты рождения, роста и цели не посчитать норму калорий и воды. Можно
+        заполнить по шагам - по частям.
+      </span>
+    </div>
+    <button type="button" class="primary-button small" (click)="openWizard()">Дозаполнить</button>
+  </section>
+}
+
+@if (!firstRun()) {
 <form [formGroup]="form" (ngSubmit)="submit()" class="profile-form">
   <div class="profile-tools">
     @if (editing()) {
@@ -313,7 +326,7 @@
 </div>
 }
 
-@if (onboarding()) {
+@if (wizardOpen()) {
   <div class="modal-backdrop">
     <section class="modal onboarding" role="dialog" aria-modal="true" aria-label="Знакомство">
       <header class="onboarding-head">

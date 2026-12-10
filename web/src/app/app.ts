@@ -2,8 +2,10 @@ import { Component, HostListener, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AccountService } from './core/account.service';
 import { AuthService } from './core/auth.service';
+import { ProfileReminderService } from './core/profile-reminder.service';
 import { ThemeService } from './core/theme.service';
 import { LogoComponent } from './ui/logo/logo.component';
+import { ReminderToastComponent } from './ui/reminder-toast/reminder-toast.component';
 
 interface NavItem {
   path: string;
@@ -15,7 +17,7 @@ interface NavItem {
 /** Оболочка приложения: сайдбар с разделами, шапка с логотипом и место для экрана. */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, ReminderToastComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -23,6 +25,7 @@ export class App {
   protected readonly auth = inject(AuthService);
   protected readonly account = inject(AccountService);
   protected readonly theme = inject(ThemeService);
+  protected readonly reminder = inject(ProfileReminderService);
   protected readonly menuOpen = signal(false);
   private readonly router = inject(Router);
 
@@ -96,8 +99,10 @@ export class App {
     effect(() => {
       if (this.auth.signedIn()) {
         this.account.load().subscribe();
+        this.reminder.start();
       } else {
         this.account.reset();
+        this.reminder.stop();
       }
     });
   }
@@ -120,6 +125,7 @@ export class App {
 
   protected signOut(): void {
     this.menuOpen.set(false);
+    this.reminder.stop();
     this.auth.logout();
     this.account.reset();
     void this.router.navigateByUrl('/login');

@@ -1,0 +1,126 @@
+/* Напоминание о профиле: карточка справа сверху, не перекрывает модалки. */
+
+:host {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+  z-index: 55;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 14px 12px 14px 14px;
+  border: 1px solid var(--color-card-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+  animation: toast-in 0.22s ease-out;
+}
+
+.toast-body {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.toast-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-violet-soft);
+  color: var(--color-violet);
+
+  svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+}
+
+.toast-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+
+  strong {
+    color: var(--color-text);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  span {
+    color: var(--color-text-muted);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+}
+
+.toast-close {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-muted);
+
+  svg {
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+
+  &:hover {
+    background: var(--color-track);
+    color: var(--color-text);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  :host {
+    top: auto;
+    right: 12px;
+    bottom: 16px;
+    left: 12px;
+  }
+
+  .toast {
+    width: 100%;
+  }
+}

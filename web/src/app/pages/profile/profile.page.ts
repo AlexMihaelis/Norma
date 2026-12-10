@@ -1,8 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map, of, switchMap } from 'rxjs';
 import {
   ActivityLevel,
@@ -31,6 +39,16 @@ interface GoalPlan {
 }
 
 /**
+ * Черновик знакомства, переживающий закрытие вкладки: шаг, ник, вес и поля формы.
+ */
+interface OnboardingDraft {
+  step: number;
+  nickname: string;
+  weight: string;
+  form: Record<string, unknown>;
+}
+
+/**
  * Экран профиля: шапка с фото, именем и датой рождения, две карточки данных
  * (основное и цель) и прогресс к цели. Пока не нажат карандаш в правом верхнем
  * углу, все поля только показываются - случайно ничего не поменять.
@@ -45,13 +63,20 @@ export class ProfilePage implements OnInit {
   private readonly profiles = inject(ProfileService);
   private readonly weights = inject(WeightService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly account = inject(AccountService);
 
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly saved = signal(false);
   protected readonly missingGoal = signal(false);
-  protected readonly onboarding = signal(false);
+
+  /** Профиля еще нет: страницу прячем, сразу показываем шаги знакомства. */
+  protected readonly firstRun = signal(false);
+
+  /** Форма знакомства открыта: при первом входе сама, дальше - по кнопке или из напоминания. */
+  protected readonly wizardOpen = signal(false);
 
   /** Режим просмотра или правки: включается карандашом. */
   protected readonly editing = signal(false);
@@ -60,6 +85,11 @@ export class ProfilePage implements OnInit {
   protected readonly step = signal(1);
   protected readonly totalSteps = 3;
   private readonly completeOnboarding = signal(false);
+
+  /** Черновик знакомства: чтобы закрытие вкладки не стирало введенное. */
+  private draftRestoring = false;
+  private draftLoaded = false;
+  private readonly draftPrefix = 'norma.onboarding';
 
   /** Последний сохраненный профиль - источник цифр для режима просмотра. */
   protected readonly profile = signal<Profile | null>(null);
@@ -109,6 +139,23 @@ export class ProfilePage implements OnInit {
   });
 
   protected readonly currentWeight = computed(() => this.weightEntries()[0] ?? null);
+
+  /** Без этих полей не считается норма калорий и воды - напоминаем дозаполнить. */
+  protected readonly incomplete = computed(() => {
+    const profile = this.profile();
+
+    if (profile === null) {
+      return true;
+    }
+
+    return (
+      profile.sex === null ||
+      profile.birthDate === null ||
+      profile.heightCm === null ||
+      profile.activity === null ||
+      profile.goal === null
+    );
+  });
 
   /** Дата рождения и возраст для шапки: «14 августа 1994 · 31 год». */
   protected readonly birthLabel = computed(() => {
@@ -172,15 +219,37 @@ export class ProfilePage implements OnInit {
     return Math.abs(entries[entries.length - 1].kg - target);
   });
 
+  constructor() {
+    // Черновик знакомства: пишем на каждое изменение, пока окно открыто.
+    this.form.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.saveDraft());
+
+    effect(() => {
+      this.step();
+      this.nicknameInput();
+      this.weightInput();
+      this.saveDraft();
+    });
+  }
+
   ngOnInit(): void {
-    this.account.load().subscribe((me) => this.nicknameInput.set(me?.nickname ?? ''));
+    this.account.load().subscribe((me) => {
+      // Черновик важнее сохраненного ника: человек мог не дойти до «Готово».
+      if (this.nicknameInput().trim() === '') {
+        this.nicknameInput.set(me?.nickname ?? '');
+      }
+
+      this.restoreDraftIfNeeded();
+    });
 
     this.profiles.get().subscribe({
       next: (profile) => {
         if (profile === null) {
-          // Профиля еще нет - сразу открываем правку, иначе нечего заполнять.
-          this.onboarding.set(true);
+          // Профиля еще нет - сразу показываем шаги знакомства.
+          this.firstRun.set(true);
           this.editing.set(true);
+          this.openWizard();
           return;
         }
 
@@ -191,6 +260,25 @@ export class ProfilePage implements OnInit {
     });
 
     this.reloadWeight();
+
+    // Из напоминания приходим с ?fill=1: открываем форму и чистим адрес.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      if (params.get('fill') === '1') {
+        this.openWizard();
+        void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+      }
+    });
+  }
+
+  /** Открыть форму знакомства: при первом входе или по кнопке «Дозаполнить». */
+  protected openWizard(): void {
+    this.restoreDraftIfNeeded();
+    this.wizardOpen.set(true);
+  }
+
+  /** Закрыть форму знакомства: черновик остается, чтобы вернуться к нему позже. */
+  protected closeWizard(): void {
+    this.wizardOpen.set(false);
   }
 
   /** Карандаш в правом верхнем углу: поля становятся редактируемыми. */
@@ -379,18 +467,25 @@ export class ProfilePage implements OnInit {
       )
       .subscribe({
         next: (profile) => {
+          const wasFirstRun = this.firstRun();
+
           this.busy.set(false);
           this.saved.set(true);
           this.editing.set(false);
           this.missingGoal.set(value.goal === null);
-          this.onboarding.set(false);
+          this.firstRun.set(false);
           this.completeOnboarding.set(false);
           this.profile.set(profile);
           this.fillForm(profile);
 
-          // Онбординг закончился: пишем стартовый вес (если его ввели) и уходим на главную.
+          // Профиль дозаполнили - старый черновик знакомства больше не нужен.
+          if (!this.incomplete()) {
+            this.clearDraft();
+          }
+
+          // Знакомство закончилось: сохраняем стартовый вес и закрываем шаги.
           if (finishesOnboarding) {
-            this.finishAfterOnboarding();
+            this.finishWizard(wasFirstRun);
           }
         },
         error: (error: HttpErrorResponse) => {
@@ -421,31 +516,146 @@ export class ProfilePage implements OnInit {
     }
   }
 
-  /** «Заполню позже»: не запираем в онбординге, профиль можно дозаполнить позже. */
+  /** «Заполню позже»: закрываем шаги, черновик остается - вернемся к нему позже. */
   protected skipOnboarding(): void {
-    this.router.navigateByUrl('/');
+    this.wizardOpen.set(false);
+
+    if (this.firstRun()) {
+      void this.router.navigateByUrl('/');
+    }
   }
 
-  /** «Готово» на последнем шаге: сохраняем профиль и открываем главную. */
+  /** «Готово»: пустую форму не сохраняем, иначе останется пустой профиль. */
   protected finishOnboarding(): void {
-    this.completeOnboarding.set(true);
-    this.submit();
-  }
-
-  /** Стартовый вес из онбординга: необязателен, ошибка не мешает открыть главную. */
-  private finishAfterOnboarding(): void {
-    const kg = parseDecimal(this.weightInput());
-
-    if (kg === null || kg < 20 || kg > 500) {
-      this.router.navigateByUrl('/');
+    if (!this.hasAnyInput()) {
+      this.skipOnboarding();
 
       return;
     }
 
-    this.weights.add(kg, toLocalIso(new Date())).subscribe({
-      next: () => this.router.navigateByUrl('/'),
-      error: () => this.router.navigateByUrl('/'),
-    });
+    this.completeOnboarding.set(true);
+    this.submit();
+  }
+
+  /** После сохранения: закрываем шаги, чистим черновик, пишем стартовый вес. */
+  private finishWizard(navigateHome: boolean): void {
+    const kg = parseDecimal(this.weightInput());
+
+    const done = () => {
+      this.clearDraft();
+      this.wizardOpen.set(false);
+
+      if (navigateHome) {
+        void this.router.navigateByUrl('/');
+      }
+    };
+
+    if (kg !== null && kg >= 20 && kg <= 500) {
+      this.weights.add(kg, toLocalIso(new Date())).subscribe({ next: done, error: done });
+
+      return;
+    }
+
+    done();
+  }
+
+  /** Есть ли хоть что-то, что стоит сохранять. */
+  private hasAnyInput(): boolean {
+    const value = this.form.getRawValue();
+
+    return (
+      this.nicknameInput().trim() !== '' ||
+      this.weightInput().trim() !== '' ||
+      value.sex !== null ||
+      value.birthDate !== '' ||
+      value.heightCm !== null ||
+      value.activity !== null ||
+      value.goal !== null ||
+      value.targetWeightKg.trim() !== '' ||
+      value.kgPerWeek.trim() !== ''
+    );
+  }
+
+  /** Черновик знакомства: свой ключ на каждый аккаунт. */
+  private draftKey(): string | null {
+    const email = this.account.email();
+
+    return email === null ? null : `${this.draftPrefix}.${email}`;
+  }
+
+  private saveDraft(): void {
+    if (!this.wizardOpen() || this.draftRestoring || this.busy()) {
+      return;
+    }
+
+    const key = this.draftKey();
+
+    if (key === null) {
+      return;
+    }
+
+    const draft: OnboardingDraft = {
+      step: this.step(),
+      nickname: this.nicknameInput(),
+      weight: this.weightInput(),
+      form: this.form.getRawValue() as unknown as Record<string, unknown>,
+    };
+
+    localStorage.setItem(key, JSON.stringify(draft));
+  }
+
+  /** Вернуть черновик один раз за открытие страницы, до первого сохранения. */
+  private restoreDraftIfNeeded(): void {
+    if (this.draftLoaded) {
+      return;
+    }
+
+    const key = this.draftKey();
+
+    if (key === null) {
+      return;
+    }
+
+    this.draftLoaded = true;
+    const raw = localStorage.getItem(key);
+
+    if (raw === null) {
+      return;
+    }
+
+    try {
+      const draft = JSON.parse(raw) as OnboardingDraft;
+      const form = draft.form ?? {};
+
+      this.draftRestoring = true;
+      this.form.patchValue({
+        sex: (form['sex'] as Sex | null) ?? null,
+        birthDate: typeof form['birthDate'] === 'string' ? form['birthDate'] : '',
+        heightCm: typeof form['heightCm'] === 'number' ? form['heightCm'] : null,
+        activity: (form['activity'] as ActivityLevel | null) ?? null,
+        goal: (form['goal'] as Goal | null) ?? null,
+        targetWeightKg:
+          typeof form['targetWeightKg'] === 'string' ? form['targetWeightKg'] : '',
+        kgPerWeek: typeof form['kgPerWeek'] === 'string' ? form['kgPerWeek'] : '',
+      });
+      this.nicknameInput.set(draft.nickname ?? '');
+      this.weightInput.set(draft.weight ?? '');
+      this.step.set(Math.min(this.totalSteps, Math.max(1, draft.step ?? 1)));
+    } catch {
+      localStorage.removeItem(key);
+    } finally {
+      this.draftRestoring = false;
+    }
+  }
+
+  private clearDraft(): void {
+    const key = this.draftKey();
+
+    if (key !== null) {
+      localStorage.removeItem(key);
+    }
+
+    this.draftLoaded = false;
   }
 
   /** Значения для режима просмотра: пустое поле честно показываем прочерком. */

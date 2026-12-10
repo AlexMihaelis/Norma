@@ -891,3 +891,40 @@
 .onboarding-grid .stepper {
   max-width: none;
 }
+/* Плашка «профиль недозаполнен»: ведет в шаги знакомства. */
+.fill-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 16px 20px;
+  border: 1px solid var(--color-violet-border);
+  border-radius: 16px;
+  background: var(--color-violet-soft);
+}
+
+.fill-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  strong {
+    color: var(--color-text);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  span {
+    color: var(--color-text-muted);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+}
+
+@media (max-width: 640px) {
+  .fill-hint {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

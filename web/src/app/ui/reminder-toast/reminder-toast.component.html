@@ -1,0 +1,21 @@
+@if (reminder.visible()) {
+  <aside class="toast" role="status" aria-live="polite">
+    <button type="button" class="toast-body" (click)="reminder.open()">
+      <span class="toast-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 8v5M12 16.5v.5" />
+          <circle cx="12" cy="12" r="9" />
+        </svg>
+      </span>
+
+      <span class="toast-text">
+        <strong>{{ reminder.title() }}</strong>
+        <span>{{ reminder.text() }}</span>
+      </span>
+    </button>
+
+    <button type="button" class="toast-close" aria-label="Скрыть напоминание" (click)="reminder.dismiss()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+    </button>
+  </aside>
+}
