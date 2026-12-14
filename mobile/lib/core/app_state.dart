@@ -39,7 +39,7 @@ class AppState extends ChangeNotifier {
     if (token != null && token.isNotEmpty) {
       apiClient.token = token;
       try {
-        me = Me.fromJson(Map<String, dynamic>.from(await api.me() as Map));
+        me = await api.me();
       } on ApiException catch (error) {
         if (error.isUnauthorized) {
           await _clearSession();
@@ -92,8 +92,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> reloadMe() async {
-    final payload = await api.me();
-    me = Me.fromJson(Map<String, dynamic>.from(payload as Map));
+    me = await api.me();
     notifyListeners();
   }
 
@@ -103,8 +102,7 @@ class AppState extends ChangeNotifier {
     await prefs.setString(_tokenKey, response.token);
     await prefs.setString(_emailKey, response.email);
 
-    final payload = await api.me();
-    me = Me.fromJson(Map<String, dynamic>.from(payload as Map));
+    me = await api.me();
     notifyListeners();
   }
 
