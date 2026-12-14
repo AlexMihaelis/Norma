@@ -20,7 +20,7 @@ export class AddToDiaryComponent {
 
   readonly recipe = input.required<Recipe>();
 
-  readonly added = output<void>();
+  readonly added = output<string>();
   readonly closed = output<void>();
 
   protected readonly meals = mealTitles;
@@ -55,15 +55,17 @@ export class AddToDiaryComponent {
       return;
     }
 
+    const date = toLocalIso(new Date());
+
     this.busy.set(true);
     this.error.set(null);
 
     this.recipes
-      .addToDiary(this.recipe().id, this.grams(), this.meal(), toLocalIso(new Date()))
+      .addToDiary(this.recipe().id, this.grams(), this.meal(), date)
       .subscribe({
         next: () => {
           this.busy.set(false);
-          this.added.emit();
+          this.added.emit(date);
         },
         error: (error: HttpErrorResponse) => {
           this.busy.set(false);

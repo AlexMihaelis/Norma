@@ -124,7 +124,7 @@
       @if (addedNotice()) {
         <p class="added-note">
           Блюдо записано в дневник.
-          <a routerLink="/diary" (click)="close()">Открыть дневник</a>
+          <a routerLink="/diary" [queryParams]="{ date: diaryDate() }" (click)="close()">Открыть дневник</a>
         </p>
       }
 
@@ -164,6 +164,6 @@
   </div>
 
   @if (addOpen()) {
-    <app-add-to-diary [recipe]="recipe" (added)="onAdded()" (closed)="addOpen.set(false)" />
+    <app-add-to-diary [recipe]="recipe" (added)="onAdded($event)" (closed)="addOpen.set(false)" />
   }
 }

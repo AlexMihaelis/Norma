@@ -36,6 +36,8 @@ export class RecipeDetailComponent {
   protected readonly current = signal<Recipe | null>(null);
   protected readonly addOpen = signal(false);
   protected readonly addedNotice = signal(false);
+  /** Какой день открыть в дневнике по ссылке из уведомления. */
+  protected readonly diaryDate = signal<string | null>(null);
   protected readonly confirmDelete = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -116,8 +118,9 @@ export class RecipeDetailComponent {
     this.addOpen.set(true);
   }
 
-  protected onAdded(): void {
+  protected onAdded(date: string): void {
     this.addOpen.set(false);
+    this.diaryDate.set(date);
     this.addedNotice.set(true);
     this.added.emit();
   }

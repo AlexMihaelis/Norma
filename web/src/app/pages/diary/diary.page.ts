@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { DiaryDay, DiaryMeal, DiaryTotals, FoodSummary, MealKind, Plan, StatsDay, mealTitles } from '../../core/api.models';
 import { toLocalIso } from '../../core/date';
 import { describeProblem } from '../../core/problem';
@@ -45,6 +45,8 @@ export class DiaryPage implements OnInit {
   private readonly diary = inject(DiaryService);
   private readonly stats = inject(StatsService);
   private readonly plans = inject(PlanService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   protected readonly day = signal<DiaryDay | null>(null);
   protected readonly plan = signal<Plan | null>(null);
@@ -80,8 +82,8 @@ export class DiaryPage implements OnInit {
   /** Дни текущей недели из статистики: по ним рисуется полоса калорий. */
   protected readonly weekStats = signal<StatsDay[]>([]);
 
-  /** Выбранная дата: по умолчанию сегодня, стрелки ходят в прошлое. */
-  protected readonly selected = signal<Date>(this.startOfToday());
+  /** Выбранная дата: из ?date=, иначе сегодня; стрелки ходят в прошлое. */
+  protected readonly selected = signal<Date>(this.initialDate());
   protected readonly dateIso = computed(() => toLocalIso(this.selected()));
   protected readonly dateLabel = computed(() => this.formatDateLabel(this.selected()));
   protected readonly isToday = computed(() => this.dateIso() === toLocalIso(this.startOfToday()));
@@ -249,8 +251,7 @@ export class DiaryPage implements OnInit {
   protected previousDay(): void {
     const date = new Date(this.selected());
     date.setDate(date.getDate() - 1);
-    this.selected.set(date);
-    this.load();
+    this.selectDate(date);
   }
 
   /** Клик по дате открывает календарь: за неделю-две так быстрее, чем стрелками. */
@@ -304,16 +305,14 @@ export class DiaryPage implements OnInit {
 
     const [year, month, date] = day.iso.split('-').map(Number);
 
-    this.selected.set(new Date(year, month - 1, date));
+    this.selectDate(new Date(year, month - 1, date));
     this.calendarOpen.set(false);
-    this.load();
   }
 
   protected pickToday(event: MouseEvent): void {
     event.stopPropagation();
-    this.selected.set(this.startOfToday());
+    this.selectDate(this.startOfToday());
     this.calendarOpen.set(false);
-    this.load();
   }
 
   protected nextDay(): void {
@@ -323,13 +322,11 @@ export class DiaryPage implements OnInit {
 
     const date = new Date(this.selected());
     date.setDate(date.getDate() + 1);
-    this.selected.set(date);
-    this.load();
+    this.selectDate(date);
   }
 
   protected today(): void {
-    this.selected.set(this.startOfToday());
-    this.load();
+    this.selectDate(this.startOfToday());
   }
 
   protected openAdd(kind: MealKind): void {
@@ -434,8 +431,7 @@ export class DiaryPage implements OnInit {
 
     const [year, month, date] = day.iso.split('-').map(Number);
 
-    this.selected.set(new Date(year, month - 1, date));
-    this.load();
+    this.selectDate(new Date(year, month - 1, date));
   }
 
   protected barHeight(day: WeekDay): number {
@@ -474,6 +470,62 @@ export class DiaryPage implements OnInit {
     const rest = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 
     return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}, ${rest}`;
+  }
+
+  /**
+   * Дата из адреса: `?date=2026-12-10` открывает этот день, чтобы ссылкой
+   * можно было поделиться или вернуться на него из другого экрана. Будущие
+   * даты и мусор игнорируются - откроется сегодня.
+   */
+  private initialDate(): Date {
+    const today = this.startOfToday();
+    const raw = this.route.snapshot.queryParamMap.get('date');
+
+    if (raw === null) {
+      return today;
+    }
+
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+
+    if (match === null) {
+      return today;
+    }
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const date = new Date(year, month - 1, day);
+
+    if (
+      date.getFullYear() !== year ||
+      date.getMonth() !== month - 1 ||
+      date.getDate() !== day ||
+      date.getTime() > today.getTime()
+    ) {
+      return today;
+    }
+
+    return date;
+  }
+
+  /** Единая точка смены дня: обновляем сигнал, адрес и перечитываем день. */
+  private selectDate(date: Date): void {
+    this.selected.set(date);
+    this.syncUrl();
+    this.load();
+  }
+
+  /** Сегодняшний день адрес не утяжеляет; выбранное прошлое попадает в ?date=. */
+  private syncUrl(): void {
+    const iso = this.dateIso();
+    const isToday = iso === toLocalIso(this.startOfToday());
+
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { date: isToday ? null : iso },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   private startOfToday(): Date {
