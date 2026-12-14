@@ -31,7 +31,14 @@ export class MenuPage implements OnInit {
   private readonly plans = inject(PlanService);
 
   protected readonly titles = menuMealTitles;
-  protected readonly mealOrder: MenuMeal[] = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
+  protected readonly mealOrder: MenuMeal[] = [
+    'Breakfast',
+    'MorningSnack',
+    'Lunch',
+    'AfternoonSnack',
+    'Dinner',
+    'EveningSnack',
+  ];
 
   protected readonly plan = signal<Plan | null>(null);
   protected readonly needsSetup = signal(false);

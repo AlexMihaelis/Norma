@@ -438,8 +438,14 @@ export interface Stats {
   targetNote: string;
 }
 
-/** Прием пищи в меню: в генераторе четыре слота, а не шесть приемов дневника. */
-export type MenuMeal = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack';
+/** Прием пищи в меню: те же шесть приемов, что и в дневнике. */
+export type MenuMeal =
+  | 'Breakfast'
+  | 'MorningSnack'
+  | 'Lunch'
+  | 'AfternoonSnack'
+  | 'Dinner'
+  | 'EveningSnack';
 
 /** Аллерген из справочника генератора меню. */
 export interface MenuAllergen {
@@ -493,12 +499,14 @@ export interface MenuResponse {
   varietyTarget: number;
 }
 
-/** Названия приемов в меню: у генератора свои четыре слота. */
+/** Названия приемов в меню: шесть приемов, как в дневнике. */
 export const menuMealTitles: Record<MenuMeal, string> = {
   Breakfast: 'Завтрак',
+  MorningSnack: 'Утренний перекус',
   Lunch: 'Обед',
+  AfternoonSnack: 'Дневной перекус',
   Dinner: 'Ужин',
-  Snack: 'Перекус',
+  EveningSnack: 'Вечерний перекус',
 };
 
 export const mealTitles: Record<MealKind, string> = {

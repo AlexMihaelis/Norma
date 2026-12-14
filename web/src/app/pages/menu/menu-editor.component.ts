@@ -47,9 +47,11 @@ interface DishEstimate {
 /** Доли калорий по приемам - те же, что в генераторе рекомендаций. */
 const Shares: Record<MenuMeal, number> = {
   Breakfast: 0.25,
-  Lunch: 0.3,
-  Dinner: 0.3,
-  Snack: 0.15,
+  MorningSnack: 0.075,
+  Lunch: 0.275,
+  AfternoonSnack: 0.075,
+  Dinner: 0.275,
+  EveningSnack: 0.05,
 };
 
 /**
@@ -77,7 +79,14 @@ export class MenuEditorComponent implements OnInit {
   readonly closed = output<void>();
 
   protected readonly titles = menuMealTitles;
-  protected readonly mealOrder: MenuMeal[] = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
+  protected readonly mealOrder: MenuMeal[] = [
+    'Breakfast',
+    'MorningSnack',
+    'Lunch',
+    'AfternoonSnack',
+    'Dinner',
+    'EveningSnack',
+  ];
 
   protected readonly recipes = signal<RecipeSummary[]>([]);
   protected readonly foods = signal<FoodSummary[]>([]);

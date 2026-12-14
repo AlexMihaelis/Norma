@@ -18,6 +18,8 @@ public sealed class MenuMathTests
                 Recipe("Курица с рисом", RecipeTag.Lunch),
                 Recipe("Рыба с овощами", RecipeTag.Dinner),
                 Recipe("Йогурт", RecipeTag.Snack),
+                Recipe("Яблоко", RecipeTag.Snack),
+                Recipe("Орехи", RecipeTag.Snack),
             ],
             new MenuTarget(2000, 100, 70, 200),
             Days: 1,
@@ -29,7 +31,7 @@ public sealed class MenuMathTests
         Assert.Single(result.Days);
 
         var day = result.Days[0];
-        Assert.Equal(4, day.Meals.Count);
+        Assert.Equal(6, day.Meals.Count);
         Assert.Equal(2000, day.Kcal, precision: 0);
         Assert.Equal("Breakfast", day.Meals[0].Meal.ToString());
 
@@ -47,6 +49,8 @@ public sealed class MenuMathTests
                 Recipe("Курица с рисом", RecipeTag.Lunch),
                 Recipe("Рыба с овощами", RecipeTag.Dinner),
                 Recipe("Йогурт", RecipeTag.Snack),
+                Recipe("Яблоко", RecipeTag.Snack),
+                Recipe("Орехи", RecipeTag.Snack),
                 Recipe("Молочный коктейль", RecipeTag.Snack, allergens: ["milk"]),
                 Recipe("Неизвестный батончик", RecipeTag.Snack, unknown: true),
             ],
@@ -56,10 +60,12 @@ public sealed class MenuMathTests
 
         Assert.True(result.FitsCorridor);
 
-        var snacks = result.Days[0].Meals.Where(meal => meal.Meal == MenuMeal.Snack).ToList();
+        var snacks = result.Days[0].Meals
+            .Where(meal => meal.Meal is MenuMeal.MorningSnack or MenuMeal.AfternoonSnack or MenuMeal.EveningSnack)
+            .ToList();
 
-        Assert.Single(snacks);
-        Assert.Equal("Йогурт", snacks[0].Dish.Name);
+        Assert.Equal(3, snacks.Count);
+        Assert.DoesNotContain(snacks, snack => snack.Dish.Name is "Молочный коктейль" or "Неизвестный батончик");
     }
 
     [Fact]
@@ -88,6 +94,8 @@ public sealed class MenuMathTests
                 Recipe("Курица с рисом", RecipeTag.Lunch, protein: 2, fat: 2, carbs: 35),
                 Recipe("Рыба с овощами", RecipeTag.Dinner, protein: 2, fat: 2, carbs: 35),
                 Recipe("Йогурт", RecipeTag.Snack, protein: 2, fat: 2, carbs: 35),
+                Recipe("Яблоко", RecipeTag.Snack, protein: 2, fat: 2, carbs: 35),
+                Recipe("Орехи", RecipeTag.Snack, protein: 2, fat: 2, carbs: 35),
             ],
             new MenuTarget(2000, 120, 20, 150),
             Days: 1,
@@ -114,14 +122,16 @@ public sealed class MenuMathTests
                 new MenuDraftDay(1,
                 [
                     new MenuDraftMeal(MenuMeal.Breakfast, breakfast.Id),
+                    new MenuDraftMeal(MenuMeal.MorningSnack, snack.Id),
                     new MenuDraftMeal(MenuMeal.Lunch, lunch.Id),
+                    new MenuDraftMeal(MenuMeal.AfternoonSnack, snack.Id),
                     new MenuDraftMeal(MenuMeal.Dinner, dinner.Id),
-                    new MenuDraftMeal(MenuMeal.Snack, snack.Id),
+                    new MenuDraftMeal(MenuMeal.EveningSnack, snack.Id),
                 ]),
             ]));
 
         Assert.True(result.FitsCorridor);
-        Assert.Equal(4, result.Days[0].Meals.Count);
+        Assert.Equal(6, result.Days[0].Meals.Count);
         Assert.Equal("Овсянка", result.Days[0].Meals[0].Dish.Name);
         Assert.Single(result.ShoppingList);
     }
@@ -143,13 +153,15 @@ public sealed class MenuMathTests
                 [
                     new MenuDraftMeal(MenuMeal.Breakfast, porridge.Id),
                     new MenuDraftMeal(MenuMeal.Breakfast, pancakes.Id),
+                    new MenuDraftMeal(MenuMeal.MorningSnack, snack.Id),
                     new MenuDraftMeal(MenuMeal.Lunch, lunch.Id),
+                    new MenuDraftMeal(MenuMeal.AfternoonSnack, snack.Id),
                     new MenuDraftMeal(MenuMeal.Dinner, dinner.Id),
-                    new MenuDraftMeal(MenuMeal.Snack, snack.Id),
+                    new MenuDraftMeal(MenuMeal.EveningSnack, snack.Id),
                 ]),
             ]));
 
-        Assert.Equal(5, result.Days[0].Meals.Count);
+        Assert.Equal(7, result.Days[0].Meals.Count);
         Assert.Equal(
             2,
             result.Days[0].Meals.Count(meal => meal.Meal == MenuMeal.Breakfast));
@@ -167,6 +179,8 @@ public sealed class MenuMathTests
             recipes.Add(Recipe($"{tag} 2", tag));
         }
 
+        recipes.Add(Recipe("Snack 3", RecipeTag.Snack));
+
         var result = MenuMath.Generate(new MenuRequest(
             recipes,
             new MenuTarget(2000, 100, 70, 200),
@@ -176,8 +190,8 @@ public sealed class MenuMathTests
         Assert.Equal(7, result.Days.Count);
         Assert.All(result.Days, day =>
         {
-            Assert.Equal(4, day.Meals.Count);
-            Assert.Equal(4, day.Meals.Select(meal => meal.Dish.SourceId).Distinct().Count());
+            Assert.Equal(6, day.Meals.Count);
+            Assert.Equal(6, day.Meals.Select(meal => meal.Dish.SourceId).Distinct().Count());
         });
     }
 
@@ -201,5 +215,7 @@ public sealed class MenuMathTests
             [tag],
             allergens ?? [],
             unknown,
-            [new MenuIngredient(Guid.NewGuid(), "Тестовый продукт", 300, IsLiquid: false)]);
+            [new MenuIngredient(TestFoodId, "Тестовый продукт", 300, IsLiquid: false)]);
+
+    private static readonly Guid TestFoodId = Guid.NewGuid();
 }

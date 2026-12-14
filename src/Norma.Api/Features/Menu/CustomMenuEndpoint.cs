@@ -16,7 +16,14 @@ namespace Norma.Api.Features.Menu;
 public static class CustomMenuEndpoint
 {
     private static readonly MenuMeal[] Meals =
-        [MenuMeal.Breakfast, MenuMeal.Lunch, MenuMeal.Dinner, MenuMeal.Snack];
+    [
+        MenuMeal.Breakfast,
+        MenuMeal.MorningSnack,
+        MenuMeal.Lunch,
+        MenuMeal.AfternoonSnack,
+        MenuMeal.Dinner,
+        MenuMeal.EveningSnack,
+    ];
 
     public static async Task<Results<Ok<MenuResponse>, ValidationProblem, UnauthorizedHttpResult>> Handle(
         CustomMenuRequest? request,
@@ -124,7 +131,7 @@ public static class CustomMenuEndpoint
 
                 if (missing.Count > 0)
                 {
-                    errors["plan"] = ["Заполни все приемы: завтрак, обед, ужин и перекус."];
+                    errors["plan"] = ["Заполни все приемы: завтрак, утренний перекус, обед, дневной перекус, ужин и вечерний перекус."];
                     break;
                 }
 

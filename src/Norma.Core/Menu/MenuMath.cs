@@ -6,9 +6,11 @@ namespace Norma.Core.Menu;
 public enum MenuMeal
 {
     Breakfast,
+    MorningSnack,
     Lunch,
+    AfternoonSnack,
     Dinner,
-    Snack,
+    EveningSnack,
 }
 
 /// <summary>Продукт в составе рецепта для списка покупок.</summary>
@@ -117,9 +119,11 @@ public static class MenuMath
     private static readonly (MenuMeal Meal, double Share)[] Slots =
     [
         (MenuMeal.Breakfast, 0.25),
-        (MenuMeal.Lunch, 0.30),
-        (MenuMeal.Dinner, 0.30),
-        (MenuMeal.Snack, 0.15),
+        (MenuMeal.MorningSnack, 0.075),
+        (MenuMeal.Lunch, 0.275),
+        (MenuMeal.AfternoonSnack, 0.075),
+        (MenuMeal.Dinner, 0.275),
+        (MenuMeal.EveningSnack, 0.05),
     ];
 
     /// <summary>
@@ -712,9 +716,12 @@ public static class MenuMath
     private static string MealTitle(MenuMeal meal) => meal switch
     {
         MenuMeal.Breakfast => "завтрак",
+        MenuMeal.MorningSnack => "утренний перекус",
         MenuMeal.Lunch => "обед",
+        MenuMeal.AfternoonSnack => "дневной перекус",
         MenuMeal.Dinner => "ужин",
-        _ => "перекус",
+        MenuMeal.EveningSnack => "вечерний перекус",
+        _ => "прием",
     };
 
     private static MenuResult Empty(string message) =>
