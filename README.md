@@ -10,7 +10,8 @@
 ## Стек
 
 - Backend: .NET 9, ASP.NET Core minimal API
-- Frontend: Angular + TypeScript (подключается отдельной задачей)
+- Frontend: Angular + TypeScript
+- Мобильный клиент: Flutter (папка `mobile/`)
 - Хранилище: PostgreSQL, EF Core
 - Запуск инфраструктуры: Docker Compose
 
@@ -87,6 +88,25 @@ npm start     # http://localhost:4200
 
 Сборка проверяется командой `npm run build` в `web/`.
 
+## Мобильный клиент
+
+Flutter-приложение лежит в `mobile/` и работает с тем же API. Сейчас там вход и
+регистрация, Главная, дневник питания, генератор меню, рецепты, прогресс и
+профиль с настройками темы; статистика пока заглушка. Подробности запуска - в
+[mobile/README.md](mobile/README.md).
+
+Быстрый предпросмотр в Chrome (API на `localhost:5150` должен быть запущен и
+перезапущен после изменения CORS):
+
+```powershell
+cd mobile
+flutter pub get
+flutter run -d chrome --web-port 4300
+```
+
+CORS для `4300` добавлен в `Web:AllowedOrigins`. Для Android-эмулятора нужен
+Android Studio с Android SDK; адрес API там автоматически `10.0.2.2:5150`.
+
 ## Тесты
 
 ```powershell
@@ -103,6 +123,7 @@ src/Norma.Api/Data/       DbContext, EF-конфигурации, миграци
 src/Norma.Api/Jobs/       фоновые задачи (импорт базы продуктов)
 src/Norma.Core/           чистые функции расчётов: без EF, без DI, без DateTime.Now
 web/                      Angular-клиент: вход, экран дня; ходит в API по HTTP
+mobile/                   Flutter-клиент: те же экраны под телефон
 tests/Norma.Core.Tests/   юнит-тесты ядра (миллисекунды)
 tests/Norma.Api.Tests/    интеграционные тесты через WebApplicationFactory
 ```
@@ -139,7 +160,8 @@ tests/Norma.Api.Tests/    интеграционные тесты через Web
   покупок и честная оценка, если уложиться не удалось; рядом - «Моё меню» с
   ручным выбором рецептов и продуктов по дням и шести приемам.
 
-Ближайшие шаги: мобильный клиент, потом редизайн и мелочи.
+Ближайшие шаги: довести мобильный клиент (добавление еды, статистика), потом
+редизайн и мелочи.
 
 ## Источники данных
 

@@ -1,0 +1,498 @@
+double _double(dynamic value) {
+  if (value is num) return value.toDouble();
+  return double.tryParse('$value') ?? 0;
+}
+
+double? _doubleOrNull(dynamic value) {
+  if (value == null) return null;
+  if (value is num) return value.toDouble();
+  return double.tryParse('$value');
+}
+
+int _int(dynamic value) {
+  if (value is num) return value.toInt();
+  return int.tryParse('$value') ?? 0;
+}
+
+List<String> _strings(dynamic value) {
+  if (value is List) {
+    return value.map((item) => '$item').toList();
+  }
+  return const [];
+}
+
+class AuthResponse {
+  AuthResponse({
+    required this.userId,
+    required this.email,
+    required this.token,
+  });
+
+  factory AuthResponse.fromJson(Map<String, dynamic> json) => AuthResponse(
+    userId: '${json['userId']}',
+    email: '${json['email']}',
+    token: '${json['token']}',
+  );
+
+  final String userId;
+  final String email;
+  final String token;
+}
+
+class Me {
+  Me({
+    required this.userId,
+    required this.email,
+    required this.nickname,
+    required this.avatarDataUrl,
+  });
+
+  factory Me.fromJson(Map<String, dynamic> json) => Me(
+    userId: '${json['userId']}',
+    email: '${json['email']}',
+    nickname: json['nickname'] as String?,
+    avatarDataUrl: json['avatarDataUrl'] as String?,
+  );
+
+  final String userId;
+  final String email;
+  final String? nickname;
+  final String? avatarDataUrl;
+
+  String get displayName {
+    final nick = nickname?.trim();
+    if (nick != null && nick.isNotEmpty) return nick;
+    final local = email.split('@').first;
+    return local.isEmpty ? 'Друг' : local[0].toUpperCase() + local.substring(1);
+  }
+}
+
+class Profile {
+  Profile({
+    required this.sex,
+    required this.birthDate,
+    required this.heightCm,
+    required this.activity,
+    required this.goal,
+    required this.targetWeightKg,
+    required this.kgPerWeek,
+  });
+
+  factory Profile.fromJson(Map<String, dynamic> json) => Profile(
+    sex: json['sex'] as String?,
+    birthDate: json['birthDate'] as String?,
+    heightCm: _doubleOrNull(json['heightCm']),
+    activity: json['activity'] as String?,
+    goal: json['goal'] as String?,
+    targetWeightKg: _doubleOrNull(json['targetWeightKg']),
+    kgPerWeek: _doubleOrNull(json['kgPerWeek']),
+  );
+
+  final String? sex;
+  final String? birthDate;
+  final double? heightCm;
+  final String? activity;
+  final String? goal;
+  final double? targetWeightKg;
+  final double? kgPerWeek;
+
+  bool get isFilled =>
+      sex != null &&
+      birthDate != null &&
+      heightCm != null &&
+      activity != null &&
+      goal != null;
+}
+
+class Plan {
+  Plan({
+    required this.targetKcal,
+    required this.proteinG,
+    required this.fatG,
+    required this.carbsG,
+  });
+
+  factory Plan.fromJson(Map<String, dynamic> json) {
+    final macros = json['macros'] is Map ? json['macros'] as Map : const {};
+    return Plan(
+      targetKcal: _double(json['targetKcal']),
+      proteinG: _double(macros['proteinG']),
+      fatG: _double(macros['fatG']),
+      carbsG: _double(macros['carbsG']),
+    );
+  }
+
+  final double targetKcal;
+  final double proteinG;
+  final double fatG;
+  final double carbsG;
+}
+
+class WeightEntry {
+  WeightEntry({required this.id, required this.date, required this.kg});
+
+  factory WeightEntry.fromJson(Map<String, dynamic> json) => WeightEntry(
+    id: '${json['id']}',
+    date: '${json['date']}',
+    kg: _double(json['kg']),
+  );
+
+  final String id;
+  final String date;
+  final double kg;
+}
+
+class WeightList {
+  WeightList({required this.items});
+
+  factory WeightList.fromJson(Map<String, dynamic> json) => WeightList(
+    items: ((json['items'] as List?) ?? [])
+        .whereType<Map>()
+        .map((item) => WeightEntry.fromJson(Map<String, dynamic>.from(item)))
+        .toList(),
+  );
+
+  final List<WeightEntry> items;
+}
+
+class WeightTrend {
+  WeightTrend({
+    required this.currentEmaKg,
+    required this.rateKgPerWeek,
+    required this.targetKg,
+    required this.bmi,
+    required this.bmiCategory,
+  });
+
+  factory WeightTrend.fromJson(Map<String, dynamic> json) => WeightTrend(
+    currentEmaKg: _doubleOrNull(json['currentEmaKg']),
+    rateKgPerWeek: _doubleOrNull(json['rateKgPerWeek']),
+    targetKg: _doubleOrNull(json['targetKg']),
+    bmi: _doubleOrNull(json['bmi']),
+    bmiCategory: json['bmiCategory'] as String?,
+  );
+
+  final double? currentEmaKg;
+  final double? rateKgPerWeek;
+  final double? targetKg;
+  final double? bmi;
+  final String? bmiCategory;
+}
+
+class DiaryTotals {
+  DiaryTotals({
+    required this.kcal,
+    required this.protein,
+    required this.fat,
+    required this.carbs,
+  });
+
+  factory DiaryTotals.fromJson(Map<String, dynamic> json) => DiaryTotals(
+    kcal: _double(json['kcal']),
+    protein: _double(json['protein']),
+    fat: _double(json['fat']),
+    carbs: _double(json['carbs']),
+  );
+
+  final double kcal;
+  final double protein;
+  final double fat;
+  final double carbs;
+}
+
+class DiaryEntry {
+  DiaryEntry({
+    required this.id,
+    required this.foodName,
+    required this.quantity,
+    required this.unit,
+    required this.kcal,
+    required this.protein,
+    required this.fat,
+    required this.carbs,
+  });
+
+  factory DiaryEntry.fromJson(Map<String, dynamic> json) => DiaryEntry(
+    id: '${json['id']}',
+    foodName: '${json['foodName']}',
+    quantity: _double(json['quantity']),
+    unit: '${json['unit']}',
+    kcal: _double(json['kcal']),
+    protein: _double(json['protein']),
+    fat: _double(json['fat']),
+    carbs: _double(json['carbs']),
+  );
+
+  final String id;
+  final String foodName;
+  final double quantity;
+  final String unit;
+  final double kcal;
+  final double protein;
+  final double fat;
+  final double carbs;
+}
+
+class DiaryMeal {
+  DiaryMeal({required this.kind, required this.items, required this.totals});
+
+  factory DiaryMeal.fromJson(Map<String, dynamic> json) => DiaryMeal(
+    kind: '${json['kind']}',
+    items: ((json['items'] as List?) ?? [])
+        .whereType<Map>()
+        .map((item) => DiaryEntry.fromJson(Map<String, dynamic>.from(item)))
+        .toList(),
+    totals: DiaryTotals.fromJson(
+      (json['totals'] as Map?)?.cast<String, dynamic>() ?? const {},
+    ),
+  );
+
+  final String kind;
+  final List<DiaryEntry> items;
+  final DiaryTotals totals;
+}
+
+class DiaryDay {
+  DiaryDay({required this.date, required this.meals, required this.totals});
+
+  factory DiaryDay.fromJson(Map<String, dynamic> json) => DiaryDay(
+    date: '${json['date']}',
+    meals: ((json['meals'] as List?) ?? [])
+        .whereType<Map>()
+        .map((item) => DiaryMeal.fromJson(Map<String, dynamic>.from(item)))
+        .toList(),
+    totals: DiaryTotals.fromJson(
+      (json['totals'] as Map?)?.cast<String, dynamic>() ?? const {},
+    ),
+  );
+
+  final String date;
+  final List<DiaryMeal> meals;
+  final DiaryTotals totals;
+}
+
+class WaterDay {
+  WaterDay({
+    required this.drunkMl,
+    required this.normMl,
+    required this.remainingMl,
+  });
+
+  factory WaterDay.fromJson(Map<String, dynamic> json) => WaterDay(
+    drunkMl: _int(json['drunkMl']),
+    normMl: _doubleOrNull(json['normMl']),
+    remainingMl: _doubleOrNull(json['remainingMl']),
+  );
+
+  final int drunkMl;
+  final double? normMl;
+  final double? remainingMl;
+}
+
+class ActivityDay {
+  ActivityDay({required this.date, required this.totalKcal});
+
+  factory ActivityDay.fromJson(Map<String, dynamic> json) => ActivityDay(
+    date: '${json['date']}',
+    totalKcal: _double(json['totalKcal']),
+  );
+
+  final String date;
+  final double totalKcal;
+}
+
+class RecipeSummary {
+  RecipeSummary({
+    required this.id,
+    required this.name,
+    required this.grams,
+    required this.kcalPer100g,
+    required this.kcal,
+    required this.tags,
+    required this.cookingMinutes,
+    required this.photoDataUrl,
+    required this.isFavorite,
+  });
+
+  factory RecipeSummary.fromJson(Map<String, dynamic> json) => RecipeSummary(
+    id: '${json['id']}',
+    name: '${json['name']}',
+    grams: _double(json['grams']),
+    kcalPer100g: _double(json['kcalPer100g']),
+    kcal: _double(json['kcal']),
+    tags: _strings(json['tags']),
+    cookingMinutes: json['cookingMinutes'] == null
+        ? null
+        : _int(json['cookingMinutes']),
+    photoDataUrl: json['photoDataUrl'] as String?,
+    isFavorite: json['isFavorite'] == true,
+  );
+
+  final String id;
+  final String name;
+  final double grams;
+  final double kcalPer100g;
+  final double kcal;
+  final List<String> tags;
+  final int? cookingMinutes;
+  final String? photoDataUrl;
+  final bool isFavorite;
+}
+
+class RecipeList {
+  RecipeList({required this.items});
+
+  factory RecipeList.fromJson(Map<String, dynamic> json) => RecipeList(
+    items: ((json['items'] as List?) ?? [])
+        .whereType<Map>()
+        .map((item) => RecipeSummary.fromJson(Map<String, dynamic>.from(item)))
+        .toList(),
+  );
+
+  final List<RecipeSummary> items;
+}
+
+class MenuAllergen {
+  MenuAllergen({required this.code, required this.title});
+
+  factory MenuAllergen.fromJson(Map<String, dynamic> json) =>
+      MenuAllergen(code: '${json['code']}', title: '${json['title']}');
+
+  final String code;
+  final String title;
+}
+
+class MenuMealEntry {
+  MenuMealEntry({
+    required this.meal,
+    required this.recipeName,
+    required this.grams,
+    required this.kcal,
+    required this.unit,
+  });
+
+  factory MenuMealEntry.fromJson(Map<String, dynamic> json) => MenuMealEntry(
+    meal: '${json['meal']}',
+    recipeName: '${json['recipeName']}',
+    grams: _double(json['grams']),
+    kcal: _double(json['kcal']),
+    unit: '${json['unit'] ?? 'Gram'}',
+  );
+
+  final String meal;
+  final String recipeName;
+  final double grams;
+  final double kcal;
+  final String unit;
+}
+
+class MenuDay {
+  MenuDay({
+    required this.dayNumber,
+    required this.meals,
+    required this.kcal,
+    required this.proteinG,
+    required this.fatG,
+    required this.carbsG,
+  });
+
+  factory MenuDay.fromJson(Map<String, dynamic> json) => MenuDay(
+    dayNumber: _int(json['dayNumber']),
+    meals: ((json['meals'] as List?) ?? [])
+        .whereType<Map>()
+        .map((item) => MenuMealEntry.fromJson(Map<String, dynamic>.from(item)))
+        .toList(),
+    kcal: _double(json['kcal']),
+    proteinG: _double(json['proteinG']),
+    fatG: _double(json['fatG']),
+    carbsG: _double(json['carbsG']),
+  );
+
+  final int dayNumber;
+  final List<MenuMealEntry> meals;
+  final double kcal;
+  final double proteinG;
+  final double fatG;
+  final double carbsG;
+}
+
+class MenuShoppingItem {
+  MenuShoppingItem({
+    required this.foodId,
+    required this.name,
+    required this.grams,
+    required this.unit,
+  });
+
+  factory MenuShoppingItem.fromJson(Map<String, dynamic> json) =>
+      MenuShoppingItem(
+        foodId: '${json['foodId']}',
+        name: '${json['name']}',
+        grams: _double(json['grams']),
+        unit: '${json['unit'] ?? 'Gram'}',
+      );
+
+  final String foodId;
+  final String name;
+  final double grams;
+  final String unit;
+}
+
+class MenuResponse {
+  MenuResponse({
+    required this.fitsCorridor,
+    required this.message,
+    required this.days,
+    required this.shoppingList,
+    required this.averageKcal,
+    required this.averageProteinG,
+    required this.averageFatG,
+    required this.averageCarbsG,
+  });
+
+  factory MenuResponse.fromJson(Map<String, dynamic> json) => MenuResponse(
+    fitsCorridor: json['fitsCorridor'] == true,
+    message: json['message'] as String?,
+    days: ((json['days'] as List?) ?? [])
+        .whereType<Map>()
+        .map((item) => MenuDay.fromJson(Map<String, dynamic>.from(item)))
+        .toList(),
+    shoppingList: ((json['shoppingList'] as List?) ?? [])
+        .whereType<Map>()
+        .map(
+          (item) => MenuShoppingItem.fromJson(Map<String, dynamic>.from(item)),
+        )
+        .toList(),
+    averageKcal: _double(json['averageKcal']),
+    averageProteinG: _double(json['averageProteinG']),
+    averageFatG: _double(json['averageFatG']),
+    averageCarbsG: _double(json['averageCarbsG']),
+  );
+
+  final bool fitsCorridor;
+  final String? message;
+  final List<MenuDay> days;
+  final List<MenuShoppingItem> shoppingList;
+  final double averageKcal;
+  final double averageProteinG;
+  final double averageFatG;
+  final double averageCarbsG;
+}
+
+String mealTitle(String kind) => switch (kind) {
+  'Breakfast' => 'Завтрак',
+  'MorningSnack' => 'Утренний перекус',
+  'Lunch' => 'Обед',
+  'AfternoonSnack' => 'Дневной перекус',
+  'Dinner' => 'Ужин',
+  'EveningSnack' => 'Вечерний перекус',
+  _ => kind,
+};
+
+String weightBmiTitle(String? category) => switch (category) {
+  'Low' => 'ниже нормы',
+  'Normal' => 'норма',
+  'High' => 'выше нормы',
+  'VeryHigh' => 'высокий',
+  _ => '',
+};
