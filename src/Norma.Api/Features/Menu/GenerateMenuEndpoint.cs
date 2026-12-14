@@ -56,6 +56,7 @@ public static class GenerateMenuEndpoint
         var foods = await db.Foods
             .AsNoTracking()
             .Include(food => food.Names)
+            .OrderBy(food => food.Id)
             .Take(500)
             .ToListAsync(cancellationToken);
 
