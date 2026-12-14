@@ -13,7 +13,16 @@ import { CustomMenuDayPayload, MenuService } from './menu.service';
 
 interface DraftDay {
   dayNumber: number;
-  meals: Partial<Record<MenuMeal, RecipeSummary>>;
+  meals: Partial<Record<MenuMeal, RecipeSummary[]>>;
+}
+
+interface DishEstimate {
+  recipe: RecipeSummary;
+  grams: number;
+  kcal: number;
+  protein: number;
+  fat: number;
+  carbs: number;
 }
 
 /** Доли калорий по приемам - те же, что в генераторе рекомендаций. */
@@ -81,10 +90,10 @@ export class MenuEditorComponent implements OnInit {
     return items.sort((left, right) => left.name.localeCompare(right.name, 'ru'));
   });
 
-  protected readonly activeRecipe = computed(() => {
+  protected readonly activeMealCount = computed(() => {
     const day = this.activeDayDraft();
 
-    return day?.meals[this.activeMeal()] ?? null;
+    return day?.meals[this.activeMeal()]?.length ?? 0;
   });
 
   protected readonly dayTotals = computed(() => {
@@ -96,19 +105,13 @@ export class MenuEditorComponent implements OnInit {
 
     return this.mealOrder.reduce(
       (totals, meal) => {
-        const recipe = day.meals[meal];
-
-        if (!recipe) {
-          return totals;
-        }
-
-        const dish = this.dishOf(recipe, meal);
+        const dishes = this.allocateMeal(meal, day.meals[meal] ?? []);
 
         return {
-          kcal: totals.kcal + dish.kcal,
-          protein: totals.protein + dish.protein,
-          fat: totals.fat + dish.fat,
-          carbs: totals.carbs + dish.carbs,
+          kcal: totals.kcal + dishes.reduce((sum, dish) => sum + dish.kcal, 0),
+          protein: totals.protein + dishes.reduce((sum, dish) => sum + dish.protein, 0),
+          fat: totals.fat + dishes.reduce((sum, dish) => sum + dish.fat, 0),
+          carbs: totals.carbs + dishes.reduce((sum, dish) => sum + dish.carbs, 0),
         };
       },
       { kcal: 0, protein: 0, fat: 0, carbs: 0 },
@@ -174,8 +177,16 @@ export class MenuEditorComponent implements OnInit {
     this.activeMeal.set(meal);
   }
 
-  protected recipeFor(meal: MenuMeal): RecipeSummary | null {
-    return this.activeDayDraft()?.meals[meal] ?? null;
+  protected recipeFor(meal: MenuMeal): RecipeSummary[] {
+    return this.activeDayDraft()?.meals[meal] ?? [];
+  }
+
+  protected portionGrams(meal: MenuMeal, recipe: RecipeSummary): number {
+    return (
+      this.allocateMeal(meal, this.recipeFor(meal)).find(
+        (dish) => dish.recipe.id === recipe.id,
+      )?.grams ?? 0
+    );
   }
 
   protected pickRecipe(recipe: RecipeSummary): void {
@@ -183,26 +194,27 @@ export class MenuEditorComponent implements OnInit {
     const meal = this.activeMeal();
 
     this.draft.update((days) =>
-      days.map((day) =>
-        day.dayNumber === dayNumber
-          ? { ...day, meals: { ...day.meals, [meal]: recipe } }
-          : day,
-      ),
+      days.map((day) => {
+        if (day.dayNumber !== dayNumber) {
+          return day;
+        }
+
+        const current = day.meals[meal] ?? [];
+
+        if (current.some((item) => item.id === recipe.id)) {
+          return day;
+        }
+
+        return { ...day, meals: { ...day.meals, [meal]: [...current, recipe] } };
+      }),
     );
-
-    const updated = this.draft().find((day) => day.dayNumber === dayNumber);
-    const index = this.mealOrder.indexOf(meal);
-    const next = this.mealOrder
-      .slice(index + 1)
-      .concat(this.mealOrder.slice(0, index))
-      .find((item) => !updated?.meals[item]);
-
-    if (next) {
-      this.activeMeal.set(next);
-    }
   }
 
-  protected removeRecipe(meal: MenuMeal, event: Event): void {
+  protected isActivePicked(recipe: RecipeSummary): boolean {
+    return this.recipeFor(this.activeMeal()).some((item) => item.id === recipe.id);
+  }
+
+  protected removeRecipe(meal: MenuMeal, recipeId: string, event: Event): void {
     event.stopPropagation();
 
     const dayNumber = this.activeDay();
@@ -213,10 +225,14 @@ export class MenuEditorComponent implements OnInit {
           return day;
         }
 
-        const meals = { ...day.meals };
-        delete meals[meal];
+        const recipes = (day.meals[meal] ?? []).filter((item) => item.id !== recipeId);
 
-        return { ...day, meals };
+        return {
+          ...day,
+          meals: recipes.length === 0
+            ? { ...day.meals, [meal]: undefined }
+            : { ...day.meals, [meal]: recipes },
+        };
       }),
     );
 
@@ -254,7 +270,9 @@ export class MenuEditorComponent implements OnInit {
 
     this.draft.update((days) =>
       days.map((day) =>
-        day.dayNumber === target ? { ...day, meals: { ...previous.meals } } : day,
+        day.dayNumber === target
+          ? { ...day, meals: this.copyMeals(previous.meals) }
+          : day,
       ),
     );
   }
@@ -268,16 +286,18 @@ export class MenuEditorComponent implements OnInit {
     }
 
     this.draft.update((days) =>
-      days.map((day) => (day.dayNumber === 1 ? day : { ...day, meals: { ...first.meals } })),
+      days.map((day) =>
+        day.dayNumber === 1 ? day : { ...day, meals: this.copyMeals(first.meals) },
+      ),
     );
   }
 
   protected isDayComplete(day: DraftDay): boolean {
-    return this.mealOrder.every((meal) => day.meals[meal] !== undefined);
+    return this.mealOrder.every((meal) => (day.meals[meal]?.length ?? 0) > 0);
   }
 
   protected dayProgress(day: DraftDay): number {
-    return this.mealOrder.filter((meal) => day.meals[meal] !== undefined).length;
+    return this.mealOrder.filter((meal) => (day.meals[meal]?.length ?? 0) > 0).length;
   }
 
   protected onQuery(raw: string): void {
@@ -300,10 +320,12 @@ export class MenuEditorComponent implements OnInit {
 
     const plan: CustomMenuDayPayload[] = this.draft().map((day) => ({
       dayNumber: day.dayNumber,
-      meals: this.mealOrder.map((meal) => ({
-        meal,
-        recipeId: day.meals[meal]!.id,
-      })),
+      meals: this.mealOrder.flatMap((meal) =>
+        (day.meals[meal] ?? []).map((recipe) => ({
+          meal,
+          recipeId: recipe.id,
+        })),
+      ),
     }));
 
     this.busy.set(true);
@@ -332,20 +354,84 @@ export class MenuEditorComponent implements OnInit {
     this.close();
   }
 
-  private dishOf(recipe: RecipeSummary, meal: MenuMeal): {
-    kcal: number;
-    protein: number;
-    fat: number;
-    carbs: number;
-  } {
-    const target = this.targetKcal() * Shares[meal];
+  private copyMeals(meals: DraftDay['meals']): DraftDay['meals'] {
+    const copy: DraftDay['meals'] = {};
+
+    for (const meal of this.mealOrder) {
+      const selected = meals[meal];
+
+      if (selected && selected.length > 0) {
+        copy[meal] = [...selected];
+      }
+    }
+
+    return copy;
+  }
+
+  /**
+   * Как сервер: несколько блюд в приеме делят калории поровну, но ни одно не
+   * получает больше своего полного состава; остаток уходит остальным блюдам.
+   */
+  private allocateMeal(meal: MenuMeal, recipes: RecipeSummary[]): DishEstimate[] {
+    if (recipes.length === 0) {
+      return [];
+    }
+
+    const slotKcal = this.targetKcal() * Shares[meal];
+
+    if (recipes.length === 1) {
+      return [this.dishForKcal(recipes[0], slotKcal)];
+    }
+
+    let pending = [...recipes];
+    const result: DishEstimate[] = [];
+    let remaining = slotKcal;
+
+    while (pending.length > 0 && remaining > 0) {
+      const share = remaining / pending.length;
+      const capped = pending.filter(
+        (recipe) => this.gramsForKcal(recipe, share) > recipe.grams,
+      );
+
+      if (capped.length === 0) {
+        result.push(...pending.map((recipe) => this.dishForKcal(recipe, share)));
+        return result;
+      }
+
+      for (const recipe of capped) {
+        const dish = this.dishForGrams(recipe, recipe.grams);
+        result.push(dish);
+        remaining -= dish.kcal;
+        pending = pending.filter((item) => item.id !== recipe.id);
+      }
+    }
+
+    for (const recipe of pending) {
+      result.push(this.dishForGrams(recipe, Math.min(5, recipe.grams)));
+    }
+
+    return result;
+  }
+
+  private gramsForKcal(recipe: RecipeSummary, kcal: number): number {
+    return (kcal / Math.max(recipe.kcalPer100g, 1)) * 100;
+  }
+
+  private dishForKcal(recipe: RecipeSummary, kcal: number): DishEstimate {
     const grams = Math.max(
       5,
-      Math.round((target / Math.max(recipe.kcalPer100g, 1)) * 100 / 5) * 5,
+      Math.round(this.gramsForKcal(recipe, kcal) / 5) * 5,
     );
+
+    return this.dishForGrams(recipe, grams);
+  }
+
+  private dishForGrams(recipe: RecipeSummary, grams: number): DishEstimate {
     const factor = grams / 100;
 
     return {
+      recipe,
+      grams,
       kcal: recipe.kcalPer100g * factor,
       protein: recipe.proteinPer100g * factor,
       fat: recipe.fatPer100g * factor,

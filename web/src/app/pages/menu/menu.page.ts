@@ -3,6 +3,9 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   MenuAllergen,
+  MenuDay,
+  MenuMeal,
+  MenuMealEntry,
   MenuResponse,
   Plan,
   menuMealTitles,
@@ -28,6 +31,7 @@ export class MenuPage implements OnInit {
   private readonly plans = inject(PlanService);
 
   protected readonly titles = menuMealTitles;
+  protected readonly mealOrder: MenuMeal[] = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 
   protected readonly plan = signal<Plan | null>(null);
   protected readonly needsSetup = signal(false);
@@ -144,5 +148,20 @@ export class MenuPage implements OnInit {
 
   protected mealTitle(meal: string): string {
     return this.titles[meal as keyof typeof this.titles] ?? meal;
+  }
+
+  /** Группировка блюд по приемам: в своем меню в приеме может быть несколько блюд. */
+  protected groups(day: MenuDay): { meal: MenuMeal; dishes: MenuMealEntry[]; kcal: number }[] {
+    return this.mealOrder
+      .map((meal) => {
+        const dishes = day.meals.filter((item) => item.meal === meal);
+
+        return {
+          meal,
+          dishes,
+          kcal: dishes.reduce((sum, item) => sum + item.kcal, 0),
+        };
+      })
+      .filter((group) => group.dishes.length > 0);
   }
 }

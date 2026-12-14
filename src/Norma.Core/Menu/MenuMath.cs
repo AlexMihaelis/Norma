@@ -146,20 +146,30 @@ public static class MenuMath
 
             foreach (var (meal, share) in Slots)
             {
-                var selected = draftDay.Meals.FirstOrDefault(item => item.Meal == meal);
+                var selected = draftDay.Meals
+                    .Where(item => item.Meal == meal)
+                    .Select(item => byId.TryGetValue(item.RecipeId, out var recipe) ? recipe : null)
+                    .ToList();
 
-                if (selected is null)
+                if (selected.Count == 0)
                 {
                     return Empty($"В дне {draftDay.DayNumber} не хватает блюда для приема «{MealTitle(meal)}».");
                 }
 
-                if (!byId.TryGetValue(selected.RecipeId, out var recipe))
+                if (selected.Any(recipe => recipe is null))
                 {
                     return Empty("Один из выбранных рецептов не найден.");
                 }
 
-                choices.Add(new Choice(meal, recipe, MakeDish(recipe, request.Target.Kcal * share)));
-                usedDistinct.Add(recipe.Id);
+                choices.AddRange(BuildMealChoices(
+                    meal,
+                    selected.Select(recipe => recipe!).ToList(),
+                    request.Target.Kcal * share));
+
+                foreach (var recipe in selected)
+                {
+                    usedDistinct.Add(recipe!.Id);
+                }
             }
 
             var metrics = Totals(choices.Select(choice => choice.Dish));
@@ -455,6 +465,61 @@ public static class MenuMath
         return (protein + fat + carbs) / 3;
     }
 
+    private static List<Choice> BuildMealChoices(
+        MenuMeal meal,
+        IReadOnlyList<MenuRecipe> recipes,
+        double slotKcal)
+    {
+        if (recipes.Count == 1)
+        {
+            return [new Choice(meal, recipes[0], MakeDish(recipes[0], slotKcal))];
+        }
+
+        // Несколько блюд в одном приеме: делим калории приема поровну, но не
+        // даем одному рецепту уйти больше, чем весь его состав. Остаток после
+        // такой «крышки» перераспределяем на остальные блюда.
+        var pending = recipes.ToList();
+        var choices = new List<Choice>();
+        var remaining = slotKcal;
+
+        while (pending.Count > 0 && remaining > 0)
+        {
+            var share = remaining / pending.Count;
+            var capped = pending
+                .Where(recipe => GramsForKcal(recipe, share) > recipe.Grams)
+                .ToList();
+
+            if (capped.Count == 0)
+            {
+                choices.AddRange(pending.Select(recipe =>
+                    new Choice(meal, recipe, MakeDish(recipe, share))));
+
+                return choices;
+            }
+
+            foreach (var recipe in capped)
+            {
+                var dish = MakeDishForGrams(recipe, recipe.Grams);
+                choices.Add(new Choice(meal, recipe, dish));
+                remaining -= dish.Kcal;
+                pending.Remove(recipe);
+            }
+        }
+
+        // Если калорий уже не осталось, а блюда остались (например, кофе к
+        // сытному завтраку), показываем их минимальной порцией, а не теряем.
+        foreach (var recipe in pending)
+        {
+            var grams = Math.Min(5, recipe.Grams);
+            choices.Add(new Choice(meal, recipe, MakeDishForGrams(recipe, grams)));
+        }
+
+        return choices;
+    }
+
+    private static double GramsForKcal(MenuRecipe recipe, double kcal) =>
+        kcal / recipe.KcalPer100g * 100;
+
     private static MenuDish MakeDish(MenuRecipe recipe, double targetKcal)
     {
         var grams = targetKcal / recipe.KcalPer100g * 100;
@@ -465,6 +530,11 @@ public static class MenuMath
             grams = 5;
         }
 
+        return MakeDishForGrams(recipe, grams);
+    }
+
+    private static MenuDish MakeDishForGrams(MenuRecipe recipe, double grams)
+    {
         var factor = grams / 100;
 
         return new MenuDish(

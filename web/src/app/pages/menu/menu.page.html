@@ -112,12 +112,20 @@
         </header>
 
         <div class="meal-list">
-          @for (meal of day.meals; track meal.meal) {
-            <div class="meal-row">
-              <span class="meal-name">{{ mealTitle(meal.meal) }}</span>
-              <span class="meal-recipe">{{ meal.recipeName }}</span>
-              <span class="meal-grams">{{ round(meal.grams) }} г</span>
-              <span class="meal-kcal">{{ round(meal.kcal) }} ккал</span>
+          @for (group of groups(day); track group.meal) {
+            <div class="meal-group">
+              <div class="meal-group-head">
+                <span class="meal-name">{{ mealTitle(group.meal) }}</span>
+                <span class="meal-group-kcal">{{ round(group.kcal) }} ккал</span>
+              </div>
+
+              @for (meal of group.dishes; track meal.recipeId) {
+                <div class="meal-row">
+                  <span class="meal-recipe">{{ meal.recipeName }}</span>
+                  <span class="meal-grams">{{ round(meal.grams) }} г</span>
+                  <span class="meal-kcal">{{ round(meal.kcal) }} ккал</span>
+                </div>
+              }
             </div>
           }
         </div>

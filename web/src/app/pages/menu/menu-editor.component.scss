@@ -167,7 +167,7 @@
 .slot {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   width: 100%;
   padding: 12px 14px;
@@ -177,6 +177,7 @@
   color: var(--color-text);
   font: inherit;
   text-align: left;
+  cursor: pointer;
 
   &.active {
     border-color: var(--color-violet);
@@ -194,12 +195,15 @@
 
 .slot-copy {
   display: grid;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
   flex: 1;
 }
 
 .slot-meal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--color-muted);
   font-size: 10px;
   font-weight: 700;
@@ -207,8 +211,40 @@
   text-transform: uppercase;
 }
 
+.slot-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-violet-soft);
+  color: var(--color-violet);
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.slot-items {
+  display: grid;
+  gap: 2px;
+}
+
+.slot-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 0;
+  border-top: 1px solid var(--color-row-border);
+
+  &:first-child {
+    border-top: none;
+  }
+}
+
 .slot-name {
   overflow: hidden;
+  flex: 1;
   color: var(--color-text);
   font-size: 14px;
   font-weight: 600;
@@ -271,6 +307,8 @@
   flex: 0 0 auto;
   width: 26px;
   height: 26px;
+  padding: 0;
+  border: none;
   border-radius: 50%;
   background: var(--color-track);
   color: var(--color-text-muted);
@@ -417,6 +455,16 @@
   &:hover {
     border-color: var(--color-violet-border);
     background: var(--color-violet-soft);
+  }
+
+  &.picked {
+    border-color: var(--color-violet-border);
+    background: var(--color-violet-soft);
+  }
+
+  &.picked .recipe-add {
+    background: var(--color-success-soft);
+    color: #2f855a;
   }
 }
 

@@ -127,6 +127,36 @@ public sealed class MenuMathTests
     }
 
     [Fact]
+    public void Custom_draft_allows_several_dishes_in_one_meal()
+    {
+        var porridge = Recipe("Овсянка", RecipeTag.Breakfast);
+        var pancakes = Recipe("Блины", RecipeTag.Breakfast);
+        var lunch = Recipe("Курица с рисом", RecipeTag.Lunch);
+        var dinner = Recipe("Рыба с овощами", RecipeTag.Dinner);
+        var snack = Recipe("Йогурт", RecipeTag.Snack);
+
+        var result = MenuMath.BuildDraft(new MenuDraftRequest(
+            [porridge, pancakes, lunch, dinner, snack],
+            new MenuTarget(2000, 100, 70, 200),
+            [
+                new MenuDraftDay(1,
+                [
+                    new MenuDraftMeal(MenuMeal.Breakfast, porridge.Id),
+                    new MenuDraftMeal(MenuMeal.Breakfast, pancakes.Id),
+                    new MenuDraftMeal(MenuMeal.Lunch, lunch.Id),
+                    new MenuDraftMeal(MenuMeal.Dinner, dinner.Id),
+                    new MenuDraftMeal(MenuMeal.Snack, snack.Id),
+                ]),
+            ]));
+
+        Assert.Equal(5, result.Days[0].Meals.Count);
+        Assert.Equal(
+            2,
+            result.Days[0].Meals.Count(meal => meal.Meal == MenuMeal.Breakfast));
+        Assert.Equal(2000, result.Days[0].Kcal, precision: 0);
+    }
+
+    [Fact]
     public void Week_has_seven_days_and_respects_unique_recipe_in_day()
     {
         var recipes = new List<MenuRecipe>();

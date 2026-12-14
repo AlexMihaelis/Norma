@@ -68,48 +68,48 @@
 
         <div class="slots">
           @for (meal of mealOrder; track meal) {
-            <button
-              type="button"
+            <div
               class="slot"
               [class.active]="activeMeal() === meal"
-              [class.filled]="recipeFor(meal) !== null"
+              [class.filled]="recipeFor(meal).length > 0"
               (click)="activate(meal)"
             >
-              <span class="slot-copy">
-                <span class="slot-meal">{{ titles[meal] }}</span>
-
-                @if (recipeFor(meal); as recipe) {
-                  <span class="slot-name">{{ recipe.name }}</span>
-                  <span class="slot-meta">
-                    {{ recipe.kcalPer100g | number: '1.0-0' }} ккал / 100 г
-                    @if (recipe.cookingMinutes !== null) {
-                      · {{ recipe.cookingMinutes }} мин
-                    }
-                  </span>
-                } @else {
-                  <span class="slot-empty">Выбрать блюдо</span>
-                }
-              </span>
-
-              @if (recipeFor(meal); as recipe) {
-                <span class="slot-thumb">
-                  @if (recipe.photoDataUrl) {
-                    <img [src]="recipe.photoDataUrl!" [alt]="recipe.name" />
-                  } @else {
-                    <span class="thumb-letter">{{ recipe.name.charAt(0) }}</span>
+              <div class="slot-copy">
+                <span class="slot-meal">
+                  {{ titles[meal] }}
+                  @if (recipeFor(meal).length > 0) {
+                    <span class="slot-count">{{ recipeFor(meal).length }}</span>
                   }
                 </span>
-                <span
-                  class="slot-remove"
-                  title="Убрать блюдо"
-                  (click)="removeRecipe(meal, $event)"
-                >
-                  ×
-                </span>
-              } @else {
-                <span class="slot-plus">+</span>
-              }
-            </button>
+
+                @if (recipeFor(meal).length === 0) {
+                  <span class="slot-empty">Выбрать блюдо</span>
+                } @else {
+                  <div class="slot-items">
+                    @for (recipe of recipeFor(meal); track recipe.id) {
+                      <div class="slot-item">
+                        <span class="slot-name">{{ recipe.name }}</span>
+                        <span class="slot-meta">
+                          ~{{ portionGrams(meal, recipe) | number: '1.0-0' }} г ·
+                          {{ recipe.kcalPer100g | number: '1.0-0' }} ккал / 100 г
+                        </span>
+                        <button
+                          type="button"
+                          class="slot-remove"
+                          title="Убрать блюдо"
+                          aria-label="Убрать блюдо"
+                          (click)="removeRecipe(meal, recipe.id, $event)"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+
+              <span class="slot-plus" aria-hidden="true">+</span>
+            </div>
           }
         </div>
 
@@ -131,8 +131,8 @@
             <strong>{{ titles[activeMeal()] }}</strong>
           </div>
 
-          @if (activeRecipe(); as selected) {
-            <span class="picker-current">сейчас: {{ selected.name }}</span>
+          @if (activeMealCount() > 0) {
+            <span class="picker-current">в приеме: {{ activeMealCount() }}</span>
           }
         </header>
 
@@ -168,7 +168,12 @@
         } @else {
           <div class="recipe-list">
             @for (recipe of filteredRecipes(); track recipe.id) {
-              <button type="button" class="recipe-option" (click)="pickRecipe(recipe)">
+              <button
+                type="button"
+                class="recipe-option"
+                [class.picked]="isActivePicked(recipe)"
+                (click)="pickRecipe(recipe)"
+              >
                 <span class="recipe-thumb">
                   @if (recipe.photoDataUrl) {
                     <img [src]="recipe.photoDataUrl!" [alt]="recipe.name" />
@@ -187,7 +192,7 @@
                   </span>
                 </span>
 
-                <span class="recipe-add">+</span>
+                <span class="recipe-add">{{ isActivePicked(recipe) ? '✓' : '+' }}</span>
               </button>
             }
           </div>

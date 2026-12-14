@@ -269,18 +269,37 @@
   display: grid;
 }
 
-.meal-row {
-  display: grid;
-  grid-template-columns: 110px minmax(0, 1fr) 72px 82px;
-  gap: 12px;
-  align-items: baseline;
+.meal-group {
   padding: 10px 0;
   border-top: 1px solid var(--color-row-border);
-  font-size: 13px;
 
   &:first-child {
     border-top: none;
   }
+}
+
+.meal-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.meal-group-kcal {
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.meal-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 82px;
+  gap: 12px;
+  align-items: baseline;
+  padding: 5px 0 5px 10px;
+  font-size: 13px;
 }
 
 .meal-name {

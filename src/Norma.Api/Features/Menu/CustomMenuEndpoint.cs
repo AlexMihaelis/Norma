@@ -81,12 +81,14 @@ public static class CustomMenuEndpoint
                         break;
                     }
 
-                    if (!filled.Add(meal))
+                    if (meals.Any(existing => existing.Meal == meal && existing.RecipeId == recipeId))
                     {
-                        errors["plan"] = [$"Прием «{meal}» указан дважды в одном дне."];
+                        errors["plan"] = ["Одно и то же блюдо дважды в приеме не нужно."];
                         break;
                     }
 
+                    // В прием можно добавить несколько блюд: блины, йогурт и кофе.
+                    filled.Add(meal);
                     meals.Add(new MenuDraftMeal(meal, recipeId));
                 }
 
