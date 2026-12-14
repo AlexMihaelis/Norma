@@ -117,6 +117,11 @@ public static class MenuMath
     public const double KcalTolerance = 0.10;
     public const double MacroTolerance = 0.20;
 
+    // Разумные потолки порции: рецепт в seed-наборе может быть кастрюлей на
+    // несколько человек, и растягивать её до цели приема нельзя.
+    private const double MainPortionLimitGrams = 450;
+    private const double SnackPortionLimitGrams = 250;
+
     private static readonly (MenuMeal Meal, double Share)[] Slots =
     [
         (MenuMeal.Breakfast, 0.25),
@@ -364,7 +369,7 @@ public static class MenuMath
             }
 
             var best = candidates
-                .Select(recipe => new Choice(meal, recipe, MakeDish(recipe, slotKcal)))
+                .Select(recipe => new Choice(meal, recipe, MakeMenuDish(meal, recipe, slotKcal)))
                 .OrderBy(choice => SlotScore(choice, request.Target, share, usages, (uint)request.Seed))
                 .First();
 
@@ -400,7 +405,7 @@ public static class MenuMath
                     var proposed = new Choice(
                         current.Meal,
                         candidate,
-                        MakeDish(candidate, request.Target.Kcal * shareFor(current.Meal)));
+                        MakeMenuDish(current.Meal, candidate, request.Target.Kcal * shareFor(current.Meal)));
 
                     choices[index] = proposed;
 
@@ -423,7 +428,42 @@ public static class MenuMath
             }
         }
 
-        return choices;
+        // Одно блюдо в приеме может не дотянуть до цели даже полной порцией
+        // (суп - это не 4 кг). Добавляем к нему второе и третье блюдо из того же
+        // приема, пока не наберем калории или не кончатся разные рецепты.
+        var usedInDay = choices.Select(choice => choice.Recipe.Id).ToHashSet();
+        var expanded = new List<Choice>();
+
+        foreach (var (meal, share) in Slots)
+        {
+            var baseChoice = choices.First(choice => choice.Meal == meal);
+            expanded.Add(baseChoice);
+            var remaining = request.Target.Kcal * share - baseChoice.Dish.Kcal;
+
+            for (var extra = 0; extra < 2 && remaining > 80; extra++)
+            {
+                var candidates = pools[meal]
+                    .Where(recipe => !usedInDay.Contains(recipe.Id))
+                    .Select(recipe => new Choice(meal, recipe, MakeMenuDish(meal, recipe, remaining)))
+                    .ToList();
+
+                if (candidates.Count == 0)
+                {
+                    break;
+                }
+
+                var best = candidates
+                    .OrderBy(choice => Math.Abs(choice.Dish.Kcal - remaining)
+                        + RepeatPenalty(choice.Recipe.Id, usages) * 0.1)
+                    .First();
+
+                expanded.Add(best);
+                usedInDay.Add(best.Recipe.Id);
+                remaining -= best.Dish.Kcal;
+            }
+        }
+
+        return expanded;
     }
 
     private static double shareFor(MenuMeal meal) =>
@@ -519,7 +559,7 @@ public static class MenuMath
                     single,
                     single.IsPortionFixed
                         ? MakeDishForGrams(single, single.Grams)
-                        : MakeDish(single, slotKcal)),
+                        : MakeMenuDish(meal, single, slotKcal)),
             ];
         }
 
@@ -534,20 +574,20 @@ public static class MenuMath
         {
             var share = remaining / pending.Count;
             var capped = pending
-                .Where(recipe => GramsForKcal(recipe, share) > recipe.Grams)
+                .Where(recipe => GramsForKcal(recipe, share) > MaxPortion(meal, recipe))
                 .ToList();
 
             if (capped.Count == 0)
             {
                 choices.AddRange(pending.Select(recipe =>
-                    new Choice(meal, recipe, MakeDish(recipe, share))));
+                    new Choice(meal, recipe, MakeMenuDish(meal, recipe, share))));
 
                 return choices;
             }
 
             foreach (var recipe in capped)
             {
-                var dish = MakeDishForGrams(recipe, recipe.Grams);
+                var dish = MakeDishForGrams(recipe, MaxPortion(meal, recipe));
                 choices.Add(new Choice(meal, recipe, dish));
                 remaining -= dish.Kcal;
                 pending.Remove(recipe);
@@ -568,14 +608,22 @@ public static class MenuMath
     private static double GramsForKcal(MenuRecipe recipe, double kcal) =>
         kcal / recipe.KcalPer100g * 100;
 
-    private static MenuDish MakeDish(MenuRecipe recipe, double targetKcal)
+    private static double MaxPortion(MenuMeal meal, MenuRecipe recipe) =>
+        Math.Min(
+            recipe.Grams,
+            meal is MenuMeal.MorningSnack or MenuMeal.AfternoonSnack or MenuMeal.EveningSnack
+                ? SnackPortionLimitGrams
+                : MainPortionLimitGrams);
+
+    private static MenuDish MakeMenuDish(MenuMeal meal, MenuRecipe recipe, double targetKcal)
     {
-        var grams = targetKcal / recipe.KcalPer100g * 100;
-        grams = Math.Round(grams / 5, MidpointRounding.AwayFromZero) * 5;
+        var limit = MaxPortion(meal, recipe);
+        var grams = Math.Min(targetKcal / recipe.KcalPer100g * 100, limit);
+        grams = Math.Min(limit, Math.Round(grams / 5, MidpointRounding.AwayFromZero) * 5);
 
         if (grams < 5)
         {
-            grams = 5;
+            grams = Math.Min(5, limit);
         }
 
         return MakeDishForGrams(recipe, grams);
