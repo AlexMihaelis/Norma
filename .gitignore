@@ -493,3 +493,6 @@ npm-debug.log*
 
 
 design-local-locked/
+
+# Food data dumps (USDA ZIPs): big files, do not commit
+/data/

@@ -123,5 +123,8 @@ internal static class FoodSeed
 
         // Расширенный кураторский набор: овощи, фрукты, рыба, крупы и готовые блюда.
         ..FoodSeedExtra.Items,
+
+        // Импорт USDA SR Legacy: продукты, которых не было в кураторском наборе.
+        ..FoodSeedUsda.Items,
     ];
 }
