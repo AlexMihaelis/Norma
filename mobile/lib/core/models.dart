@@ -289,17 +289,65 @@ class WaterDay {
   final double? remainingMl;
 }
 
+class ActivityRecord {
+  ActivityRecord({
+    required this.id,
+    required this.date,
+    required this.kind,
+    required this.minutes,
+    required this.kcal,
+  });
+
+  factory ActivityRecord.fromJson(Map<String, dynamic> json) => ActivityRecord(
+    id: '${json['id']}',
+    date: '${json['date']}',
+    kind: '${json['kind']}',
+    minutes: _int(json['minutes']),
+    kcal: _double(json['kcal']),
+  );
+
+  final String id;
+  final String date;
+  final String kind;
+  final int minutes;
+  final double kcal;
+}
+
 class ActivityDay {
-  ActivityDay({required this.date, required this.totalKcal});
+  ActivityDay({
+    required this.date,
+    required this.items,
+    required this.totalKcal,
+  });
 
   factory ActivityDay.fromJson(Map<String, dynamic> json) => ActivityDay(
     date: '${json['date']}',
+    items: ((json['items'] as List?) ?? [])
+        .whereType<Map>()
+        .map((item) => ActivityRecord.fromJson(Map<String, dynamic>.from(item)))
+        .toList(),
     totalKcal: _double(json['totalKcal']),
   );
 
   final String date;
+  final List<ActivityRecord> items;
   final double totalKcal;
+
+  int get totalMinutes => items.fold(0, (sum, item) => sum + item.minutes);
 }
+
+const activityKindTitles = <String, String>{
+  'Walking': 'Ходьба',
+  'Running': 'Бег',
+  'Cycling': 'Велосипед',
+  'Swimming': 'Плавание',
+  'StrengthTraining': 'Силовая',
+  'Yoga': 'Йога',
+  'Dancing': 'Танцы',
+  'Hiking': 'Поход',
+  'RowingMachine': 'Гребной тренажер',
+  'DownhillSkiing': 'Горные лыжи',
+};
 
 class RecipeSummary {
   RecipeSummary({

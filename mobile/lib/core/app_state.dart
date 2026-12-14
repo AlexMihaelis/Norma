@@ -25,6 +25,13 @@ class AppState extends ChangeNotifier {
   Me? me;
   AppThemeMode themeMode = AppThemeMode.system;
 
+  /// После регистрации предлагаем заполнить профиль; «Заполню позже» выключает.
+  bool needsOnboarding = false;
+
+  /// Данные для уведомлений в шапке.
+  bool profileIncomplete = true;
+  bool hasWeight = false;
+
   bool get signedIn => me != null;
 
   Future<void> initialize() async {
@@ -40,6 +47,7 @@ class AppState extends ChangeNotifier {
       apiClient.token = token;
       try {
         me = await api.me();
+        await refreshStatus();
       } on ApiException catch (error) {
         if (error.isUnauthorized) {
           await _clearSession();
@@ -64,7 +72,7 @@ class AppState extends ChangeNotifier {
         ) as Map,
       ),
     );
-    await _storeSession(response);
+    await _storeSession(response, onboarding: false);
   }
 
   Future<void> register(String email, String password) async {
@@ -76,7 +84,7 @@ class AppState extends ChangeNotifier {
         ) as Map,
       ),
     );
-    await _storeSession(response);
+    await _storeSession(response, onboarding: true);
   }
 
   Future<void> logout() async {
@@ -96,13 +104,35 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _storeSession(AuthResponse response) async {
+  Future<void> refreshStatus() async {
+    try {
+      final profile = await api.profile();
+      final weights = await api.weights();
+      profileIncomplete = profile == null || !profile.isFilled;
+      hasWeight = weights.items.isNotEmpty;
+      notifyListeners();
+    } catch (_) {
+      // Уведомления не должны ронять приложение при сетевой ошибке.
+    }
+  }
+
+  void finishOnboarding() {
+    needsOnboarding = false;
+    notifyListeners();
+  }
+
+  Future<void> _storeSession(
+    AuthResponse response, {
+    required bool onboarding,
+  }) async {
     apiClient.token = response.token;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_tokenKey, response.token);
     await prefs.setString(_emailKey, response.email);
 
     me = await api.me();
+    needsOnboarding = onboarding;
+    await refreshStatus();
     notifyListeners();
   }
 

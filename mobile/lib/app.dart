@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/app_state.dart';
 import 'core/theme.dart';
 import 'screens/auth/login_screen.dart';
+import 'screens/profile/profile_form_screen.dart';
 import 'screens/shell/app_shell.dart';
 
 class NormaApp extends StatefulWidget {
@@ -41,9 +42,11 @@ class _NormaAppState extends State<NormaApp> {
             },
             home: !_state.initialized
                 ? const _SplashScreen()
-                : _state.signedIn
-                ? const AppShell()
-                : const LoginScreen(),
+                : !_state.signedIn
+                ? const LoginScreen()
+                : _state.needsOnboarding
+                ? const ProfileFormScreen(onboarding: true)
+                : const AppShell(),
           );
         },
       ),

@@ -93,7 +93,9 @@ class _ProgressTabState extends State<ProgressTab> {
     }
 
     try {
-      await AppScope.of(context).api.addWeight(kg, todayIso());
+      final app = AppScope.of(context);
+      await app.api.addWeight(kg, todayIso());
+      await app.refreshStatus();
       await _load();
     } on ApiException catch (error) {
       if (mounted) {

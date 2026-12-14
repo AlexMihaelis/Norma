@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
 import '../../core/theme.dart';
+import '../../widgets/app_avatar.dart';
 import '../diary/diary_tab.dart';
 import '../home/home_tab.dart';
 import '../menu/menu_tab.dart';
+import '../profile/profile_form_screen.dart';
 import '../profile/profile_screen.dart';
 import '../progress/progress_tab.dart';
 import '../recipes/recipes_tab.dart';
@@ -28,6 +30,99 @@ class _AppShellState extends State<AppShell> {
     ('Статистика', Icons.insights_rounded),
     ('Прогресс', Icons.monitor_weight_rounded),
   ];
+
+  Future<void> _showNotifications() async {
+    final app = AppScope.of(context);
+    final action = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 8),
+                child: Text(
+                  'Уведомления',
+                  style: titleStyle(context, size: 19),
+                ),
+              ),
+              if (app.profileIncomplete)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: NormaColors.violetSoft,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.person_outline_rounded,
+                      color: NormaColors.violet,
+                    ),
+                  ),
+                  title: const Text('Профиль заполнен не до конца'),
+                  subtitle: const Text(
+                    'Пол, дата рождения, рост, активность и цель нужны для нормы.',
+                  ),
+                  trailing: TextButton(
+                    onPressed: () => Navigator.pop(sheetContext, 1),
+                    child: const Text('Заполнить'),
+                  ),
+                ),
+              if (!app.hasWeight)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE8EFFD),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.monitor_weight_outlined,
+                      color: NormaColors.water,
+                    ),
+                  ),
+                  title: const Text('Нет замера веса'),
+                  subtitle: const Text(
+                    'Запиши вес, чтобы посчитать норму калорий.',
+                  ),
+                  trailing: TextButton(
+                    onPressed: () => Navigator.pop(sheetContext, 2),
+                    child: const Text('Записать'),
+                  ),
+                ),
+              if (!app.profileIncomplete && app.hasWeight)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    'Пока всё в порядке: профиль заполнен, вес записан.',
+                    style: mutedStyle(context),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (action == 1) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const ProfileFormScreen()),
+      );
+      if (mounted) await app.refreshStatus();
+    } else if (action == 2) {
+      setState(() => _index = 5);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,12 +163,44 @@ class _AppShellState extends State<AppShell> {
           ],
         ),
         actions: [
+          IconButton(
+            onPressed: _showNotifications,
+            tooltip: 'Уведомления',
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(Icons.notifications_none_rounded),
+                if (app.profileIncomplete || !app.hasWeight)
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFE25555),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: _AvatarButton(
-              name: app.me?.displayName ?? '',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
+            child: GestureDetector(
+              onTap: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ProfileScreen(),
+                  ),
+                );
+                if (mounted) await app.refreshStatus();
+              },
+              child: AppAvatar(
+                name: app.me?.displayName ?? '',
+                dataUrl: app.me?.avatarDataUrl,
+                size: 40,
               ),
             ),
           ),
@@ -93,40 +220,6 @@ class _AppShellState extends State<AppShell> {
       bottomNavigationBar: _BottomBar(
         index: _index,
         onChanged: (value) => setState(() => _index = value),
-      ),
-    );
-  }
-}
-
-class _AvatarButton extends StatelessWidget {
-  const _AvatarButton({required this.name, required this.onTap});
-
-  final String name;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final letter = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: NormaColors.violetSoft,
-          shape: BoxShape.circle,
-          border: Border.all(color: const Color(0xFFD9D2FF)),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          letter,
-          style: const TextStyle(
-            color: NormaColors.violetDark,
-            fontWeight: FontWeight.w800,
-            fontSize: 16,
-          ),
-        ),
       ),
     );
   }

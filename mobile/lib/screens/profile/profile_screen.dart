@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_client.dart';
@@ -5,6 +8,8 @@ import '../../core/app_state.dart';
 import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
+import '../../widgets/app_avatar.dart';
+import 'profile_form_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -44,30 +49,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final profile = _profile;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Профиль')),
+      appBar: AppBar(
+        title: const Text('Профиль'),
+        actions: [
+          IconButton(
+            onPressed: _edit,
+            tooltip: 'Редактировать',
+            icon: const Icon(Icons.edit_outlined),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
           Column(
             children: [
-              Container(
-                width: 92,
-                height: 92,
-                decoration: BoxDecoration(
-                  color: NormaColors.violetSoft,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFD9D2FF), width: 2),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  (me?.displayName ?? '?').trim().isEmpty
-                      ? '?'
-                      : me!.displayName[0].toUpperCase(),
-                  style: const TextStyle(
-                    color: NormaColors.violetDark,
-                    fontSize: 34,
-                    fontWeight: FontWeight.w800,
-                  ),
+              GestureDetector(
+                onTap: _openAvatarOptions,
+                child: AppAvatar(
+                  name: me?.displayName ?? '?',
+                  dataUrl: me?.avatarDataUrl,
+                  size: 92,
                 ),
               ),
               const SizedBox(height: 12),
@@ -77,6 +79,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 4),
               Text(me?.email ?? '', style: mutedStyle(context, size: 13)),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  TextButton.icon(
+                    onPressed: _openAvatarOptions,
+                    icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                    label: Text(
+                      me?.avatarDataUrl == null
+                          ? 'Добавить фото'
+                          : 'Изменить фото',
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _edit,
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Редактировать'),
+                  ),
+                ],
+              ),
             ],
           ),
           const SizedBox(height: 22),
@@ -214,6 +237,103 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _edit() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const ProfileFormScreen()));
+    if (!mounted) return;
+    await _load();
+    if (!mounted) return;
+    await AppScope.of(context).refreshStatus();
+  }
+
+  Future<void> _openAvatarOptions() async {
+    final app = AppScope.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(
+                  app.me?.avatarDataUrl == null
+                      ? 'Выбрать фото'
+                      : 'Изменить фото',
+                ),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _chooseAvatar();
+                },
+              ),
+              if (app.me?.avatarDataUrl != null)
+                ListTile(
+                  leading: Icon(
+                    Icons.delete_outline_rounded,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  title: Text(
+                    'Удалить фото',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _removeAvatar();
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _chooseAvatar() async {
+    final app = AppScope.of(context);
+    final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 512,
+      maxHeight: 512,
+      imageQuality: 82,
+    );
+    if (file == null || !mounted) return;
+
+    final bytes = await file.readAsBytes();
+    final name = file.name.toLowerCase();
+    final mime = name.endsWith('.png') ? 'image/png' : 'image/jpeg';
+    final dataUrl = 'data:$mime;base64,${base64Encode(bytes)}';
+
+    try {
+      await app.api.uploadAvatar(dataUrl);
+      await app.reloadMe();
+      await app.refreshStatus();
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    }
+  }
+
+  Future<void> _removeAvatar() async {
+    try {
+      final app = AppScope.of(context);
+      await app.api.removeAvatar();
+      await app.reloadMe();
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    }
   }
 
   Future<void> _logout() async {

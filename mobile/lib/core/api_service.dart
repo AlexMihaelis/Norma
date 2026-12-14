@@ -39,6 +39,47 @@ class NormaApi {
         ),
       );
 
+  Future<Profile> saveProfile({
+    required String? sex,
+    required String? birthDate,
+    required double? heightCm,
+    required String? activity,
+    required String? goal,
+    required double? targetWeightKg,
+    required double? kgPerWeek,
+  }) async => Profile.fromJson(
+    Map<String, dynamic>.from(
+      await client.put(
+        '/me/profile',
+        body: {
+          'sex': sex,
+          'birthDate': birthDate,
+          'heightCm': heightCm,
+          'activity': activity,
+          'goal': goal,
+          'targetWeightKg': targetWeightKg,
+          'kgPerWeek': kgPerWeek,
+        },
+      ) as Map,
+    ),
+  );
+
+  Future<Me> updateNickname(String nickname) async => Me.fromJson(
+    Map<String, dynamic>.from(
+      await client.put('/me/nickname', body: {'nickname': nickname}) as Map,
+    ),
+  );
+
+  Future<Me> uploadAvatar(String dataUrl) async => Me.fromJson(
+    Map<String, dynamic>.from(
+      await client.put('/me/avatar', body: {'dataUrl': dataUrl}) as Map,
+    ),
+  );
+
+  Future<Me> removeAvatar() async => Me.fromJson(
+    Map<String, dynamic>.from(await client.delete('/me/avatar') as Map),
+  );
+
   Future<DiaryDay> diary(String date) async => DiaryDay.fromJson(
     Map<String, dynamic>.from(
       await client.get('/diary', query: {'date': date}) as Map,
@@ -60,6 +101,21 @@ class NormaApi {
       await client.get('/activity', query: {'date': date}) as Map,
     ),
   );
+
+  Future<void> addActivity(String kind, int minutes, String date) async {
+    await client.post(
+      '/activity',
+      body: {'kind': kind, 'minutes': minutes, 'date': date},
+    );
+  }
+
+  Future<void> addWater(int ml, String date) async {
+    await client.post('/water', body: {'ml': ml, 'date': date});
+  }
+
+  Future<void> removeLastWater(String date) async {
+    await client.delete('/water/last?date=$date');
+  }
 
   Future<RecipeList> recipes() async => RecipeList.fromJson(
     Map<String, dynamic>.from(await client.get('/recipes') as Map),
