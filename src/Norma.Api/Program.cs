@@ -35,6 +35,7 @@ using Norma.Api.Features.Foods.OpenFoodFacts;
 using Norma.Api.Features.Foods.Portions;
 using Norma.Api.Features.Foods.SearchFoods;
 using Norma.Api.Features.Health;
+using Norma.Api.Features.Menu;
 using Norma.Api.Features.Plan;
 using Norma.Api.Features.Profiles.GetProfile;
 using Norma.Api.Features.Profiles.UpdateProfile;
@@ -266,6 +267,7 @@ public static class ApiHost
         var api = app.MapGroup("/api/v1");
         api.MapHealth();
         api.MapPlan();
+        api.MapMenu();
         api.MapSearchFoods();
         api.MapLookupBarcode();
         api.MapFoodSuggestions();

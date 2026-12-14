@@ -438,7 +438,68 @@ export interface Stats {
   targetNote: string;
 }
 
-/** Названия приемов для экрана; порядок задает API, здесь только подписи. */
+/** Прием пищи в меню: в генераторе четыре слота, а не шесть приемов дневника. */
+export type MenuMeal = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack';
+
+/** Аллерген из справочника генератора меню. */
+export interface MenuAllergen {
+  code: string;
+  title: string;
+}
+
+/** Блюдо в дне меню. */
+export interface MenuMealEntry {
+  meal: MenuMeal;
+  recipeId: string;
+  recipeName: string;
+  grams: number;
+  kcal: number;
+  proteinG: number;
+  fatG: number;
+  carbsG: number;
+}
+
+/** День меню с итогами. */
+export interface MenuDay {
+  dayNumber: number;
+  meals: MenuMealEntry[];
+  kcal: number;
+  proteinG: number;
+  fatG: number;
+  carbsG: number;
+}
+
+/** Строка списка покупок. */
+export interface MenuShoppingItem {
+  foodId: string;
+  name: string;
+  grams: number;
+  unit: 'Gram' | 'Milliliter';
+}
+
+/** Готовое меню дня или недели. */
+export interface MenuResponse {
+  fitsCorridor: boolean;
+  meetsVariety: boolean;
+  message: string | null;
+  days: MenuDay[];
+  shoppingList: MenuShoppingItem[];
+  averageKcal: number;
+  averageProteinG: number;
+  averageFatG: number;
+  averageCarbsG: number;
+  distinctRecipes: number;
+  varietyTarget: number;
+}
+
+/** Названия приемов в меню: у генератора свои четыре слота. */
+export const menuMealTitles: Record<MenuMeal, string> = {
+  Breakfast: 'Завтрак',
+  Lunch: 'Обед',
+  Dinner: 'Ужин',
+  Snack: 'Перекус',
+};
+
 export const mealTitles: Record<MealKind, string> = {
   Breakfast: 'Завтрак',
   MorningSnack: 'Утренний перекус',

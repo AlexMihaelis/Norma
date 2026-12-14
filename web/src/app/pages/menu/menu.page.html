@@ -1,0 +1,147 @@
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Планирование</p>
+    <h1>Меню</h1>
+    <p class="muted">
+      Соберём блюда на день или неделю под твою норму и отсечём аллергены. Покупки посчитаем сразу.
+    </p>
+  </div>
+</header>
+
+@if (needsSetup()) {
+  <section class="card setup">
+    <h2>Сначала пара шагов</h2>
+    <p class="muted">
+      Чтобы меню знало, сколько калорий и БЖУ нужно на день, заполни профиль и запиши вес.
+    </p>
+    <ol>
+      <li><a routerLink="/profile">Заполнить профиль</a> - пол, дата рождения, рост, активность, цель.</li>
+      <li><a routerLink="/weight">Записать вес</a> - от него считается норма.</li>
+    </ol>
+  </section>
+}
+
+@if (plan(); as currentPlan) {
+  <section class="card controls">
+    <div class="control-main">
+      <div class="segmented" role="group" aria-label="На сколько дней меню">
+        <button type="button" [class.active]="days() === 1" (click)="setDays(1)">День</button>
+        <button type="button" [class.active]="days() === 7" (click)="setDays(7)">Неделя</button>
+      </div>
+
+      <div class="target">
+        <span class="target-title">Цель на день</span>
+        <span class="target-value">{{ targetKcal() }} ккал</span>
+        <span class="target-macros">
+          Б {{ targetProtein() }} · Ж {{ targetFat() }} · У {{ targetCarbs() }}
+        </span>
+      </div>
+
+      <button type="button" class="primary-button" (click)="generate()" [disabled]="busy()">
+        {{ busy() ? 'Собираю…' : menu() ? 'Пересобрать' : 'Составить меню' }}
+      </button>
+    </div>
+
+    @if (allergens().length > 0) {
+      <div class="allergens">
+        <span class="allergens-title">Исключить аллергены</span>
+        <div class="allergen-list">
+          @for (allergen of allergens(); track allergen.code) {
+            <label class="allergen" [class.active]="isAllergenSelected(allergen.code)">
+              <input
+                type="checkbox"
+                [checked]="isAllergenSelected(allergen.code)"
+                (change)="toggleAllergen(allergen.code)"
+              />
+              {{ allergen.title }}
+            </label>
+          }
+        </div>
+      </div>
+    }
+
+    @if (selectedAllergens().length > 0) {
+      <p class="hint-line">
+        Блюда, где состав продукта неизвестен (свои продукты и Open Food Facts), при выбранной аллергии не попадут в меню.
+      </p>
+    }
+
+    @if (error(); as message) {
+      <p class="error">{{ message }}</p>
+    }
+  </section>
+
+  @if (menu(); as result) {
+    <section class="card verdict" [class.good]="result.fitsCorridor" [class.warn]="!result.fitsCorridor">
+      <div class="verdict-main">
+        <span class="verdict-badge">{{ result.fitsCorridor ? 'В коридоре' : 'Ближайший вариант' }}</span>
+        <span class="verdict-text">
+          В среднем {{ round(result.averageKcal) }} ккал · Б {{ round(result.averageProteinG) }} ·
+          Ж {{ round(result.averageFatG) }} · У {{ round(result.averageCarbsG) }}
+        </span>
+      </div>
+
+      <div class="verdict-meta">
+        <span>Разных рецептов: {{ result.distinctRecipes }} из {{ result.varietyTarget }}</span>
+        <span>Цель: {{ targetKcal() }} ккал</span>
+      </div>
+
+      @if (result.message) {
+        <p class="verdict-message">{{ result.message }}</p>
+      }
+    </section>
+
+    @for (day of result.days; track day.dayNumber) {
+      <section class="card menu-day">
+        <header class="day-head">
+          <div>
+            <span class="day-label">День {{ day.dayNumber }}</span>
+            <span class="day-total">{{ round(day.kcal) }} ккал</span>
+          </div>
+          <span class="day-macros">
+            Б {{ round(day.proteinG) }} · Ж {{ round(day.fatG) }} · У {{ round(day.carbsG) }}
+          </span>
+        </header>
+
+        <div class="meal-list">
+          @for (meal of day.meals; track meal.meal) {
+            <div class="meal-row">
+              <span class="meal-name">{{ mealTitle(meal.meal) }}</span>
+              <span class="meal-recipe">{{ meal.recipeName }}</span>
+              <span class="meal-grams">{{ round(meal.grams) }} г</span>
+              <span class="meal-kcal">{{ round(meal.kcal) }} ккал</span>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    @if (result.shoppingList.length > 0) {
+      <section class="card shopping">
+        <header class="shopping-head">
+          <h2>Список покупок</h2>
+          <span class="muted">на {{ days() === 1 ? 'день' : 'неделю' }}</span>
+        </header>
+
+        <ul class="shopping-list">
+          @for (item of result.shoppingList; track item.foodId) {
+            <li>
+              <span class="shopping-name">{{ item.name }}</span>
+              <span class="shopping-amount">{{ round(item.grams) }} {{ unitLabel(item.unit) }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  } @else if (!busy() && !error()) {
+    <section class="card empty">
+      <p class="muted">Выбери дни и аллергены, потом нажми «Составить меню».</p>
+    </section>
+  }
+} @else if (planError(); as message) {
+  <p class="error">{{ message }}</p>
+}
+
+<p class="disclaimer">
+  Меню - это подсказка, а не медицинская рекомендация. Если есть аллергия, проверяй состав продуктов на упаковке.
+</p>

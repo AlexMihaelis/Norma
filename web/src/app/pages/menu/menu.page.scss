@@ -1,0 +1,373 @@
+.page-head {
+  margin-bottom: 18px;
+
+  h1 {
+    margin: 0 0 6px;
+    font-size: clamp(30px, 3vw, 44px);
+    letter-spacing: -0.02em;
+  }
+
+  .muted {
+    margin: 0;
+    max-width: 720px;
+  }
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: var(--color-violet);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.card {
+  margin-bottom: 14px;
+}
+
+.controls {
+  display: grid;
+  gap: 16px;
+}
+
+.control-main {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 4px;
+  border: 1px solid var(--color-field-border);
+  border-radius: 999px;
+  background: var(--color-soft);
+
+  button {
+    padding: 8px 18px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+
+    &.active {
+      background: var(--color-surface);
+      color: var(--color-text);
+      box-shadow: var(--shadow-card);
+    }
+  }
+}
+
+.target {
+  display: grid;
+  gap: 2px;
+  margin-right: auto;
+}
+
+.target-title,
+.allergens-title {
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.target-value {
+  color: var(--color-text);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.target-macros {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.primary-button {
+  padding: 12px 22px;
+  border: none;
+  border-radius: 12px;
+  background: var(--color-violet);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+
+  &:hover:not(:disabled) {
+    background: var(--color-violet-dark);
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: default;
+  }
+}
+
+.allergens {
+  display: grid;
+  gap: 8px;
+}
+
+.allergen-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.allergen {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid var(--color-field-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  input {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: var(--color-violet);
+  }
+
+  &.active {
+    border-color: var(--color-violet-border);
+    background: var(--color-violet-soft);
+    color: var(--color-text);
+  }
+}
+
+.hint-line {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.verdict {
+  border: 1px solid var(--color-card-border);
+
+  &.good {
+    background: var(--color-success-soft);
+  }
+
+  &.warn {
+    background: var(--color-warn-soft);
+  }
+}
+
+.verdict-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.verdict-badge {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.verdict-text {
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.verdict-meta {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.verdict-message {
+  margin: 10px 0 0;
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+.menu-day {
+  padding: clamp(18px, 1.2vw, 26px);
+}
+
+.day-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.day-label {
+  margin-right: 10px;
+  color: var(--color-violet);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.day-total {
+  color: var(--color-text);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.day-macros {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.meal-list {
+  display: grid;
+}
+
+.meal-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 72px 82px;
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-row-border);
+  font-size: 13px;
+
+  &:first-child {
+    border-top: none;
+  }
+}
+
+.meal-name {
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.meal-recipe {
+  overflow: hidden;
+  color: var(--color-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meal-grams,
+.meal-kcal {
+  color: var(--color-text-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.meal-kcal {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.shopping-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+
+  h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+}
+
+.shopping-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-row-border);
+    font-size: 13px;
+  }
+}
+
+.shopping-name {
+  overflow: hidden;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shopping-amount {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.setup {
+  h2 {
+    margin: 0 0 8px;
+  }
+
+  ol {
+    margin: 12px 0 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 6px;
+  }
+}
+
+.empty {
+  color: var(--color-text-muted);
+}
+
+.disclaimer {
+  margin: 18px 2px 0;
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 720px) {
+  .control-main {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .target {
+    margin-right: 0;
+  }
+
+  .meal-row {
+    grid-template-columns: 1fr 70px 78px;
+
+    .meal-name {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .meal-recipe {
+    white-space: normal;
+  }
+}

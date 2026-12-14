@@ -1,0 +1,121 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import {
+  MenuAllergen,
+  MenuResponse,
+  Plan,
+  menuMealTitles,
+} from '../../core/api.models';
+import { describeProblem } from '../../core/problem';
+import { PlanService } from '../../core/plan.service';
+import { MenuService } from './menu.service';
+
+/**
+ * Экран «Меню»: генератор на день или неделю. Сначала проверяем, есть ли из
+ * чего считать цель (профиль и вес), потом собираем блюда и показываем, насколько
+ * меню попало в коридор, плюс список покупок.
+ */
+@Component({
+  selector: 'app-menu-page',
+  imports: [RouterLink],
+  templateUrl: './menu.page.html',
+  styleUrl: './menu.page.scss',
+})
+export class MenuPage implements OnInit {
+  private readonly menus = inject(MenuService);
+  private readonly plans = inject(PlanService);
+
+  protected readonly titles = menuMealTitles;
+
+  protected readonly plan = signal<Plan | null>(null);
+  protected readonly needsSetup = signal(false);
+  protected readonly planError = signal<string | null>(null);
+
+  protected readonly allergens = signal<MenuAllergen[]>([]);
+  protected readonly selectedAllergens = signal<string[]>([]);
+  protected readonly days = signal(1);
+
+  protected readonly menu = signal<MenuResponse | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected readonly targetKcal = computed(() => Math.round(this.plan()?.targetKcal ?? 0));
+  protected readonly targetProtein = computed(() => Math.round(this.plan()?.macros?.proteinG ?? 0));
+  protected readonly targetFat = computed(() => Math.round(this.plan()?.macros?.fatG ?? 0));
+  protected readonly targetCarbs = computed(() => Math.round(this.plan()?.macros?.carbsG ?? 0));
+
+  ngOnInit(): void {
+    this.menus.allergens().subscribe({
+      next: (response) => this.allergens.set(response.items),
+      error: () => this.allergens.set([]),
+    });
+
+    this.plans.load().subscribe((result) => {
+      if (result.status === 'ready') {
+        this.plan.set(result.plan);
+        this.needsSetup.set(false);
+        this.generate();
+      } else if (result.status === 'setup') {
+        this.plan.set(null);
+        this.needsSetup.set(true);
+        this.planError.set('Для меню нужны профиль и хотя бы один замер веса.');
+      } else {
+        this.plan.set(null);
+        this.needsSetup.set(false);
+        this.planError.set(describeProblem(result.error));
+      }
+    });
+  }
+
+  protected setDays(value: number): void {
+    if (this.days() === value) {
+      return;
+    }
+
+    this.days.set(value);
+    this.generate();
+  }
+
+  protected toggleAllergen(code: string): void {
+    this.selectedAllergens.update((current) =>
+      current.includes(code) ? current.filter((item) => item !== code) : [...current, code],
+    );
+  }
+
+  protected isAllergenSelected(code: string): boolean {
+    return this.selectedAllergens().includes(code);
+  }
+
+  protected generate(): void {
+    if (this.busy() || this.plan() === null) {
+      return;
+    }
+
+    this.busy.set(true);
+    this.error.set(null);
+
+    this.menus.generate(this.days(), this.selectedAllergens()).subscribe({
+      next: (menu) => {
+        this.busy.set(false);
+        this.menu.set(menu);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.busy.set(false);
+        this.error.set(describeProblem(error));
+      },
+    });
+  }
+
+  protected round(value: number | null | undefined): string {
+    return value === null || value === undefined ? '—' : Math.round(value).toLocaleString('ru-RU');
+  }
+
+  protected unitLabel(unit: string): string {
+    return unit === 'Milliliter' ? 'мл' : 'г';
+  }
+
+  protected mealTitle(meal: string): string {
+    return this.titles[meal as keyof typeof this.titles] ?? meal;
+  }
+}

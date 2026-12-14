@@ -1,0 +1,549 @@
+using Norma.Core.Recipes;
+
+namespace Norma.Core.Menu;
+
+/// <summary>Прием пищи в меню: завтрак, обед, ужин или перекус.</summary>
+public enum MenuMeal
+{
+    Breakfast,
+    Lunch,
+    Dinner,
+    Snack,
+}
+
+/// <summary>Продукт в составе рецепта для списка покупок.</summary>
+public sealed record MenuIngredient(Guid FoodId, string Name, double Grams, bool IsLiquid);
+
+/// <summary>
+/// Рецепт, пригодный для меню: КБЖУ на 100 г, вес всего блюда, метки, аллергены
+/// и состав. Аллергены уже посчитаны по продуктам каталога.
+/// </summary>
+public sealed record MenuRecipe(
+    Guid Id,
+    string Name,
+    double Grams,
+    double KcalPer100g,
+    double ProteinPer100g,
+    double FatPer100g,
+    double CarbsPer100g,
+    IReadOnlyList<RecipeTag> Tags,
+    IReadOnlyList<string> Allergens,
+    bool AllergensUnknown,
+    IReadOnlyList<MenuIngredient> Ingredients);
+
+/// <summary>Дневная цель по калориям и БЖУ.</summary>
+public sealed record MenuTarget(double Kcal, double ProteinG, double FatG, double CarbsG);
+
+/// <summary>Запрос генерации меню.</summary>
+public sealed record MenuRequest(
+    IReadOnlyList<MenuRecipe> Recipes,
+    MenuTarget Target,
+    int Days,
+    IReadOnlyList<string> ExcludedAllergens);
+
+/// <summary>Блюдо в меню: рецепт и подобранная граммовка.</summary>
+public sealed record MenuDish(
+    Guid RecipeId,
+    string Name,
+    double Grams,
+    double Kcal,
+    double ProteinG,
+    double FatG,
+    double CarbsG);
+
+/// <summary>Строка меню: прием и блюдо.</summary>
+public sealed record MenuMealEntry(MenuMeal Meal, MenuDish Dish);
+
+/// <summary>Один день меню с итогами.</summary>
+public sealed record MenuDay(
+    int DayNumber,
+    IReadOnlyList<MenuMealEntry> Meals,
+    double Kcal,
+    double ProteinG,
+    double FatG,
+    double CarbsG);
+
+/// <summary>Строка списка покупок: продукт и сколько его нужно на все меню.</summary>
+public sealed record MenuShoppingItem(Guid FoodId, string Name, double Grams, bool IsLiquid);
+
+/// <summary>Готовое меню: дни, покупки, средние значения и честная оценка.</summary>
+public sealed record MenuResult(
+    bool FitsCorridor,
+    bool MeetsVariety,
+    string? Message,
+    IReadOnlyList<MenuDay> Days,
+    IReadOnlyList<MenuShoppingItem> ShoppingList,
+    double AverageKcal,
+    double AverageProteinG,
+    double AverageFatG,
+    double AverageCarbsG,
+    int DistinctRecipes,
+    int VarietyTarget);
+
+/// <summary>
+/// Генератор меню на день или неделю: жадный подбор блюд по приемам с локальной
+/// починкой. Доли калорий на приемы фиксированные, порции подгоняются под долю
+/// дня; если в коридор не уложиться - возвращается ближайший вариант и честное
+/// объяснение, чего не хватило.
+/// </summary>
+/// <remarks>
+/// Чистая функция: рецепты, цель и аллергены приходят параметрами. Калории в
+/// коридоре ±10% от цели дня, каждый макрос - ±20%. Разнообразие: не меньше
+/// max(4, дней × 2) разных рецептов, если столько вообще есть.
+/// </remarks>
+public static class MenuMath
+{
+    public const int MinDays = 1;
+    public const int MaxDays = 7;
+
+    public const double KcalTolerance = 0.10;
+    public const double MacroTolerance = 0.20;
+
+    private static readonly (MenuMeal Meal, double Share)[] Slots =
+    [
+        (MenuMeal.Breakfast, 0.25),
+        (MenuMeal.Lunch, 0.30),
+        (MenuMeal.Dinner, 0.30),
+        (MenuMeal.Snack, 0.15),
+    ];
+
+    public static MenuResult Generate(MenuRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(request.Recipes);
+        ArgumentNullException.ThrowIfNull(request.Target);
+        ArgumentNullException.ThrowIfNull(request.ExcludedAllergens);
+
+        if (request.Days is < MinDays or > MaxDays)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(request),
+                request.Days,
+                $"Меню составляется на {MinDays}-{MaxDays} дней.");
+        }
+
+        if (request.Target.Kcal <= 0)
+        {
+            return Empty("Цель по калориям должна быть больше нуля.");
+        }
+
+        var excluded = request.ExcludedAllergens
+            .Where(code => !string.IsNullOrWhiteSpace(code))
+            .Select(code => code.Trim().ToLowerInvariant())
+            .ToHashSet(StringComparer.Ordinal);
+
+        var allowed = request.Recipes
+            .Where(recipe => recipe.KcalPer100g > 0 && recipe.Grams > 0 && recipe.Ingredients.Count > 0)
+            .Where(recipe => excluded.Count == 0
+                || (!recipe.AllergensUnknown
+                    && !recipe.Allergens.Any(allergen => excluded.Contains(allergen))))
+            .ToList();
+
+        if (allowed.Count == 0)
+        {
+            return Empty(excluded.Count > 0
+                ? "После исключения аллергенов не осталось подходящих рецептов."
+                : "Нет рецептов с составом - добавь рецепты, и меню появится.");
+        }
+
+        var pools = new Dictionary<MenuMeal, List<MenuRecipe>>();
+
+        foreach (var (meal, _) in Slots)
+        {
+            var pool = allowed.Where(recipe => recipe.Tags.Contains(TagOf(meal))).ToList();
+
+            if (pool.Count == 0)
+            {
+                return Empty($"Нет рецептов с меткой «{MealTitle(meal)}» - отметь хотя бы один рецепт этой меткой.");
+            }
+
+            pools[meal] = pool;
+        }
+
+        var usages = new Dictionary<Guid, int>();
+        var days = new List<MenuDay>();
+        var usedDistinct = new HashSet<Guid>();
+
+        for (var dayNumber = 1; dayNumber <= request.Days; dayNumber++)
+        {
+            var choices = SelectDay(request, pools, usages);
+
+            if (choices is null)
+            {
+                return Empty("Не хватает рецептов, чтобы собрать день без повторов блюд.");
+            }
+
+            foreach (var choice in choices)
+            {
+                usages[choice.Recipe.Id] = usages.GetValueOrDefault(choice.Recipe.Id) + 1;
+                usedDistinct.Add(choice.Recipe.Id);
+            }
+
+            var metrics = Totals(choices.Select(choice => choice.Dish));
+
+            days.Add(new MenuDay(
+                dayNumber,
+                choices.Select(choice => new MenuMealEntry(choice.Meal, choice.Dish)).ToList(),
+                metrics.Kcal,
+                metrics.Protein,
+                metrics.Fat,
+                metrics.Carbs));
+        }
+
+        var recipesInPools = pools.Values
+            .SelectMany(pool => pool)
+            .Select(recipe => recipe.Id)
+            .Distinct()
+            .Count();
+
+        var varietyTarget = Math.Min(recipesInPools, Math.Max(4, request.Days * 2));
+        var meetsVariety = usedDistinct.Count >= varietyTarget;
+
+        var corridor = CheckCorridor(days, request.Target);
+
+        var shopping = BuildShoppingList(days, request.Recipes);
+
+        var average = new
+        {
+            Kcal = days.Average(day => day.Kcal),
+            Protein = days.Average(day => day.ProteinG),
+            Fat = days.Average(day => day.FatG),
+            Carbs = days.Average(day => day.CarbsG),
+        };
+
+        var message = BuildMessage(corridor, meetsVariety, usedDistinct.Count, varietyTarget);
+
+        return new MenuResult(
+            corridor.Fits,
+            meetsVariety,
+            message,
+            days,
+            shopping,
+            average.Kcal,
+            average.Protein,
+            average.Fat,
+            average.Carbs,
+            usedDistinct.Count,
+            varietyTarget);
+    }
+
+    private static List<Choice>? SelectDay(
+        MenuRequest request,
+        Dictionary<MenuMeal, List<MenuRecipe>> pools,
+        Dictionary<Guid, int> usages)
+    {
+        var choices = new List<Choice>();
+
+        foreach (var (meal, share) in Slots)
+        {
+            var slotKcal = request.Target.Kcal * share;
+            var candidates = pools[meal]
+                .Where(recipe => choices.All(choice => choice.Recipe.Id != recipe.Id))
+                .ToList();
+
+            if (candidates.Count == 0)
+            {
+                return null;
+            }
+
+            var best = candidates
+                .Select(recipe => new Choice(meal, recipe, MakeDish(recipe, slotKcal)))
+                .OrderBy(choice => SlotScore(choice, request.Target, share, usages))
+                .First();
+
+            choices.Add(best);
+        }
+
+        // Локальная починка: пробуем заменить каждое блюдо, пока день становится
+        // ближе к цели и разнообразнее. Комбинаций немного, перебор по одному слоту дешев.
+        for (var pass = 0; pass < 6; pass++)
+        {
+            var improved = false;
+
+            for (var index = 0; index < choices.Count; index++)
+            {
+                var current = choices[index];
+                var bestScore = DayScore(choices, request.Target, usages);
+                var best = current;
+
+                foreach (var candidate in pools[current.Meal])
+                {
+                    if (candidate.Id == current.Recipe.Id)
+                    {
+                        continue;
+                    }
+
+                    if (choices
+                        .Where((choice, other) => other != index)
+                        .Any(choice => choice.Recipe.Id == candidate.Id))
+                    {
+                        continue;
+                    }
+
+                    var proposed = new Choice(
+                        current.Meal,
+                        candidate,
+                        MakeDish(candidate, request.Target.Kcal * shareFor(current.Meal)));
+
+                    choices[index] = proposed;
+
+                    var score = DayScore(choices, request.Target, usages);
+
+                    if (score < bestScore - 0.0001)
+                    {
+                        bestScore = score;
+                        best = proposed;
+                        improved = true;
+                    }
+                }
+
+                choices[index] = best;
+            }
+
+            if (!improved)
+            {
+                break;
+            }
+        }
+
+        return choices;
+    }
+
+    private static double shareFor(MenuMeal meal) =>
+        Slots.First(slot => slot.Meal == meal).Share;
+
+    private static double SlotScore(
+        Choice choice,
+        MenuTarget target,
+        double share,
+        Dictionary<Guid, int> usages)
+    {
+        var expected = new Nutrition(target.ProteinG * share, target.FatG * share, target.CarbsG * share);
+        var actual = new Nutrition(choice.Dish.ProteinG, choice.Dish.FatG, choice.Dish.CarbsG);
+
+        return MacroError(actual, expected) + RepeatPenalty(choice.Recipe.Id, usages);
+    }
+
+    private static double DayScore(
+        IReadOnlyList<Choice> choices,
+        MenuTarget target,
+        Dictionary<Guid, int> usages)
+    {
+        var totals = Totals(choices.Select(choice => choice.Dish));
+
+        var kcalError = Math.Abs(totals.Kcal - target.Kcal) / Math.Max(target.Kcal, 1);
+
+        // Доли макросов в калориях важнее граммов: при одной цели по ккал белки
+        // и жиры должны попасть в свои доли, а не только сумма.
+        var macroError = MacroError(
+            new Nutrition(totals.Protein, totals.Fat, totals.Carbs),
+            new Nutrition(target.ProteinG, target.FatG, target.CarbsG));
+
+        var repeatPenalty = choices.Sum(choice => RepeatPenalty(choice.Recipe.Id, usages));
+
+        return kcalError * 0.5 + macroError + repeatPenalty;
+    }
+
+    private static double RepeatPenalty(Guid recipeId, Dictionary<Guid, int> usages) =>
+        usages.GetValueOrDefault(recipeId) * 0.12;
+
+    private static double MacroError(Nutrition actual, Nutrition target)
+    {
+        var protein = Math.Abs(actual.Protein - target.Protein) / Math.Max(target.Protein, 1);
+        var fat = Math.Abs(actual.Fat - target.Fat) / Math.Max(target.Fat, 1);
+        var carbs = Math.Abs(actual.Carbs - target.Carbs) / Math.Max(target.Carbs, 1);
+
+        return (protein + fat + carbs) / 3;
+    }
+
+    private static MenuDish MakeDish(MenuRecipe recipe, double targetKcal)
+    {
+        var grams = targetKcal / recipe.KcalPer100g * 100;
+        grams = Math.Round(grams / 5, MidpointRounding.AwayFromZero) * 5;
+
+        if (grams < 5)
+        {
+            grams = 5;
+        }
+
+        var factor = grams / 100;
+
+        return new MenuDish(
+            recipe.Id,
+            recipe.Name,
+            grams,
+            recipe.KcalPer100g * factor,
+            recipe.ProteinPer100g * factor,
+            recipe.FatPer100g * factor,
+            recipe.CarbsPer100g * factor);
+    }
+
+    private static Nutrition Totals(IEnumerable<MenuDish> dishes)
+    {
+        var kcal = 0.0;
+        var protein = 0.0;
+        var fat = 0.0;
+        var carbs = 0.0;
+
+        foreach (var dish in dishes)
+        {
+            kcal += dish.Kcal;
+            protein += dish.ProteinG;
+            fat += dish.FatG;
+            carbs += dish.CarbsG;
+        }
+
+        return new Nutrition(protein, fat, carbs, kcal);
+    }
+
+    private static CorridorCheck CheckCorridor(IReadOnlyList<MenuDay> days, MenuTarget target)
+    {
+        var fits = true;
+        var worst = 0.0;
+        var worstText = string.Empty;
+
+        foreach (var day in days)
+        {
+            var kcalError = Math.Abs(day.Kcal - target.Kcal) / Math.Max(target.Kcal, 1);
+
+            if (kcalError > KcalTolerance)
+            {
+                fits = false;
+
+                if (kcalError > worst)
+                {
+                    worst = kcalError;
+                    worstText = $"день {day.DayNumber}: калории {Math.Round(day.Kcal)} при цели {Math.Round(target.Kcal)}";
+                }
+            }
+
+            CheckMacro(ref fits, ref worst, ref worstText, day.DayNumber, "белки", day.ProteinG, target.ProteinG);
+            CheckMacro(ref fits, ref worst, ref worstText, day.DayNumber, "жиры", day.FatG, target.FatG);
+            CheckMacro(ref fits, ref worst, ref worstText, day.DayNumber, "углеводы", day.CarbsG, target.CarbsG);
+        }
+
+        return new CorridorCheck(fits, worstText);
+    }
+
+    private static void CheckMacro(
+        ref bool fits,
+        ref double worst,
+        ref string worstText,
+        int dayNumber,
+        string title,
+        double actual,
+        double target)
+    {
+        var error = Math.Abs(actual - target) / Math.Max(target, 1);
+
+        if (error <= MacroTolerance)
+        {
+            return;
+        }
+
+        fits = false;
+
+        if (error > worst)
+        {
+            worst = error;
+            worstText = $"день {dayNumber}: {title} {Math.Round(actual)} г при цели {Math.Round(target)} г";
+        }
+    }
+
+    private static string? BuildMessage(
+        CorridorCheck corridor,
+        bool meetsVariety,
+        int distinct,
+        int varietyTarget)
+    {
+        var parts = new List<string>();
+
+        if (!corridor.Fits)
+        {
+            parts.Add(
+                $"Не удалось уложиться в коридор: {corridor.WorstText}. Показан ближайший вариант.");
+        }
+
+        if (!meetsVariety)
+        {
+            parts.Add($"Разных рецептов мало: {distinct} из {varietyTarget}.");
+        }
+
+        return parts.Count == 0 ? null : string.Join(" ", parts);
+    }
+
+    private static IReadOnlyList<MenuShoppingItem> BuildShoppingList(
+        IReadOnlyList<MenuDay> days,
+        IReadOnlyList<MenuRecipe> recipes)
+    {
+        var byId = recipes.ToDictionary(recipe => recipe.Id);
+        var totals = new Dictionary<Guid, MenuShoppingItem>();
+
+        foreach (var day in days)
+        {
+            foreach (var entry in day.Meals)
+            {
+                var recipe = byId[entry.Dish.RecipeId];
+                var factor = entry.Dish.Grams / recipe.Grams;
+
+                foreach (var ingredient in recipe.Ingredients)
+                {
+                    var amount = ingredient.Grams * factor;
+
+                    if (amount <= 0)
+                    {
+                        continue;
+                    }
+
+                    if (totals.TryGetValue(ingredient.FoodId, out var existing))
+                    {
+                        totals[ingredient.FoodId] = existing with { Grams = existing.Grams + amount };
+                    }
+                    else
+                    {
+                        totals[ingredient.FoodId] = new MenuShoppingItem(
+                            ingredient.FoodId,
+                            ingredient.Name,
+                            amount,
+                            ingredient.IsLiquid);
+                    }
+                }
+            }
+        }
+
+        return totals
+            .Values
+            .Select(item => item with { Grams = Math.Round(item.Grams, 0, MidpointRounding.AwayFromZero) })
+            .OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static RecipeTag TagOf(MenuMeal meal) => meal switch
+    {
+        MenuMeal.Breakfast => RecipeTag.Breakfast,
+        MenuMeal.Lunch => RecipeTag.Lunch,
+        MenuMeal.Dinner => RecipeTag.Dinner,
+        _ => RecipeTag.Snack,
+    };
+
+    private static string MealTitle(MenuMeal meal) => meal switch
+    {
+        MenuMeal.Breakfast => "завтрак",
+        MenuMeal.Lunch => "обед",
+        MenuMeal.Dinner => "ужин",
+        _ => "перекус",
+    };
+
+    private static MenuResult Empty(string message) =>
+        new(false, false, message, [], [], 0, 0, 0, 0, 0, 0);
+
+    private readonly record struct Nutrition(
+        double Protein,
+        double Fat,
+        double Carbs,
+        double Kcal = 0);
+
+    private readonly record struct Choice(MenuMeal Meal, MenuRecipe Recipe, MenuDish Dish);
+
+    private readonly record struct CorridorCheck(bool Fits, string WorstText);
+}

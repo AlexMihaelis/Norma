@@ -1,0 +1,148 @@
+using Norma.Core.Menu;
+using Norma.Core.Recipes;
+
+namespace Norma.Core.Tests.Menu;
+
+/// <summary>
+/// Генератор меню: подбор блюд по приемам, порции под цель, аллергены и список
+/// покупок. Считается без базы, поэтому проверяем чистые правила.
+/// </summary>
+public sealed class MenuMathTests
+{
+    [Fact]
+    public void Menu_fits_corridor_and_builds_shopping_list()
+    {
+        var result = MenuMath.Generate(new MenuRequest(
+            [
+                Recipe("Овсянка", RecipeTag.Breakfast),
+                Recipe("Курица с рисом", RecipeTag.Lunch),
+                Recipe("Рыба с овощами", RecipeTag.Dinner),
+                Recipe("Йогурт", RecipeTag.Snack),
+            ],
+            new MenuTarget(2000, 100, 70, 200),
+            Days: 1,
+            ExcludedAllergens: []));
+
+        Assert.True(result.FitsCorridor);
+        Assert.True(result.MeetsVariety);
+        Assert.Null(result.Message);
+        Assert.Single(result.Days);
+
+        var day = result.Days[0];
+        Assert.Equal(4, day.Meals.Count);
+        Assert.Equal(2000, day.Kcal, precision: 0);
+        Assert.Equal("Breakfast", day.Meals[0].Meal.ToString());
+
+        var shopping = Assert.Single(result.ShoppingList);
+        Assert.Equal("Тестовый продукт", shopping.Name);
+        Assert.Equal(1000, shopping.Grams, precision: 0);
+    }
+
+    [Fact]
+    public void Allergens_exclude_known_and_unknown_recipes()
+    {
+        var result = MenuMath.Generate(new MenuRequest(
+            [
+                Recipe("Овсянка", RecipeTag.Breakfast),
+                Recipe("Курица с рисом", RecipeTag.Lunch),
+                Recipe("Рыба с овощами", RecipeTag.Dinner),
+                Recipe("Йогурт", RecipeTag.Snack),
+                Recipe("Молочный коктейль", RecipeTag.Snack, allergens: ["milk"]),
+                Recipe("Неизвестный батончик", RecipeTag.Snack, unknown: true),
+            ],
+            new MenuTarget(2000, 100, 70, 200),
+            Days: 1,
+            ExcludedAllergens: ["milk"]));
+
+        Assert.True(result.FitsCorridor);
+
+        var snacks = result.Days[0].Meals.Where(meal => meal.Meal == MenuMeal.Snack).ToList();
+
+        Assert.Single(snacks);
+        Assert.Equal("Йогурт", snacks[0].Dish.Name);
+    }
+
+    [Fact]
+    public void Missing_meal_tag_reports_honest_message()
+    {
+        var result = MenuMath.Generate(new MenuRequest(
+            [
+                Recipe("Овсянка", RecipeTag.Breakfast),
+                Recipe("Курица с рисом", RecipeTag.Lunch),
+                Recipe("Рыба с овощами", RecipeTag.Dinner),
+            ],
+            new MenuTarget(2000, 100, 70, 200),
+            Days: 1,
+            ExcludedAllergens: []));
+
+        Assert.Empty(result.Days);
+        Assert.Contains("перекус", result.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Impossible_macro_target_returns_nearest_menu_with_message()
+    {
+        var result = MenuMath.Generate(new MenuRequest(
+            [
+                Recipe("Овсянка", RecipeTag.Breakfast, protein: 2, fat: 2, carbs: 35),
+                Recipe("Курица с рисом", RecipeTag.Lunch, protein: 2, fat: 2, carbs: 35),
+                Recipe("Рыба с овощами", RecipeTag.Dinner, protein: 2, fat: 2, carbs: 35),
+                Recipe("Йогурт", RecipeTag.Snack, protein: 2, fat: 2, carbs: 35),
+            ],
+            new MenuTarget(2000, 120, 20, 150),
+            Days: 1,
+            ExcludedAllergens: []));
+
+        Assert.False(result.FitsCorridor);
+        Assert.NotNull(result.Message);
+        Assert.Contains("коридор", result.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Single(result.Days);
+    }
+
+    [Fact]
+    public void Week_has_seven_days_and_respects_unique_recipe_in_day()
+    {
+        var recipes = new List<MenuRecipe>();
+
+        foreach (var tag in new[] { RecipeTag.Breakfast, RecipeTag.Lunch, RecipeTag.Dinner, RecipeTag.Snack })
+        {
+            recipes.Add(Recipe($"{tag} 1", tag));
+            recipes.Add(Recipe($"{tag} 2", tag));
+        }
+
+        var result = MenuMath.Generate(new MenuRequest(
+            recipes,
+            new MenuTarget(2000, 100, 70, 200),
+            Days: 7,
+            ExcludedAllergens: []));
+
+        Assert.Equal(7, result.Days.Count);
+        Assert.All(result.Days, day =>
+        {
+            Assert.Equal(4, day.Meals.Count);
+            Assert.Equal(4, day.Meals.Select(meal => meal.Dish.RecipeId).Distinct().Count());
+        });
+    }
+
+    private static MenuRecipe Recipe(
+        string name,
+        RecipeTag tag,
+        double kcal = 200,
+        double protein = 10,
+        double fat = 7,
+        double carbs = 20,
+        string[]? allergens = null,
+        bool unknown = false) =>
+        new(
+            Guid.NewGuid(),
+            name,
+            300,
+            kcal,
+            protein,
+            fat,
+            carbs,
+            [tag],
+            allergens ?? [],
+            unknown,
+            [new MenuIngredient(Guid.NewGuid(), "Тестовый продукт", 300, IsLiquid: false)]);
+}
