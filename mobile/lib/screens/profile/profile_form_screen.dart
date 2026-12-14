@@ -408,7 +408,9 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
   }
 
   void _go(int step) {
-    if (step == 1) {
+    // Проверяем тот шаг, с которого уходим: поля даты рождения и роста
+    // находятся на шаге 1, поэтому проверять их на шаге 0 нельзя.
+    if (_step == 1 && step == 2) {
       final height = _parse(_height);
       if (_birthDate == null ||
           height == null ||
@@ -464,6 +466,11 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     final kgPerWeek = _parse(_kgPerWeek);
     final weight = _parse(_currentWeight);
     final target = targetWeight;
+
+    if (_birthDate == null) {
+      setState(() => _error = 'Укажи дату рождения');
+      return;
+    }
 
     if (height == null || height < 100 || height > 250) {
       setState(() => _error = 'Рост должен быть от 100 до 250 см');
