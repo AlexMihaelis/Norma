@@ -55,7 +55,7 @@ public static class LookupBarcodeEndpoint
             {
                 ["barcode"] =
                 [
-                    $"Штрихкод должен содержать от {BarcodeLookup.MinBarcodeLength} до {BarcodeLookup.MaxBarcodeLength} цифр.",
+                    "Штрихкод должен быть 8, 12, 13 или 14 цифр с верной контрольной цифрой. Проверь цифры.",
                 ],
             });
         }
@@ -80,6 +80,12 @@ public static class LookupBarcodeEndpoint
             {
                 Title = "В Open Food Facts нет КБЖУ для этого продукта.",
                 Detail = "Добавь продукт вручную - так цифры будут точнее.",
+                Status = StatusCodes.Status422UnprocessableEntity,
+            }),
+            BarcodeLookupStatus.NoRussianName => TypedResults.UnprocessableEntity(new ProblemDetails
+            {
+                Title = "У продукта из Open Food Facts нет русского названия.",
+                Detail = "Добавь продукт вручную - так название и КБЖУ будут понятными.",
                 Status = StatusCodes.Status422UnprocessableEntity,
             }),
             _ => TypedResults.Problem(

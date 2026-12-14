@@ -87,16 +87,31 @@ public sealed class FoodBarcodeTests
             { "status": 1, "product": { "product_name": "Загадка", "nutriments": {} } }
             """);
         using var noName = JsonDocument.Parse("""{ "status": 1, "product": { "nutriments": { "energy-kcal_100g": 10 } } }""");
+        using var englishOnly = JsonDocument.Parse("""
+            {
+              "status": 1,
+              "product": {
+                "product_name": "Whataburger Jr Double Meat w/ Cheese",
+                "nutriments": { "energy-kcal_100g": 250 }
+              }
+            }
+            """);
 
         Assert.Equal(OpenFoodFactsStatus.NotFound, OpenFoodFactsClient.Parse(missing.RootElement).Status);
         Assert.Equal(OpenFoodFactsStatus.NoNutrition, OpenFoodFactsClient.Parse(noKcal.RootElement).Status);
         Assert.Equal(OpenFoodFactsStatus.NoNutrition, OpenFoodFactsClient.Parse(noName.RootElement).Status);
+        Assert.Equal(OpenFoodFactsStatus.NoRussianName, OpenFoodFactsClient.Parse(englishOnly.RootElement).Status);
     }
 
     [Fact]
-    public void Normalize_keeps_only_digits_and_checks_length()
+    public void Normalize_checks_digits_length_and_control_digit()
     {
-        Assert.Equal("4601234567890", BarcodeLookup.Normalize("460 1234-567890"));
+        Assert.Equal("3017620422003", BarcodeLookup.Normalize("301 7620-422003"));
+        Assert.True(BarcodeLookup.HasValidCheckDigit("3017620422003"));
+        Assert.False(BarcodeLookup.HasValidCheckDigit("4601234567890"));
+
+        // «1111111111111» - не настоящий EAN: контрольная цифра не сходится.
+        Assert.Null(BarcodeLookup.Normalize("1111111111111"));
         Assert.Null(BarcodeLookup.Normalize("1234567"));
         Assert.Null(BarcodeLookup.Normalize("123456789012345"));
         Assert.Null(BarcodeLookup.Normalize("abcdefgh"));
@@ -118,9 +133,9 @@ public sealed class FoodBarcodeTests
             FoodUnit.Gram)));
 
         var first = await BarcodeLookup.FindAsync(
-            "4601234567890", db, client, NullLogger.Instance, CancellationToken.None);
+            "3017620422003", db, client, NullLogger.Instance, CancellationToken.None);
         var second = await BarcodeLookup.FindAsync(
-            "4601234567890", db, client, NullLogger.Instance, CancellationToken.None);
+            "3017620422003", db, client, NullLogger.Instance, CancellationToken.None);
 
         Assert.Equal(BarcodeLookupStatus.Found, first.Status);
         Assert.Equal(BarcodeLookupStatus.Found, second.Status);
@@ -133,7 +148,7 @@ public sealed class FoodBarcodeTests
             .Include(food => food.Names)
             .SingleAsync(food => food.Source == FoodSource.OpenFoodFacts);
 
-        Assert.Equal("4601234567890", saved.SourceId);
+        Assert.Equal("3017620422003", saved.SourceId);
         Assert.Equal(96, saved.KcalPer100g, precision: 1);
         Assert.Equal("Йогурт (Активиа)", saved.Names.Single().Name);
     }
@@ -146,14 +161,14 @@ public sealed class FoodBarcodeTests
         await using var db = new NormaDbContext(options);
 
         var notFound = await BarcodeLookup.FindAsync(
-            "4601234567890",
+            "3017620422003",
             db,
             new FakeOpenFoodFactsClient(OpenFoodFactsResult.NotFound),
             NullLogger.Instance,
             CancellationToken.None);
 
         var upstream = await BarcodeLookup.FindAsync(
-            "4601234567891",
+            "3017620422004",
             db,
             new FakeOpenFoodFactsClient(exception: new HttpRequestException("нет сети")),
             NullLogger.Instance,
@@ -168,19 +183,19 @@ public sealed class FoodBarcodeTests
     public async Task Barcode_endpoint_requires_token_checks_code_and_returns_cached_food()
     {
         var connectionString = await MigrateAsync();
-        var foodId = await SeedCachedFoodAsync(connectionString, "4601234567890");
+        var foodId = await SeedCachedFoodAsync(connectionString, "3017620422003");
 
         await using var app = await StartApiAsync(connectionString);
 
-        using var anonymous = await app.Client.GetAsync("/api/v1/foods/barcode/4601234567890");
+        using var anonymous = await app.Client.GetAsync("/api/v1/foods/barcode/3017620422003");
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
 
         var user = await RegisterAsync(app, "barcode@example.com");
 
-        using var bad = await SendAsync(app, HttpMethod.Get, "/api/v1/foods/barcode/123", user.Token);
+        using var bad = await SendAsync(app, HttpMethod.Get, "/api/v1/foods/barcode/1111111111111", user.Token);
         Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
 
-        using var ok = await SendAsync(app, HttpMethod.Get, "/api/v1/foods/barcode/4601234567890", user.Token);
+        using var ok = await SendAsync(app, HttpMethod.Get, "/api/v1/foods/barcode/3017620422003", user.Token);
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
 
         var payload = await ok.Content.ReadFromJsonAsync<FoodPayload>();

@@ -539,6 +539,21 @@
   padding-top: 4px;
 }
 
+.foot-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.entry-foot .barcode {
+  flex: 1 0 100%;
+}
+
+.outline-button.active {
+  border-color: var(--color-violet);
+  background: var(--color-violet-soft);
+}
+
 @media (max-width: 860px) {
   .add-entry {
     grid-template-columns: minmax(0, 1fr);

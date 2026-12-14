@@ -17,6 +17,9 @@ public enum OpenFoodFactsStatus
 
     /// <summary>Продукт есть, но калорийности или названия не хватает.</summary>
     NoNutrition,
+
+    /// <summary>Продукт есть, но только на иностранном языке: русское название не заполнено.</summary>
+    NoRussianName,
 }
 
 /// <summary>Данные продукта из Open Food Facts, уже приведенные к нашим единицам.</summary>
@@ -37,6 +40,8 @@ public sealed record OpenFoodFactsResult(OpenFoodFactsStatus Status, OpenFoodFac
         new(OpenFoodFactsStatus.Found, product);
 
     public static readonly OpenFoodFactsResult NoNutrition = new(OpenFoodFactsStatus.NoNutrition);
+
+    public static readonly OpenFoodFactsResult NoRussianName = new(OpenFoodFactsStatus.NoRussianName);
 }
 
 public interface IOpenFoodFactsClient
@@ -115,6 +120,13 @@ internal sealed partial class OpenFoodFactsClient(HttpClient http) : IOpenFoodFa
         if (name.Length > MaxNameLength)
         {
             name = name[..MaxNameLength].TrimEnd();
+        }
+
+        // Интерфейс русский: без русского названия продукт в каталоге выглядит
+        // чужеродно (например, случайный английский товар по «штрихкоду»).
+        if (!HasRussianLetters(name))
+        {
+            return OpenFoodFactsResult.NoRussianName;
         }
 
         var kcal = ReadKcal(product);
@@ -201,6 +213,9 @@ internal sealed partial class OpenFoodFactsClient(HttpClient http) : IOpenFoodFa
         string.IsNullOrWhiteSpace(value)
             ? string.Empty
             : string.Join(' ', value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    private static bool HasRussianLetters(string value) =>
+        value.Any(character => character is >= '\u0400' and <= '\u04FF');
 
     private static string? ReadString(JsonElement element, string name)
     {

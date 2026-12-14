@@ -3,6 +3,11 @@ import { Component, DestroyRef, OnInit, computed, effect, inject, input, output,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subject, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap } from 'rxjs';
 import { FavoriteFood, FoodPortion, FoodSummary, MealKind, RecipeSummary } from '../../core/api.models';
+import {
+  barcodeDigits,
+  isBarcodeChecksumValid,
+  isBarcodeLengthValid,
+} from '../../core/barcode';
 import { parseDecimal } from '../../core/number';
 import { describeProblem } from '../../core/problem';
 import { RecipesService } from '../recipes/recipes.service';
@@ -77,6 +82,7 @@ export class AddEntryComponent implements OnInit {
   protected readonly error = signal<string | null>(null);
 
   /** Поиск по штрихкоду через Open Food Facts (с кэшем на сервере). */
+  protected readonly barcodeOpen = signal(false);
   protected readonly barcodeText = signal('');
   protected readonly barcodeBusy = signal(false);
   protected readonly barcodeError = signal<string | null>(null);
@@ -192,21 +198,31 @@ export class AddEntryComponent implements OnInit {
     this.queries.next(this.query());
   }
 
-  protected onBarcode(raw: string): void {
-    this.barcodeText.set(raw);
+  protected toggleBarcode(): void {
+    this.barcodeOpen.update((open) => !open);
     this.barcodeError.set(null);
   }
 
-  /** Штрихкод: цифры 8-14, потом запрос в /foods/barcode. */
+  protected onBarcode(raw: string): void {
+    this.barcodeText.set(barcodeDigits(raw));
+    this.barcodeError.set(null);
+  }
+
+  /** Штрихкод: только цифры, верная длина и контрольная цифра, потом /foods/barcode. */
   protected lookupBarcode(): void {
     if (this.barcodeBusy()) {
       return;
     }
 
-    const digits = this.barcodeText().replace(/\D/g, '');
+    const digits = this.barcodeText();
 
-    if (digits.length < 8 || digits.length > 14) {
-      this.barcodeError.set('Штрихкод должен содержать от 8 до 14 цифр.');
+    if (!isBarcodeLengthValid(digits)) {
+      this.barcodeError.set('В штрихкоде должно быть 8, 12, 13 или 14 цифр.');
+      return;
+    }
+
+    if (!isBarcodeChecksumValid(digits)) {
+      this.barcodeError.set('Штрихкод не прошел проверку контрольной цифры. Проверь цифры.');
       return;
     }
 
@@ -217,6 +233,7 @@ export class AddEntryComponent implements OnInit {
       next: (food) => {
         this.barcodeBusy.set(false);
         this.barcodeText.set('');
+        this.barcodeOpen.set(false);
         this.pick(this.fromFood(food));
       },
       error: (error: HttpErrorResponse) => {

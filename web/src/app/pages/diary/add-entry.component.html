@@ -15,38 +15,6 @@
       />
     </label>
 
-    <div class="barcode">
-      <div class="barcode-row">
-        <label class="barcode-field">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 5v14M8 5v14M11 5v14M14 5v14M18 5v14M20 5v14" />
-          </svg>
-          <input
-            type="text"
-            inputmode="numeric"
-            autocomplete="off"
-            maxlength="20"
-            placeholder="Штрихкод товара"
-            [value]="barcodeText()"
-            (input)="onBarcode($any($event.target).value)"
-            (keydown.enter)="lookupBarcode()"
-          />
-        </label>
-        <button
-          type="button"
-          class="barcode-button"
-          [disabled]="barcodeBusy()"
-          (click)="lookupBarcode()"
-        >
-          {{ barcodeBusy() ? 'Ищу…' : 'Найти' }}
-        </button>
-      </div>
-      <p class="barcode-hint">Данные о товарах: Open Food Facts (ODbL)</p>
-      @if (barcodeError(); as message) {
-        <p class="error">{{ message }}</p>
-      }
-    </div>
-
     @if (selected(); as option) {
       <div class="picked">
         <div class="picked-head">
@@ -271,8 +239,52 @@
   }
 
   <footer class="entry-foot">
-    <button type="button" class="outline-button" (click)="requestCreate()">Свой продукт</button>
+    <div class="foot-actions">
+      <button
+        type="button"
+        class="outline-button"
+        [class.active]="barcodeOpen()"
+        (click)="toggleBarcode()"
+      >
+        Штрихкод
+      </button>
+      <button type="button" class="outline-button" (click)="requestCreate()">Свой продукт</button>
+    </div>
 
-    <span class="hint-line small">Нет в каталоге? Добавь - продукт попадет в общий поиск.</span>
+    @if (barcodeOpen()) {
+      <div class="barcode">
+        <div class="barcode-row">
+          <label class="barcode-field">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 5v14M8 5v14M11 5v14M14 5v14M18 5v14M20 5v14" />
+            </svg>
+            <input
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="14"
+              placeholder="8, 12, 13 или 14 цифр"
+              [value]="barcodeText()"
+              (input)="onBarcode($any($event.target).value)"
+              (keydown.enter)="lookupBarcode()"
+            />
+          </label>
+          <button
+            type="button"
+            class="barcode-button"
+            [disabled]="barcodeBusy()"
+            (click)="lookupBarcode()"
+          >
+            {{ barcodeBusy() ? 'Ищу…' : 'Найти' }}
+          </button>
+        </div>
+        <p class="barcode-hint">Данные о товарах: Open Food Facts (ODbL)</p>
+        @if (barcodeError(); as message) {
+          <p class="error">{{ message }}</p>
+        }
+      </div>
+    } @else {
+      <span class="hint-line small">Нет в каталоге? Добавь продукт или найди по штрихкоду.</span>
+    }
   </footer>
 </div>
