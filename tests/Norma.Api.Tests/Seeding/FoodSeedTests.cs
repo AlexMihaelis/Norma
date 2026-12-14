@@ -59,11 +59,15 @@ public sealed class FoodSeedTests
     public void Dry_and_cooked_grains_are_separate_entries()
     {
         // Гречка сухая ~343 ккал, варёная ~110: перепутать - значит соврать втрое.
-        var buckwheat = FoodSeed.Items.Where(item => item.Name.StartsWith("Гречка", StringComparison.Ordinal)).ToList();
+        // «Гречка с маслом» - третий вариант готового блюда, он не мешает паре «сухая/варёная».
+        var dry = FoodSeed.Items.Single(item => item.Name == "Гречка сухая");
+        var cooked = FoodSeed.Items.Single(item => item.Name == "Гречка варёная");
+        var withButter = FoodSeed.Items.Single(item => item.Name == "Гречка с маслом");
 
-        Assert.Equal(2, buckwheat.Count);
-        Assert.Contains(buckwheat, item => item.State == FoodState.Raw);
-        Assert.Contains(buckwheat, item => item.State == FoodState.Cooked);
+        Assert.Equal(FoodState.Raw, dry.State);
+        Assert.Equal(FoodState.Cooked, cooked.State);
+        Assert.Equal(FoodState.Cooked, withButter.State);
+        Assert.True(dry.Kcal >= cooked.Kcal * 2);
     }
 
     [Fact]
