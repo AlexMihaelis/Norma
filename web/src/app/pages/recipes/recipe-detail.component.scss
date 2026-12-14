@@ -172,7 +172,7 @@
   min-height: 0;
   overflow-y: auto;
   padding: clamp(14px, 1.4vw, 22px) clamp(18px, 2vw, 28px) clamp(18px, 1.8vw, 26px);
-  background: linear-gradient(180deg, var(--color-soft) 0%, #f4f1ff 100%);
+  background: linear-gradient(180deg, var(--color-soft) 0%, var(--color-soft-end) 100%);
 }
 
 .side {
