@@ -55,10 +55,15 @@
     font-size: 14px;
     font-weight: 600;
 
-    &.active {
-      background: var(--color-surface);
+    &:hover:not(.active) {
       color: var(--color-text);
-      box-shadow: var(--shadow-card);
+      background: var(--color-violet-soft);
+    }
+
+    &.active {
+      background: var(--color-violet);
+      color: #fff;
+      box-shadow: 0 4px 12px rgb(108 92 231 / 28%);
     }
   }
 }
