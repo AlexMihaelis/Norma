@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { DiaryDay, DiaryMeal, DiaryTotals, FoodSummary, MealKind, Plan, StatsDay, mealTitles } from '../../core/api.models';
 import { toLocalIso } from '../../core/date';
 import { describeProblem } from '../../core/problem';
+import { PlanService } from '../../core/plan.service';
 import { NutritionRingComponent } from '../../ui/nutrition-ring/nutrition-ring.component';
 import { StatsService } from '../stats/stats.service';
 import { AddEntryComponent } from './add-entry.component';
@@ -43,6 +44,7 @@ interface WeekDay {
 export class DiaryPage implements OnInit {
   private readonly diary = inject(DiaryService);
   private readonly stats = inject(StatsService);
+  private readonly plans = inject(PlanService);
 
   protected readonly day = signal<DiaryDay | null>(null);
   protected readonly plan = signal<Plan | null>(null);
@@ -206,25 +208,22 @@ export class DiaryPage implements OnInit {
       error: (error: HttpErrorResponse) => this.error.set(describeProblem(error)),
     });
 
-    this.diary.plan().subscribe({
-      next: (plan) => {
-        this.plan.set(plan);
+    this.plans.load().subscribe((result) => {
+      if (result.status === 'ready') {
+        this.plan.set(result.plan);
         this.planError.set(null);
         this.needsSetup.set(false);
-      },
-      error: (error: HttpErrorResponse) => {
+      } else if (result.status === 'setup') {
+        // Профиль или вес не заполнены - сервер бы ответил 400 и написал бы
+        // это в консоль браузера, но пользователю полезнее ссылка на профиль.
         this.plan.set(null);
-
-        // 400 значит «профиль не заполнен»: сервер перечисляет поля, но
-        // пользователю полезнее ссылки на экраны, где их заполнить.
-        if (error.status === 400) {
-          this.needsSetup.set(true);
-          this.planError.set('Цель не рассчитана: заполни профиль и запиши вес.');
-        } else {
-          this.needsSetup.set(false);
-          this.planError.set(describeProblem(error));
-        }
-      },
+        this.needsSetup.set(true);
+        this.planError.set('Цель не рассчитана: заполни профиль и запиши вес.');
+      } else {
+        this.plan.set(null);
+        this.needsSetup.set(false);
+        this.planError.set(describeProblem(result.error));
+      }
     });
 
     this.loadWeek();

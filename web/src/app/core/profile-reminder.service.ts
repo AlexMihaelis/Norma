@@ -5,6 +5,7 @@ import { toLocalIso } from './date';
 import { AccountService } from './account.service';
 import { WeightService } from './weight.service';
 import { ProfileService } from '../pages/profile/profile.service';
+import { isProfileFilled } from './profile-status';
 
 type Slot = 'morning' | 'evening';
 
@@ -145,13 +146,7 @@ export class ProfileReminderService {
 
       const profile = result.profile;
 
-      const incomplete =
-        profile === null ||
-        profile.sex === null ||
-        profile.birthDate === null ||
-        profile.heightCm === null ||
-        profile.activity === null ||
-        profile.goal === null;
+      const incomplete = !isProfileFilled(profile);
 
       return { incomplete, hasWeight: result.weights.items.length > 0 };
     } catch {

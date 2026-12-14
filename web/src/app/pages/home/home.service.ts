@@ -2,16 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { ActivityDay, ActivityKind, ActivityRecord, Plan, WaterDay } from '../../core/api.models';
+import { ActivityDay, ActivityKind, ActivityRecord, WaterDay } from '../../core/api.models';
 
-/** Данные главного экрана, которых нет в других сервисах: план, вода, активность. */
+/** Данные главного экрана, которых нет в других сервисах: вода, активность. */
 @Injectable({ providedIn: 'root' })
 export class HomeService {
   private readonly http = inject(HttpClient);
-
-  plan(): Observable<Plan> {
-    return this.http.get<Plan>(`${environment.apiUrl}/plan`);
-  }
 
   water(date: string): Observable<WaterDay> {
     return this.http.get<WaterDay>(`${environment.apiUrl}/water`, { params: { date } });

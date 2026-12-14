@@ -13,11 +13,10 @@ import {
   FoodSearchResponse,
   FoodSuggestionsResponse,
   FoodSummary,
-  Plan,
   PortionListResponse,
 } from '../../core/api.models';
 
-/** Запросы экрана дня: дневник, цель, поиск продукта и запись позиции. */
+/** Запросы экрана дня: дневник, поиск продукта и запись позиции. */
 @Injectable({ providedIn: 'root' })
 export class DiaryService {
   private readonly http = inject(HttpClient);
@@ -50,10 +49,6 @@ export class DiaryService {
     return this.http.delete<void>(
       `${environment.apiUrl}/foods/${foodId}/portions/${portionId}`,
     );
-  }
-
-  plan(): Observable<Plan> {
-    return this.http.get<Plan>(`${environment.apiUrl}/plan`);
   }
 
   search(query: string): Observable<FoodSearchResponse> {

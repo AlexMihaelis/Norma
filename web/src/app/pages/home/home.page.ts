@@ -20,6 +20,7 @@ import { toLocalIso } from '../../core/date';
 import { DiaryService } from '../diary/diary.service';
 import { WeightService } from '../../core/weight.service';
 import { AccountService } from '../../core/account.service';
+import { PlanService } from '../../core/plan.service';
 import { NutritionRingComponent } from '../../ui/nutrition-ring/nutrition-ring.component';
 import { DatePickerComponent } from '../../ui/date-picker/date-picker.component';
 import { SelectFieldComponent } from '../../ui/select-field/select-field.component';
@@ -87,6 +88,7 @@ export class HomePage implements OnInit {
   private readonly home = inject(HomeService);
   private readonly diaryService = inject(DiaryService);
   private readonly weights = inject(WeightService);
+  private readonly plans = inject(PlanService);
   protected readonly account = inject(AccountService);
 
   protected readonly error = signal<string | null>(null);
@@ -376,7 +378,7 @@ export class HomePage implements OnInit {
 
     forkJoin({
       diary: fallback(this.diaryService.day(this.dateIso)),
-      plan: fallback(this.home.plan()),
+      plan: this.plans.load(),
       weights: fallback(this.weights.list()),
       trend: fallback(this.weights.trend()),
       water: fallback(this.home.water(this.dateIso)),
@@ -384,7 +386,7 @@ export class HomePage implements OnInit {
     }).subscribe({
       next: ({ diary, plan, weights, trend, water, activity }) => {
         this.diary.set(diary);
-        this.plan.set(plan);
+        this.plan.set(plan.status === 'ready' ? plan.plan : null);
         this.weightList.set(weights?.items ?? []);
         this.trend.set(trend);
         this.water.set(water);
