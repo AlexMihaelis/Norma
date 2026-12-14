@@ -3,6 +3,15 @@ namespace Norma.Api.Features.Menu;
 /// <summary>Запрос генерации меню: на сколько дней и какие аллергены исключить.</summary>
 public sealed record GenerateMenuRequest(int? Days, IReadOnlyList<string>? Allergens);
 
+/// <summary>Одно блюдо своего меню: прием и выбранный рецепт.</summary>
+public sealed record CustomMenuMealRequest(string? Meal, Guid? RecipeId);
+
+/// <summary>День своего меню.</summary>
+public sealed record CustomMenuDayRequest(int? DayNumber, IReadOnlyList<CustomMenuMealRequest>? Meals);
+
+/// <summary>Своё меню: дни и выбранные блюда.</summary>
+public sealed record CustomMenuRequest(int? Days, IReadOnlyList<CustomMenuDayRequest>? Plan);
+
 /// <summary>Блюдо в дне меню.</summary>
 public sealed record MenuMealResponse(
     string Meal,

@@ -2,9 +2,21 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { MenuAllergen, MenuResponse } from '../../core/api.models';
+import { MenuAllergen, MenuMeal, MenuResponse } from '../../core/api.models';
 
-/** Запросы экрана меню: справочник аллергенов и генерация на день или неделю. */
+/** Одно блюдо своего меню для сохранения. */
+export interface CustomMenuMealPayload {
+  meal: MenuMeal;
+  recipeId: string;
+}
+
+/** День своего меню для сохранения. */
+export interface CustomMenuDayPayload {
+  dayNumber: number;
+  meals: CustomMenuMealPayload[];
+}
+
+/** Запросы экрана меню: справочник аллергенов, рекомендации и своё меню. */
 @Injectable({ providedIn: 'root' })
 export class MenuService {
   private readonly http = inject(HttpClient);
@@ -16,4 +28,9 @@ export class MenuService {
   generate(days: number, allergens: string[]): Observable<MenuResponse> {
     return this.http.post<MenuResponse>(`${environment.apiUrl}/menu`, { days, allergens });
   }
+
+  buildCustom(days: number, plan: CustomMenuDayPayload[]): Observable<MenuResponse> {
+    return this.http.post<MenuResponse>(`${environment.apiUrl}/menu/custom`, { days, plan });
+  }
 }
+

@@ -1,0 +1,214 @@
+<div class="editor-backdrop" (click)="close()">
+  <section
+    class="editor"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="menu-editor-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="editor-head">
+      <div>
+        <p class="eyebrow">Своё меню</p>
+        <h2 id="menu-editor-title">Выбери блюда сам</h2>
+        <p class="editor-sub">
+          Порции подгоним под цель, а коридор и список покупок посчитаем как обычно.
+        </p>
+        <p class="editor-note">
+          Своё меню - ручной выбор: аллергены здесь не проверяются, смотри состав внимательно.
+        </p>
+      </div>
+
+      <button type="button" class="close-button" aria-label="Закрыть" (click)="close()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+    </header>
+
+    @if (days() > 1) {
+      <nav class="day-tabs" aria-label="Дни меню">
+        @for (day of draft(); track day.dayNumber) {
+          <button
+            type="button"
+            class="day-tab"
+            [class.active]="activeDay() === day.dayNumber"
+            [class.done]="isDayComplete(day)"
+            (click)="setDay(day.dayNumber)"
+          >
+            <span>День {{ day.dayNumber }}</span>
+            <span class="day-tab-count">{{ dayProgress(day) }}/4</span>
+          </button>
+        }
+      </nav>
+    }
+
+    <div class="editor-body">
+      <div class="plan-pane">
+        <div class="day-tools">
+          @if (days() > 1) {
+            <button
+              type="button"
+              class="ghost-button"
+              [disabled]="!canCopyPrevious()"
+              (click)="copyPreviousDay()"
+            >
+              Как предыдущий день
+            </button>
+            <button
+              type="button"
+              class="ghost-button"
+              [disabled]="!canFillAllFromFirst()"
+              (click)="fillAllFromFirst()"
+            >
+              Заполнить все дни как день 1
+            </button>
+          }
+
+          <button type="button" class="link-button" (click)="clearDay()">Очистить день</button>
+          <button type="button" class="link-button" (click)="clearAll()">Очистить всё</button>
+        </div>
+
+        <div class="slots">
+          @for (meal of mealOrder; track meal) {
+            <button
+              type="button"
+              class="slot"
+              [class.active]="activeMeal() === meal"
+              [class.filled]="recipeFor(meal) !== null"
+              (click)="activate(meal)"
+            >
+              <span class="slot-copy">
+                <span class="slot-meal">{{ titles[meal] }}</span>
+
+                @if (recipeFor(meal); as recipe) {
+                  <span class="slot-name">{{ recipe.name }}</span>
+                  <span class="slot-meta">
+                    {{ recipe.kcalPer100g | number: '1.0-0' }} ккал / 100 г
+                    @if (recipe.cookingMinutes !== null) {
+                      · {{ recipe.cookingMinutes }} мин
+                    }
+                  </span>
+                } @else {
+                  <span class="slot-empty">Выбрать блюдо</span>
+                }
+              </span>
+
+              @if (recipeFor(meal); as recipe) {
+                <span class="slot-thumb">
+                  @if (recipe.photoDataUrl) {
+                    <img [src]="recipe.photoDataUrl!" [alt]="recipe.name" />
+                  } @else {
+                    <span class="thumb-letter">{{ recipe.name.charAt(0) }}</span>
+                  }
+                </span>
+                <span
+                  class="slot-remove"
+                  title="Убрать блюдо"
+                  (click)="removeRecipe(meal, $event)"
+                >
+                  ×
+                </span>
+              } @else {
+                <span class="slot-plus">+</span>
+              }
+            </button>
+          }
+        </div>
+
+        <div class="day-summary">
+          <span class="day-summary-title">Итого за день</span>
+          <span class="day-summary-value">{{ dayTotals().kcal | number: '1.0-0' }} ккал</span>
+          <span class="day-summary-macros">
+            Б {{ dayTotals().protein | number: '1.0-0' }} · Ж
+            {{ dayTotals().fat | number: '1.0-0' }} · У
+            {{ dayTotals().carbs | number: '1.0-0' }}
+          </span>
+        </div>
+      </div>
+
+      <aside class="picker-pane">
+        <header class="picker-head">
+          <div>
+            <span class="picker-title">В прием</span>
+            <strong>{{ titles[activeMeal()] }}</strong>
+          </div>
+
+          @if (activeRecipe(); as selected) {
+            <span class="picker-current">сейчас: {{ selected.name }}</span>
+          }
+        </header>
+
+        <label class="picker-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4 4" />
+          </svg>
+          <input
+            type="search"
+            placeholder="Найти рецепт"
+            autocomplete="off"
+            [value]="query()"
+            (input)="onQuery($any($event.target).value)"
+          />
+        </label>
+
+        <div class="picker-tools">
+          <button type="button" class="link-button" (click)="toggleShowAll()">
+            {{ showAllRecipes() ? 'Только для этого приема' : 'Показать все рецепты' }}
+          </button>
+        </div>
+
+        @if (recipesLoading()) {
+          <p class="picker-hint">Загружаю рецепты…</p>
+        } @else if (recipesError(); as message) {
+          <p class="error">{{ message }}</p>
+        } @else if (filteredRecipes().length === 0) {
+          <p class="picker-hint">
+            Для этого приема нет рецептов с такой меткой. Отметь рецепт меткой «{{ titles[activeMeal()] }}»
+            или покажи все рецепты.
+          </p>
+        } @else {
+          <div class="recipe-list">
+            @for (recipe of filteredRecipes(); track recipe.id) {
+              <button type="button" class="recipe-option" (click)="pickRecipe(recipe)">
+                <span class="recipe-thumb">
+                  @if (recipe.photoDataUrl) {
+                    <img [src]="recipe.photoDataUrl!" [alt]="recipe.name" />
+                  } @else {
+                    <span class="thumb-letter">{{ recipe.name.charAt(0) }}</span>
+                  }
+                </span>
+
+                <span class="recipe-copy">
+                  <span class="recipe-name">{{ recipe.name }}</span>
+                  <span class="recipe-meta">
+                    {{ recipe.kcalPer100g | number: '1.0-0' }} ккал / 100 г
+                    @if (recipe.cookingMinutes !== null) {
+                      · {{ recipe.cookingMinutes }} мин
+                    }
+                  </span>
+                </span>
+
+                <span class="recipe-add">+</span>
+              </button>
+            }
+          </div>
+        }
+      </aside>
+    </div>
+
+    @if (error(); as message) {
+      <p class="error editor-error">{{ message }}</p>
+    }
+
+    <footer class="editor-foot">
+      <span class="foot-progress">
+        Заполнено дней: {{ completedDays() }} из {{ days() }}
+      </span>
+
+      <button type="button" class="ghost-button" (click)="clearAll()">Сбросить</button>
+      <button type="button" class="ghost-button" (click)="close()">Отмена</button>
+      <button type="button" class="primary-button" [disabled]="!canSave()" (click)="save()">
+        {{ busy() ? 'Считаю…' : 'Показать меню' }}
+      </button>
+    </footer>
+  </section>
+</div>

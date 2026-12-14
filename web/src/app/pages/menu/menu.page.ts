@@ -9,6 +9,7 @@ import {
 } from '../../core/api.models';
 import { describeProblem } from '../../core/problem';
 import { PlanService } from '../../core/plan.service';
+import { MenuEditorComponent } from './menu-editor.component';
 import { MenuService } from './menu.service';
 
 /**
@@ -18,7 +19,7 @@ import { MenuService } from './menu.service';
  */
 @Component({
   selector: 'app-menu-page',
-  imports: [RouterLink],
+  imports: [RouterLink, MenuEditorComponent],
   templateUrl: './menu.page.html',
   styleUrl: './menu.page.scss',
 })
@@ -39,6 +40,8 @@ export class MenuPage implements OnInit {
   protected readonly menu = signal<MenuResponse | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly customOpen = signal(false);
+  protected readonly customMode = signal(false);
 
   protected readonly targetKcal = computed(() => Math.round(this.plan()?.targetKcal ?? 0));
   protected readonly targetProtein = computed(() => Math.round(this.plan()?.macros?.proteinG ?? 0));
@@ -92,6 +95,7 @@ export class MenuPage implements OnInit {
       return;
     }
 
+    this.customMode.set(false);
     this.busy.set(true);
     this.error.set(null);
 
@@ -105,6 +109,29 @@ export class MenuPage implements OnInit {
         this.error.set(describeProblem(error));
       },
     });
+  }
+
+  protected openCustom(): void {
+    if (this.plan() === null) {
+      return;
+    }
+
+    // Своё меню заменяет рекомендации, а не дополняет их: старый результат
+    // убираем, чтобы не путать его с тем, что человек выберет сам.
+    this.menu.set(null);
+    this.customMode.set(false);
+    this.error.set(null);
+    this.customOpen.set(true);
+  }
+
+  protected closeCustom(): void {
+    this.customOpen.set(false);
+  }
+
+  protected onCustomSaved(menu: MenuResponse): void {
+    this.customOpen.set(false);
+    this.customMode.set(true);
+    this.menu.set(menu);
   }
 
   protected round(value: number | null | undefined): string {

@@ -100,6 +100,33 @@ public sealed class MenuMathTests
     }
 
     [Fact]
+    public void Custom_draft_uses_selected_recipes_and_builds_shopping_list()
+    {
+        var breakfast = Recipe("Овсянка", RecipeTag.Breakfast);
+        var lunch = Recipe("Курица с рисом", RecipeTag.Lunch);
+        var dinner = Recipe("Рыба с овощами", RecipeTag.Dinner);
+        var snack = Recipe("Йогурт", RecipeTag.Snack);
+
+        var result = MenuMath.BuildDraft(new MenuDraftRequest(
+            [breakfast, lunch, dinner, snack],
+            new MenuTarget(2000, 100, 70, 200),
+            [
+                new MenuDraftDay(1,
+                [
+                    new MenuDraftMeal(MenuMeal.Breakfast, breakfast.Id),
+                    new MenuDraftMeal(MenuMeal.Lunch, lunch.Id),
+                    new MenuDraftMeal(MenuMeal.Dinner, dinner.Id),
+                    new MenuDraftMeal(MenuMeal.Snack, snack.Id),
+                ]),
+            ]));
+
+        Assert.True(result.FitsCorridor);
+        Assert.Equal(4, result.Days[0].Meals.Count);
+        Assert.Equal("Овсянка", result.Days[0].Meals[0].Dish.Name);
+        Assert.Single(result.ShoppingList);
+    }
+
+    [Fact]
     public void Week_has_seven_days_and_respects_unique_recipe_in_day()
     {
         var recipes = new List<MenuRecipe>();

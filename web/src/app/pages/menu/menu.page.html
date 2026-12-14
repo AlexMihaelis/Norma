@@ -37,9 +37,12 @@
         </span>
       </div>
 
-      <button type="button" class="primary-button" (click)="generate()" [disabled]="busy()">
-        {{ busy() ? 'Собираю…' : menu() ? 'Пересобрать' : 'Составить меню' }}
-      </button>
+      <div class="control-actions">
+        <button type="button" class="ghost-button" (click)="openCustom()">Моё меню</button>
+        <button type="button" class="primary-button" (click)="generate()" [disabled]="busy()">
+          {{ busy() ? 'Собираю…' : menu() ? 'Пересобрать' : 'Составить меню' }}
+        </button>
+      </div>
     </div>
 
     @if (allergens().length > 0) {
@@ -82,7 +85,12 @@
       </div>
 
       <div class="verdict-meta">
-        <span>Разных рецептов: {{ result.distinctRecipes }} из {{ result.varietyTarget }}</span>
+        @if (customMode()) {
+          <span>Своё меню</span>
+        }
+        @if (!customMode()) {
+          <span>Разных рецептов: {{ result.distinctRecipes }} из {{ result.varietyTarget }}</span>
+        }
         <span>Цель: {{ targetKcal() }} ккал</span>
       </div>
 
@@ -140,6 +148,18 @@
   }
 } @else if (planError(); as message) {
   <p class="error">{{ message }}</p>
+}
+
+@if (customOpen()) {
+  <app-menu-editor
+    [days]="days()"
+    [targetKcal]="targetKcal()"
+    [targetProtein]="targetProtein()"
+    [targetFat]="targetFat()"
+    [targetCarbs]="targetCarbs()"
+    (saved)="onCustomSaved($event)"
+    (closed)="closeCustom()"
+  />
 }
 
 <p class="disclaimer">

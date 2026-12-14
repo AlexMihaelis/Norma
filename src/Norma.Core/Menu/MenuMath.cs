@@ -80,6 +80,18 @@ public sealed record MenuResult(
     int DistinctRecipes,
     int VarietyTarget);
 
+/// <summary>Блюдо, которое пользователь выбрал в свой день меню.</summary>
+public sealed record MenuDraftMeal(MenuMeal Meal, Guid RecipeId);
+
+/// <summary>Свой день меню: четыре приема с выбранными рецептами.</summary>
+public sealed record MenuDraftDay(int DayNumber, IReadOnlyList<MenuDraftMeal> Meals);
+
+/// <summary>Своё меню: рецепты пользователя, цель и выбранные блюда по дням.</summary>
+public sealed record MenuDraftRequest(
+    IReadOnlyList<MenuRecipe> Recipes,
+    MenuTarget Target,
+    IReadOnlyList<MenuDraftDay> Days);
+
 /// <summary>
 /// Генератор меню на день или неделю: жадный подбор блюд по приемам с локальной
 /// починкой. Доли калорий на приемы фиксированные, порции подгоняются под долю
@@ -107,9 +119,96 @@ public static class MenuMath
         (MenuMeal.Snack, 0.15),
     ];
 
-    public static MenuResult Generate(MenuRequest request)
+    /// <summary>
+    /// Считает своё меню: пользователь сам выбрал рецепты на приемы, порции и
+    /// итоги считаются теми же правилами, что у рекомендаций. Так вердикт и
+    /// список покупок выглядят одинаково в обоих режимах.
+    /// </summary>
+    public static MenuResult BuildDraft(MenuDraftRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(request.Recipes);
+        ArgumentNullException.ThrowIfNull(request.Target);
+        ArgumentNullException.ThrowIfNull(request.Days);
+
+        if (request.Target.Kcal <= 0)
+        {
+            return Empty("Цель по калориям должна быть больше нуля.");
+        }
+
+        var byId = request.Recipes.ToDictionary(recipe => recipe.Id);
+        var days = new List<MenuDay>();
+        var usedDistinct = new HashSet<Guid>();
+
+        foreach (var draftDay in request.Days.OrderBy(day => day.DayNumber))
+        {
+            var choices = new List<Choice>();
+
+            foreach (var (meal, share) in Slots)
+            {
+                var selected = draftDay.Meals.FirstOrDefault(item => item.Meal == meal);
+
+                if (selected is null)
+                {
+                    return Empty($"В дне {draftDay.DayNumber} не хватает блюда для приема «{MealTitle(meal)}».");
+                }
+
+                if (!byId.TryGetValue(selected.RecipeId, out var recipe))
+                {
+                    return Empty("Один из выбранных рецептов не найден.");
+                }
+
+                choices.Add(new Choice(meal, recipe, MakeDish(recipe, request.Target.Kcal * share)));
+                usedDistinct.Add(recipe.Id);
+            }
+
+            var metrics = Totals(choices.Select(choice => choice.Dish));
+
+            days.Add(new MenuDay(
+                draftDay.DayNumber,
+                choices.Select(choice => new MenuMealEntry(choice.Meal, choice.Dish)).ToList(),
+                metrics.Kcal,
+                metrics.Protein,
+                metrics.Fat,
+                metrics.Carbs));
+        }
+
+        if (days.Count == 0)
+        {
+            return Empty("В своем меню нет ни одного дня.");
+        }
+
+        var varietyTarget = Math.Min(byId.Count, Math.Max(4, days.Count * 2));
+        var meetsVariety = usedDistinct.Count >= varietyTarget;
+        var corridor = CheckCorridor(days, request.Target);
+        var shopping = BuildShoppingList(days, request.Recipes);
+
+        var average = new
+        {
+            Kcal = days.Average(day => day.Kcal),
+            Protein = days.Average(day => day.ProteinG),
+            Fat = days.Average(day => day.FatG),
+            Carbs = days.Average(day => day.CarbsG),
+        };
+
+        return new MenuResult(
+            corridor.Fits,
+            meetsVariety,
+            // Своё меню человек собрал сам: не читаем нотаций про разнообразие,
+            // только честно показываем, попал ли он в коридор.
+            BuildMessage(corridor, meetsVariety: true, usedDistinct.Count, varietyTarget),
+            days,
+            shopping,
+            average.Kcal,
+            average.Protein,
+            average.Fat,
+            average.Carbs,
+            usedDistinct.Count,
+            varietyTarget);
+    }
+
+    public static MenuResult Generate(MenuRequest request)
+    {        ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Recipes);
         ArgumentNullException.ThrowIfNull(request.Target);
         ArgumentNullException.ThrowIfNull(request.ExcludedAllergens);
