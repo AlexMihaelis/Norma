@@ -457,6 +457,7 @@ export interface MenuMealEntry {
   proteinG: number;
   fatG: number;
   carbsG: number;
+  unit: 'Gram' | 'Milliliter';
 }
 
 /** День меню с итогами. */

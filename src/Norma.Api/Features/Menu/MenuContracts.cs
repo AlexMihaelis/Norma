@@ -1,16 +1,21 @@
+using Norma.Api.Features.Foods;
+
 namespace Norma.Api.Features.Menu;
 
 /// <summary>Запрос генерации меню: на сколько дней и какие аллергены исключить.</summary>
 public sealed record GenerateMenuRequest(int? Days, IReadOnlyList<string>? Allergens);
 
-/// <summary>Одно блюдо своего меню: прием и выбранный рецепт.</summary>
-public sealed record CustomMenuMealRequest(string? Meal, Guid? RecipeId);
+/// <summary>Одно блюдо своего меню: прием, тип (рецепт или продукт) и id источника.</summary>
+public sealed record CustomMenuMealRequest(string? Meal, string? Kind, Guid? SourceId);
 
 /// <summary>День своего меню.</summary>
 public sealed record CustomMenuDayRequest(int? DayNumber, IReadOnlyList<CustomMenuMealRequest>? Meals);
 
 /// <summary>Своё меню: дни и выбранные блюда.</summary>
 public sealed record CustomMenuRequest(int? Days, IReadOnlyList<CustomMenuDayRequest>? Plan);
+
+/// <summary>Справочник продуктов для ручного меню.</summary>
+public sealed record MenuFoodListResponse(IReadOnlyList<FoodSummary> Items);
 
 /// <summary>Блюдо в дне меню.</summary>
 public sealed record MenuMealResponse(
@@ -21,7 +26,8 @@ public sealed record MenuMealResponse(
     double Kcal,
     double ProteinG,
     double FatG,
-    double CarbsG);
+    double CarbsG,
+    string Unit);
 
 /// <summary>День меню с итогами по КБЖУ.</summary>
 public sealed record MenuDayResponse(

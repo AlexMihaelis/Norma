@@ -29,7 +29,9 @@ public sealed record MenuRecipe(
     IReadOnlyList<RecipeTag> Tags,
     IReadOnlyList<string> Allergens,
     bool AllergensUnknown,
-    IReadOnlyList<MenuIngredient> Ingredients);
+    IReadOnlyList<MenuIngredient> Ingredients,
+    bool IsLiquid = false,
+    bool IsPortionFixed = false);
 
 /// <summary>Дневная цель по калориям и БЖУ.</summary>
 public sealed record MenuTarget(double Kcal, double ProteinG, double FatG, double CarbsG);
@@ -43,13 +45,14 @@ public sealed record MenuRequest(
 
 /// <summary>Блюдо в меню: рецепт и подобранная граммовка.</summary>
 public sealed record MenuDish(
-    Guid RecipeId,
+    Guid SourceId,
     string Name,
     double Grams,
     double Kcal,
     double ProteinG,
     double FatG,
-    double CarbsG);
+    double CarbsG,
+    bool IsLiquid = false);
 
 /// <summary>Строка меню: прием и блюдо.</summary>
 public sealed record MenuMealEntry(MenuMeal Meal, MenuDish Dish);
@@ -472,7 +475,17 @@ public static class MenuMath
     {
         if (recipes.Count == 1)
         {
-            return [new Choice(meal, recipes[0], MakeDish(recipes[0], slotKcal))];
+            var single = recipes[0];
+
+            return
+            [
+                new Choice(
+                    meal,
+                    single,
+                    single.IsPortionFixed
+                        ? MakeDishForGrams(single, single.Grams)
+                        : MakeDish(single, slotKcal)),
+            ];
         }
 
         // Несколько блюд в одном приеме: делим калории приема поровну, но не
@@ -544,7 +557,8 @@ public static class MenuMath
             recipe.KcalPer100g * factor,
             recipe.ProteinPer100g * factor,
             recipe.FatPer100g * factor,
-            recipe.CarbsPer100g * factor);
+            recipe.CarbsPer100g * factor,
+            recipe.IsLiquid);
     }
 
     private static Nutrition Totals(IEnumerable<MenuDish> dishes)
@@ -652,7 +666,7 @@ public static class MenuMath
         {
             foreach (var entry in day.Meals)
             {
-                var recipe = byId[entry.Dish.RecipeId];
+                var recipe = byId[entry.Dish.SourceId];
                 var factor = entry.Dish.Grams / recipe.Grams;
 
                 foreach (var ingredient in recipe.Ingredients)

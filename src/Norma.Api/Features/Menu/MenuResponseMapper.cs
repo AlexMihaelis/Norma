@@ -16,13 +16,14 @@ internal static class MenuResponseMapper
                     day.Meals
                         .Select(entry => new MenuMealResponse(
                             entry.Meal.ToString(),
-                            entry.Dish.RecipeId.ToString(),
+                            entry.Dish.SourceId.ToString(),
                             entry.Dish.Name,
                             Math.Round(entry.Dish.Grams),
                             Math.Round(entry.Dish.Kcal),
                             Math.Round(entry.Dish.ProteinG),
                             Math.Round(entry.Dish.FatG),
-                            Math.Round(entry.Dish.CarbsG)))
+                            Math.Round(entry.Dish.CarbsG),
+                            entry.Dish.IsLiquid ? "Milliliter" : "Gram"))
                         .ToList(),
                     Math.Round(day.Kcal),
                     Math.Round(day.ProteinG),

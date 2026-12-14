@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
 import { Component, HostListener, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import {
+  FoodSummary,
   MenuMeal,
   MenuResponse,
   RecipeSummary,
@@ -11,13 +12,31 @@ import { describeProblem } from '../../core/problem';
 import { RecipesService } from '../recipes/recipes.service';
 import { CustomMenuDayPayload, MenuService } from './menu.service';
 
+type PickKind = 'recipe' | 'food';
+
+/** Выбранное блюдо в приеме: рецепт целиком или отдельный продукт. */
+interface MenuPick {
+  kind: PickKind;
+  id: string;
+  name: string;
+  kcalPer100g: number;
+  proteinPer100g: number;
+  fatPer100g: number;
+  carbsPer100g: number;
+  grams: number;
+  isLiquid: boolean;
+  photoDataUrl: string | null;
+  cookingMinutes: number | null;
+  tags: string[];
+}
+
 interface DraftDay {
   dayNumber: number;
-  meals: Partial<Record<MenuMeal, RecipeSummary[]>>;
+  meals: Partial<Record<MenuMeal, MenuPick[]>>;
 }
 
 interface DishEstimate {
-  recipe: RecipeSummary;
+  pick: MenuPick;
   grams: number;
   kcal: number;
   protein: number;
@@ -61,8 +80,12 @@ export class MenuEditorComponent implements OnInit {
   protected readonly mealOrder: MenuMeal[] = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 
   protected readonly recipes = signal<RecipeSummary[]>([]);
+  protected readonly foods = signal<FoodSummary[]>([]);
   protected readonly recipesLoading = signal(true);
+  protected readonly foodsLoading = signal(true);
   protected readonly recipesError = signal<string | null>(null);
+  protected readonly foodsError = signal<string | null>(null);
+  protected readonly sourceMode = signal<PickKind>('recipe');
 
   protected readonly draft = signal<DraftDay[]>([]);
   protected readonly activeDay = signal(1);
@@ -88,6 +111,14 @@ export class MenuEditorComponent implements OnInit {
     );
 
     return items.sort((left, right) => left.name.localeCompare(right.name, 'ru'));
+  });
+
+  protected readonly filteredFoods = computed(() => {
+    const query = this.query().trim().toLowerCase();
+
+    return this.foods()
+      .filter((food) => query === '' || food.name.toLowerCase().includes(query))
+      .sort((left, right) => left.name.localeCompare(right.name, 'ru'));
   });
 
   protected readonly activeMealCount = computed(() => {
@@ -160,6 +191,17 @@ export class MenuEditorComponent implements OnInit {
         this.recipesError.set(describeProblem(error));
       },
     });
+
+    this.menus.foods().subscribe({
+      next: (response) => {
+        this.foods.set(response.items);
+        this.foodsLoading.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.foodsLoading.set(false);
+        this.foodsError.set(describeProblem(error));
+      },
+    });
   }
 
   protected setDay(dayNumber: number): void {
@@ -177,19 +219,24 @@ export class MenuEditorComponent implements OnInit {
     this.activeMeal.set(meal);
   }
 
-  protected recipeFor(meal: MenuMeal): RecipeSummary[] {
+  protected recipeFor(meal: MenuMeal): MenuPick[] {
     return this.activeDayDraft()?.meals[meal] ?? [];
   }
 
-  protected portionGrams(meal: MenuMeal, recipe: RecipeSummary): number {
+  protected portionGrams(meal: MenuMeal, pick: MenuPick): number {
     return (
       this.allocateMeal(meal, this.recipeFor(meal)).find(
-        (dish) => dish.recipe.id === recipe.id,
+        (dish) => dish.pick.kind === pick.kind && dish.pick.id === pick.id,
       )?.grams ?? 0
     );
   }
 
-  protected pickRecipe(recipe: RecipeSummary): void {
+  protected setSource(kind: PickKind): void {
+    this.sourceMode.set(kind);
+    this.query.set('');
+  }
+
+  private pick(item: MenuPick): void {
     const dayNumber = this.activeDay();
     const meal = this.activeMeal();
 
@@ -201,20 +248,72 @@ export class MenuEditorComponent implements OnInit {
 
         const current = day.meals[meal] ?? [];
 
-        if (current.some((item) => item.id === recipe.id)) {
+        if (current.some((existing) => existing.kind === item.kind && existing.id === item.id)) {
           return day;
         }
 
-        return { ...day, meals: { ...day.meals, [meal]: [...current, recipe] } };
+        return { ...day, meals: { ...day.meals, [meal]: [...current, item] } };
       }),
     );
   }
 
-  protected isActivePicked(recipe: RecipeSummary): boolean {
-    return this.recipeFor(this.activeMeal()).some((item) => item.id === recipe.id);
+  private isPicked(kind: PickKind, id: string): boolean {
+    return this.recipeFor(this.activeMeal()).some(
+      (item) => item.kind === kind && item.id === id,
+    );
   }
 
-  protected removeRecipe(meal: MenuMeal, recipeId: string, event: Event): void {
+  private fromRecipe(recipe: RecipeSummary): MenuPick {
+    return {
+      kind: 'recipe',
+      id: recipe.id,
+      name: recipe.name,
+      kcalPer100g: recipe.kcalPer100g,
+      proteinPer100g: recipe.proteinPer100g,
+      fatPer100g: recipe.fatPer100g,
+      carbsPer100g: recipe.carbsPer100g,
+      grams: recipe.grams,
+      isLiquid: false,
+      photoDataUrl: recipe.photoDataUrl,
+      cookingMinutes: recipe.cookingMinutes,
+      tags: recipe.tags,
+    };
+  }
+
+  private fromFood(food: FoodSummary): MenuPick {
+    return {
+      kind: 'food',
+      id: food.id,
+      name: food.name,
+      kcalPer100g: food.kcalPer100g,
+      proteinPer100g: food.proteinPer100g,
+      fatPer100g: food.fatPer100g,
+      carbsPer100g: food.carbsPer100g,
+      grams: food.baseUnit === 'Milliliter' ? 200 : 100,
+      isLiquid: food.baseUnit === 'Milliliter',
+      photoDataUrl: null,
+      cookingMinutes: null,
+      tags: [],
+    };
+  }
+
+  protected pickRecipe(recipe: RecipeSummary): void {
+    this.pick(this.fromRecipe(recipe));
+  }
+
+  protected pickFood(food: FoodSummary): void {
+    this.pick(this.fromFood(food));
+  }
+
+  protected isRecipePicked(recipe: RecipeSummary): boolean {
+    return this.isPicked('recipe', recipe.id);
+  }
+
+  protected isFoodPicked(food: FoodSummary): boolean {
+    return this.isPicked('food', food.id);
+  }
+
+  protected removePick(meal: MenuMeal, kind: PickKind, id: string, event: Event): void {
     event.stopPropagation();
 
     const dayNumber = this.activeDay();
@@ -225,13 +324,15 @@ export class MenuEditorComponent implements OnInit {
           return day;
         }
 
-        const recipes = (day.meals[meal] ?? []).filter((item) => item.id !== recipeId);
+        const picks = (day.meals[meal] ?? []).filter(
+          (item) => !(item.kind === kind && item.id === id),
+        );
 
         return {
           ...day,
-          meals: recipes.length === 0
+          meals: picks.length === 0
             ? { ...day.meals, [meal]: undefined }
-            : { ...day.meals, [meal]: recipes },
+            : { ...day.meals, [meal]: picks },
         };
       }),
     );
@@ -321,9 +422,10 @@ export class MenuEditorComponent implements OnInit {
     const plan: CustomMenuDayPayload[] = this.draft().map((day) => ({
       dayNumber: day.dayNumber,
       meals: this.mealOrder.flatMap((meal) =>
-        (day.meals[meal] ?? []).map((recipe) => ({
+        (day.meals[meal] ?? []).map((item) => ({
           meal,
-          recipeId: recipe.id,
+          kind: item.kind,
+          sourceId: item.id,
         })),
       ),
     }));
@@ -372,13 +474,36 @@ export class MenuEditorComponent implements OnInit {
    * Как сервер: несколько блюд в приеме делят калории поровну, но ни одно не
    * получает больше своего полного состава; остаток уходит остальным блюдам.
    */
-  private allocateMeal(meal: MenuMeal, recipes: RecipeSummary[]): DishEstimate[] {
-    if (recipes.length === 0) {
+  private allocateMeal(meal: MenuMeal, picks: MenuPick[]): DishEstimate[] {
+    if (picks.length === 0) {
       return [];
     }
 
     const slotKcal = this.targetKcal() * Shares[meal];
+    const foods = picks.filter((pick) => pick.kind === 'food');
+    const recipes = picks.filter((pick) => pick.kind === 'recipe');
+    const result: DishEstimate[] = [];
+    let remaining = slotKcal;
 
+    // Продукты добавляются фиксированной порцией: 100 г или 200 мл. Так кофе
+    // не превращается в два литра при делении калорий приема.
+    for (const food of foods) {
+      const dish = this.dishForGrams(food, food.grams);
+      result.push(dish);
+      remaining -= dish.kcal;
+    }
+
+    if (recipes.length === 0) {
+      return result;
+    }
+
+    remaining = Math.max(0, remaining);
+    result.push(...this.allocateRecipes(recipes, remaining));
+
+    return result;
+  }
+
+  private allocateRecipes(recipes: MenuPick[], slotKcal: number): DishEstimate[] {
     if (recipes.length === 1) {
       return [this.dishForKcal(recipes[0], slotKcal)];
     }
@@ -402,7 +527,9 @@ export class MenuEditorComponent implements OnInit {
         const dish = this.dishForGrams(recipe, recipe.grams);
         result.push(dish);
         remaining -= dish.kcal;
-        pending = pending.filter((item) => item.id !== recipe.id);
+        pending = pending.filter(
+          (item) => !(item.kind === recipe.kind && item.id === recipe.id),
+        );
       }
     }
 
@@ -413,29 +540,29 @@ export class MenuEditorComponent implements OnInit {
     return result;
   }
 
-  private gramsForKcal(recipe: RecipeSummary, kcal: number): number {
-    return (kcal / Math.max(recipe.kcalPer100g, 1)) * 100;
+  private gramsForKcal(pick: MenuPick, kcal: number): number {
+    return (kcal / Math.max(pick.kcalPer100g, 1)) * 100;
   }
 
-  private dishForKcal(recipe: RecipeSummary, kcal: number): DishEstimate {
+  private dishForKcal(pick: MenuPick, kcal: number): DishEstimate {
     const grams = Math.max(
       5,
-      Math.round(this.gramsForKcal(recipe, kcal) / 5) * 5,
+      Math.round(this.gramsForKcal(pick, kcal) / 5) * 5,
     );
 
-    return this.dishForGrams(recipe, grams);
+    return this.dishForGrams(pick, grams);
   }
 
-  private dishForGrams(recipe: RecipeSummary, grams: number): DishEstimate {
+  private dishForGrams(pick: MenuPick, grams: number): DishEstimate {
     const factor = grams / 100;
 
     return {
-      recipe,
+      pick,
       grams,
-      kcal: recipe.kcalPer100g * factor,
-      protein: recipe.proteinPer100g * factor,
-      fat: recipe.fatPer100g * factor,
-      carbs: recipe.carbsPer100g * factor,
+      kcal: pick.kcalPer100g * factor,
+      protein: pick.proteinPer100g * factor,
+      fat: pick.fatPer100g * factor,
+      carbs: pick.carbsPer100g * factor,
     };
   }
 }

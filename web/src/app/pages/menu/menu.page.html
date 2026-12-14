@@ -122,7 +122,9 @@
               @for (meal of group.dishes; track meal.recipeId) {
                 <div class="meal-row">
                   <span class="meal-recipe">{{ meal.recipeName }}</span>
-                  <span class="meal-grams">{{ round(meal.grams) }} г</span>
+                  <span class="meal-grams">
+                    {{ round(meal.grams) }} {{ meal.unit === 'Milliliter' ? 'мл' : 'г' }}
+                  </span>
                   <span class="meal-kcal">{{ round(meal.kcal) }} ккал</span>
                 </div>
               }

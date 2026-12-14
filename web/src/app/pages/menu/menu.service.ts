@@ -2,12 +2,13 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { MenuAllergen, MenuMeal, MenuResponse } from '../../core/api.models';
+import { FoodSummary, MenuAllergen, MenuMeal, MenuResponse } from '../../core/api.models';
 
-/** Одно блюдо своего меню для сохранения. */
+/** Одно блюдо своего меню для сохранения: рецепт или отдельный продукт. */
 export interface CustomMenuMealPayload {
   meal: MenuMeal;
-  recipeId: string;
+  kind: 'recipe' | 'food';
+  sourceId: string;
 }
 
 /** День своего меню для сохранения. */
@@ -23,6 +24,10 @@ export class MenuService {
 
   allergens(): Observable<{ items: MenuAllergen[] }> {
     return this.http.get<{ items: MenuAllergen[] }>(`${environment.apiUrl}/menu/allergens`);
+  }
+
+  foods(): Observable<{ items: FoodSummary[] }> {
+    return this.http.get<{ items: FoodSummary[] }>(`${environment.apiUrl}/menu/foods`);
   }
 
   generate(days: number, allergens: string[]): Observable<MenuResponse> {

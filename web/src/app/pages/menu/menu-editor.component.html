@@ -83,22 +83,25 @@
                 </span>
 
                 @if (recipeFor(meal).length === 0) {
-                  <span class="slot-empty">Выбрать блюдо</span>
+                  <span class="slot-empty">Выбрать блюдо или продукт</span>
                 } @else {
                   <div class="slot-items">
-                    @for (recipe of recipeFor(meal); track recipe.id) {
+                    @for (recipe of recipeFor(meal); track recipe.kind + recipe.id) {
                       <div class="slot-item">
+                        <span class="slot-kind">{{ recipe.kind === 'food' ? 'продукт' : 'рецепт' }}</span>
                         <span class="slot-name">{{ recipe.name }}</span>
                         <span class="slot-meta">
-                          ~{{ portionGrams(meal, recipe) | number: '1.0-0' }} г ·
-                          {{ recipe.kcalPer100g | number: '1.0-0' }} ккал / 100 г
+                          ~{{ portionGrams(meal, recipe) | number: '1.0-0' }}
+                          {{ recipe.isLiquid ? 'мл' : 'г' }} ·
+                          {{ recipe.kcalPer100g | number: '1.0-0' }} ккал / 100
+                          {{ recipe.isLiquid ? 'мл' : 'г' }}
                         </span>
                         <button
                           type="button"
                           class="slot-remove"
-                          title="Убрать блюдо"
-                          aria-label="Убрать блюдо"
-                          (click)="removeRecipe(meal, recipe.id, $event)"
+                          title="Убрать"
+                          aria-label="Убрать"
+                          (click)="removePick(meal, recipe.kind, recipe.id, $event)"
                         >
                           ×
                         </button>
@@ -136,6 +139,23 @@
           }
         </header>
 
+        <div class="source-tabs" role="group" aria-label="Что добавить">
+          <button
+            type="button"
+            [class.active]="sourceMode() === 'recipe'"
+            (click)="setSource('recipe')"
+          >
+            Рецепты
+          </button>
+          <button
+            type="button"
+            [class.active]="sourceMode() === 'food'"
+            (click)="setSource('food')"
+          >
+            Продукты
+          </button>
+        </div>
+
         <label class="picker-search">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="11" cy="11" r="6.5" />
@@ -143,7 +163,7 @@
           </svg>
           <input
             type="search"
-            placeholder="Найти рецепт"
+            [placeholder]="sourceMode() === 'recipe' ? 'Найти рецепт' : 'Найти продукт'"
             autocomplete="off"
             [value]="query()"
             (input)="onQuery($any($event.target).value)"
@@ -151,51 +171,90 @@
         </label>
 
         <div class="picker-tools">
-          <button type="button" class="link-button" (click)="toggleShowAll()">
-            {{ showAllRecipes() ? 'Только для этого приема' : 'Показать все рецепты' }}
-          </button>
+          @if (sourceMode() === 'recipe') {
+            <button type="button" class="link-button" (click)="toggleShowAll()">
+              {{ showAllRecipes() ? 'Только для этого приема' : 'Показать все рецепты' }}
+            </button>
+          } @else {
+            <span class="picker-hint small">Порция продукта: 100 г или 200 мл.</span>
+          }
         </div>
 
-        @if (recipesLoading()) {
-          <p class="picker-hint">Загружаю рецепты…</p>
-        } @else if (recipesError(); as message) {
-          <p class="error">{{ message }}</p>
-        } @else if (filteredRecipes().length === 0) {
-          <p class="picker-hint">
-            Для этого приема нет рецептов с такой меткой. Отметь рецепт меткой «{{ titles[activeMeal()] }}»
-            или покажи все рецепты.
-          </p>
-        } @else {
-          <div class="recipe-list">
-            @for (recipe of filteredRecipes(); track recipe.id) {
-              <button
-                type="button"
-                class="recipe-option"
-                [class.picked]="isActivePicked(recipe)"
-                (click)="pickRecipe(recipe)"
-              >
-                <span class="recipe-thumb">
-                  @if (recipe.photoDataUrl) {
-                    <img [src]="recipe.photoDataUrl!" [alt]="recipe.name" />
-                  } @else {
-                    <span class="thumb-letter">{{ recipe.name.charAt(0) }}</span>
-                  }
-                </span>
-
-                <span class="recipe-copy">
-                  <span class="recipe-name">{{ recipe.name }}</span>
-                  <span class="recipe-meta">
-                    {{ recipe.kcalPer100g | number: '1.0-0' }} ккал / 100 г
-                    @if (recipe.cookingMinutes !== null) {
-                      · {{ recipe.cookingMinutes }} мин
+        @if (sourceMode() === 'recipe') {
+          @if (recipesLoading()) {
+            <p class="picker-hint">Загружаю рецепты…</p>
+          } @else if (recipesError(); as message) {
+            <p class="error">{{ message }}</p>
+          } @else if (filteredRecipes().length === 0) {
+            <p class="picker-hint">
+              Для этого приема нет рецептов с такой меткой. Отметь рецепт меткой «{{ titles[activeMeal()] }}»
+              или покажи все рецепты.
+            </p>
+          } @else {
+            <div class="recipe-list">
+              @for (recipe of filteredRecipes(); track recipe.id) {
+                <button
+                  type="button"
+                  class="recipe-option"
+                  [class.picked]="isRecipePicked(recipe)"
+                  (click)="pickRecipe(recipe)"
+                >
+                  <span class="recipe-thumb">
+                    @if (recipe.photoDataUrl) {
+                      <img [src]="recipe.photoDataUrl!" [alt]="recipe.name" />
+                    } @else {
+                      <span class="thumb-letter">{{ recipe.name.charAt(0) }}</span>
                     }
                   </span>
-                </span>
 
-                <span class="recipe-add">{{ isActivePicked(recipe) ? '✓' : '+' }}</span>
-              </button>
-            }
-          </div>
+                  <span class="recipe-copy">
+                    <span class="recipe-name">{{ recipe.name }}</span>
+                    <span class="recipe-meta">
+                      {{ recipe.kcalPer100g | number: '1.0-0' }} ккал / 100 г
+                      @if (recipe.cookingMinutes !== null) {
+                        · {{ recipe.cookingMinutes }} мин
+                      }
+                    </span>
+                  </span>
+
+                  <span class="recipe-add">{{ isRecipePicked(recipe) ? '✓' : '+' }}</span>
+                </button>
+              }
+            </div>
+          }
+        } @else {
+          @if (foodsLoading()) {
+            <p class="picker-hint">Загружаю продукты…</p>
+          } @else if (foodsError(); as message) {
+            <p class="error">{{ message }}</p>
+          } @else if (filteredFoods().length === 0) {
+            <p class="picker-hint">Такого продукта в каталоге нет.</p>
+          } @else {
+            <div class="recipe-list">
+              @for (food of filteredFoods(); track food.id) {
+                <button
+                  type="button"
+                  class="recipe-option"
+                  [class.picked]="isFoodPicked(food)"
+                  (click)="pickFood(food)"
+                >
+                  <span class="recipe-thumb food-thumb">
+                    <span class="thumb-letter">{{ food.name.charAt(0) }}</span>
+                  </span>
+
+                  <span class="recipe-copy">
+                    <span class="recipe-name">{{ food.name }}</span>
+                    <span class="recipe-meta">
+                      {{ food.kcalPer100g | number: '1.0-0' }} ккал / 100
+                      {{ food.baseUnit === 'Milliliter' ? 'мл' : 'г' }}
+                    </span>
+                  </span>
+
+                  <span class="recipe-add">{{ isFoodPicked(food) ? '✓' : '+' }}</span>
+                </button>
+              }
+            </div>
+          }
         }
       </aside>
     </div>

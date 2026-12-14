@@ -1,7 +1,10 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
 using Norma.Api.Data;
+using Norma.Api.Data.Entities;
 using Norma.Api.Features.Auth;
+using Norma.Api.Features.Foods;
 using Norma.Core.Menu;
 
 namespace Norma.Api.Features.Menu;
@@ -28,6 +31,11 @@ public static class GenerateMenuEndpoint
             .RequireAuthorization();
 
         endpoints
+            .MapGet("/menu/foods", ListFoods)
+            .WithName("MenuFoods")
+            .RequireAuthorization();
+
+        endpoints
             .MapPost("/menu/custom", CustomMenuEndpoint.Handle)
             .WithName("BuildCustomMenu")
             .RequireAuthorization();
@@ -40,6 +48,29 @@ public static class GenerateMenuEndpoint
             AllergenCatalog.Supported
                 .Select(item => new MenuAllergenResponse(item.Code, item.Title))
                 .ToList()));
+
+    private static async Task<Ok<MenuFoodListResponse>> ListFoods(
+        NormaDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var foods = await db.Foods
+            .AsNoTracking()
+            .Include(food => food.Names)
+            .Take(500)
+            .ToListAsync(cancellationToken);
+
+        var items = foods
+            .OrderBy(FoodName, StringComparer.OrdinalIgnoreCase)
+            .Select(FoodSummary.FromFood)
+            .ToList();
+
+        return TypedResults.Ok(new MenuFoodListResponse(items));
+    }
+
+    private static string FoodName(Food food) =>
+        food.Names.FirstOrDefault(name => name.IsPrimary)?.Name
+        ?? food.Names.FirstOrDefault()?.Name
+        ?? "Продукт";
 
     private static async Task<Results<Ok<MenuResponse>, ValidationProblem, UnauthorizedHttpResult>> Handle(
         GenerateMenuRequest? request,

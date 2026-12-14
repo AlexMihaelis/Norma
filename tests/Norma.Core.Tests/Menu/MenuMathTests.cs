@@ -177,7 +177,7 @@ public sealed class MenuMathTests
         Assert.All(result.Days, day =>
         {
             Assert.Equal(4, day.Meals.Count);
-            Assert.Equal(4, day.Meals.Select(meal => meal.Dish.RecipeId).Distinct().Count());
+            Assert.Equal(4, day.Meals.Select(meal => meal.Dish.SourceId).Distinct().Count());
         });
     }
 
