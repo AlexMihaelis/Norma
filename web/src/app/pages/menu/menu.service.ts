@@ -30,8 +30,8 @@ export class MenuService {
     return this.http.get<{ items: FoodSummary[] }>(`${environment.apiUrl}/menu/foods`);
   }
 
-  generate(days: number, allergens: string[]): Observable<MenuResponse> {
-    return this.http.post<MenuResponse>(`${environment.apiUrl}/menu`, { days, allergens });
+  generate(days: number, allergens: string[], seed: number): Observable<MenuResponse> {
+    return this.http.post<MenuResponse>(`${environment.apiUrl}/menu`, { days, allergens, seed });
   }
 
   buildCustom(days: number, plan: CustomMenuDayPayload[]): Observable<MenuResponse> {

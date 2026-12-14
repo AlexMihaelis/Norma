@@ -2,8 +2,8 @@ using Norma.Api.Features.Foods;
 
 namespace Norma.Api.Features.Menu;
 
-/// <summary>Запрос генерации меню: на сколько дней и какие аллергены исключить.</summary>
-public sealed record GenerateMenuRequest(int? Days, IReadOnlyList<string>? Allergens);
+/// <summary>Запрос генерации меню: на сколько дней, какие аллергены исключить и seed для пересборки.</summary>
+public sealed record GenerateMenuRequest(int? Days, IReadOnlyList<string>? Allergens, int? Seed = null);
 
 /// <summary>Одно блюдо своего меню: прием, тип (рецепт или продукт) и id источника.</summary>
 public sealed record CustomMenuMealRequest(string? Meal, string? Kind, Guid? SourceId);

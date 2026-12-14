@@ -137,7 +137,8 @@ public static class GenerateMenuEndpoint
             recipes,
             target.Target!,
             days,
-            allergens));
+            allergens,
+            request?.Seed ?? 0));
 
         return TypedResults.Ok(MenuResponseMapper.ToResponse(result));
     }

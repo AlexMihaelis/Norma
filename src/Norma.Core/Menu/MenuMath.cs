@@ -43,7 +43,8 @@ public sealed record MenuRequest(
     IReadOnlyList<MenuRecipe> Recipes,
     MenuTarget Target,
     int Days,
-    IReadOnlyList<string> ExcludedAllergens);
+    IReadOnlyList<string> ExcludedAllergens,
+    int Seed = 0);
 
 /// <summary>Блюдо в меню: рецепт и подобранная граммовка.</summary>
 public sealed record MenuDish(
@@ -364,7 +365,7 @@ public static class MenuMath
 
             var best = candidates
                 .Select(recipe => new Choice(meal, recipe, MakeDish(recipe, slotKcal)))
-                .OrderBy(choice => SlotScore(choice, request.Target, share, usages))
+                .OrderBy(choice => SlotScore(choice, request.Target, share, usages, (uint)request.Seed))
                 .First();
 
             choices.Add(best);
@@ -379,7 +380,7 @@ public static class MenuMath
             for (var index = 0; index < choices.Count; index++)
             {
                 var current = choices[index];
-                var bestScore = DayScore(choices, request.Target, usages);
+                var bestScore = DayScore(choices, request.Target, usages, (uint)request.Seed);
                 var best = current;
 
                 foreach (var candidate in pools[current.Meal])
@@ -403,7 +404,7 @@ public static class MenuMath
 
                     choices[index] = proposed;
 
-                    var score = DayScore(choices, request.Target, usages);
+                    var score = DayScore(choices, request.Target, usages, (uint)request.Seed);
 
                     if (score < bestScore - 0.0001)
                     {
@@ -432,18 +433,22 @@ public static class MenuMath
         Choice choice,
         MenuTarget target,
         double share,
-        Dictionary<Guid, int> usages)
+        Dictionary<Guid, int> usages,
+        uint seed)
     {
         var expected = new Nutrition(target.ProteinG * share, target.FatG * share, target.CarbsG * share);
         var actual = new Nutrition(choice.Dish.ProteinG, choice.Dish.FatG, choice.Dish.CarbsG);
 
-        return MacroError(actual, expected) + RepeatPenalty(choice.Recipe.Id, usages);
+        return MacroError(actual, expected)
+            + RepeatPenalty(choice.Recipe.Id, usages)
+            + Jitter(choice.Recipe.Id, seed);
     }
 
     private static double DayScore(
         IReadOnlyList<Choice> choices,
         MenuTarget target,
-        Dictionary<Guid, int> usages)
+        Dictionary<Guid, int> usages,
+        uint seed)
     {
         var totals = Totals(choices.Select(choice => choice.Dish));
 
@@ -456,8 +461,34 @@ public static class MenuMath
             new Nutrition(target.ProteinG, target.FatG, target.CarbsG));
 
         var repeatPenalty = choices.Sum(choice => RepeatPenalty(choice.Recipe.Id, usages));
+        var jitter = choices.Sum(choice => Jitter(choice.Recipe.Id, seed));
 
-        return kcalError * 0.5 + macroError + repeatPenalty;
+        return kcalError * 0.5 + macroError + repeatPenalty + jitter;
+    }
+
+    /// <summary>
+    /// Небольшой детерминированный разброс: при «Пересобрать» новый seed дает
+    /// другой вариант меню, но не ломает подбор под коридор.
+    /// </summary>
+    private static double Jitter(Guid recipeId, uint seed)
+    {
+        if (seed == 0)
+        {
+            return 0;
+        }
+
+        var hash = 2166136261u;
+
+        foreach (var value in recipeId.ToByteArray())
+        {
+            hash ^= value;
+            hash *= 16777619u;
+        }
+
+        hash ^= seed;
+        hash *= 16777619u;
+
+        return (hash % 1000) / 1000.0 * 0.04;
     }
 
     private static double RepeatPenalty(Guid recipeId, Dictionary<Guid, int> usages) =>

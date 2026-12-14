@@ -110,7 +110,7 @@ export class MenuPage implements OnInit {
     this.busy.set(true);
     this.error.set(null);
 
-    this.menus.generate(this.days(), this.selectedAllergens()).subscribe({
+    this.menus.generate(this.days(), this.selectedAllergens(), this.nextSeed()).subscribe({
       next: (menu) => {
         this.busy.set(false);
         this.menu.set(menu);
@@ -147,6 +147,11 @@ export class MenuPage implements OnInit {
 
   protected round(value: number | null | undefined): string {
     return value === null || value === undefined ? '—' : Math.round(value).toLocaleString('ru-RU');
+  }
+
+  /** Новый seed на каждую сборку, чтобы «Пересобрать» давало другой вариант. */
+  private nextSeed(): number {
+    return Math.floor(Math.random() * 2_000_000_000) + 1;
   }
 
   protected unitLabel(unit: string): string {
