@@ -30,6 +30,8 @@ using Norma.Api.Features.Favorites.DeleteFavorite;
 using Norma.Api.Features.Favorites.ListFavorites;
 using Norma.Api.Features.Foods.CreateFood;
 using Norma.Api.Features.Foods.GetFoodSuggestions;
+using Norma.Api.Features.Foods.LookupBarcode;
+using Norma.Api.Features.Foods.OpenFoodFacts;
 using Norma.Api.Features.Foods.Portions;
 using Norma.Api.Features.Foods.SearchFoods;
 using Norma.Api.Features.Health;
@@ -133,6 +135,22 @@ public static class ApiHost
             ?? DevelopmentConnectionString;
 
         builder.Services.AddDbContext<NormaDbContext>(options => options.UseNpgsql(connectionString));
+
+        // Open Food Facts по штрихкоду: только этот срез ходит во внешнюю сеть.
+        // Адрес вынесен в конфигурацию, чтобы в тестах и локально его можно было
+        // подменить, не трогая код.
+        var openFoodFactsUrl = builder.Configuration["OpenFoodFacts:BaseUrl"]
+            ?? "https://world.openfoodfacts.org/";
+
+        builder.Services
+            .AddHttpClient<IOpenFoodFactsClient, OpenFoodFactsClient>(client =>
+            {
+                client.BaseAddress = new Uri(openFoodFactsUrl.EndsWith('/') ? openFoodFactsUrl : openFoodFactsUrl + "/");
+                client.Timeout = TimeSpan.FromSeconds(10);
+                client.DefaultRequestHeaders.TryAddWithoutValidation(
+                    "User-Agent",
+                    "Norma/1.0 (nutrition diary; https://github.com/AlexMihaelis/Norma)");
+            });
 
         // Стартовый набор продуктов: только Development и по флагу, чтобы не лить
         // данные в тестовые и продуктовые базы. Повторный запуск ничего не дублирует.
@@ -249,6 +267,7 @@ public static class ApiHost
         api.MapHealth();
         api.MapPlan();
         api.MapSearchFoods();
+        api.MapLookupBarcode();
         api.MapFoodSuggestions();
         api.MapCreateFood();
         api.MapListPortions();

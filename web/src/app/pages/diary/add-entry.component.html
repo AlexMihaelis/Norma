@@ -15,6 +15,38 @@
       />
     </label>
 
+    <div class="barcode">
+      <div class="barcode-row">
+        <label class="barcode-field">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 5v14M8 5v14M11 5v14M14 5v14M18 5v14M20 5v14" />
+          </svg>
+          <input
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            maxlength="20"
+            placeholder="Штрихкод товара"
+            [value]="barcodeText()"
+            (input)="onBarcode($any($event.target).value)"
+            (keydown.enter)="lookupBarcode()"
+          />
+        </label>
+        <button
+          type="button"
+          class="barcode-button"
+          [disabled]="barcodeBusy()"
+          (click)="lookupBarcode()"
+        >
+          {{ barcodeBusy() ? 'Ищу…' : 'Найти' }}
+        </button>
+      </div>
+      <p class="barcode-hint">Данные о товарах: Open Food Facts (ODbL)</p>
+      @if (barcodeError(); as message) {
+        <p class="error">{{ message }}</p>
+      }
+    </div>
+
     @if (selected(); as option) {
       <div class="picked">
         <div class="picked-head">

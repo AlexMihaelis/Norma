@@ -76,6 +76,11 @@ export class AddEntryComponent implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  /** Поиск по штрихкоду через Open Food Facts (с кэшем на сервере). */
+  protected readonly barcodeText = signal('');
+  protected readonly barcodeBusy = signal(false);
+  protected readonly barcodeError = signal<string | null>(null);
+
   /** Быстрые граммовки: чаще всего пишут 50, 100, 150 или 200. */
   protected readonly quickQuantities = [50, 100, 150, 200];
 
@@ -185,6 +190,40 @@ export class AddEntryComponent implements OnInit {
   /** Enter в поле поиска: не ждем дебаунса, ищем сразу. */
   protected searchNow(): void {
     this.queries.next(this.query());
+  }
+
+  protected onBarcode(raw: string): void {
+    this.barcodeText.set(raw);
+    this.barcodeError.set(null);
+  }
+
+  /** Штрихкод: цифры 8-14, потом запрос в /foods/barcode. */
+  protected lookupBarcode(): void {
+    if (this.barcodeBusy()) {
+      return;
+    }
+
+    const digits = this.barcodeText().replace(/\D/g, '');
+
+    if (digits.length < 8 || digits.length > 14) {
+      this.barcodeError.set('Штрихкод должен содержать от 8 до 14 цифр.');
+      return;
+    }
+
+    this.barcodeBusy.set(true);
+    this.barcodeError.set(null);
+
+    this.diary.lookupBarcode(digits).subscribe({
+      next: (food) => {
+        this.barcodeBusy.set(false);
+        this.barcodeText.set('');
+        this.pick(this.fromFood(food));
+      },
+      error: (error: HttpErrorResponse) => {
+        this.barcodeBusy.set(false);
+        this.barcodeError.set(describeProblem(error));
+      },
+    });
   }
 
   protected pick(option: PickOption): void {

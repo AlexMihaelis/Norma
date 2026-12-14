@@ -57,6 +57,11 @@ export class DiaryService {
     });
   }
 
+  /** Продукт по штрихкоду: сервер ищет в кэше, затем в Open Food Facts. */
+  lookupBarcode(barcode: string): Observable<FoodSummary> {
+    return this.http.get<FoodSummary>(`${environment.apiUrl}/foods/barcode/${barcode}`);
+  }
+
   /** Избранные продукты: из них собирается блок «часто выбираемое» в окне добавления. */
   favorites(): Observable<FavoriteListResponse> {
     return this.http.get<FavoriteListResponse>(`${environment.apiUrl}/favorites`);
