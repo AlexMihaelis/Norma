@@ -34,9 +34,27 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
   String? _error;
   String? _avatarDataUrl;
   DateTime? _birthDate;
+  int? _birthDay;
+  int? _birthMonth;
+  int? _birthYear;
   String _sex = 'Female';
   String _activity = 'Sedentary';
   String _goal = 'Maintain';
+
+  static const _months = [
+    'Январь',
+    'Февраль',
+    'Март',
+    'Апрель',
+    'Май',
+    'Июнь',
+    'Июль',
+    'Август',
+    'Сентябрь',
+    'Октябрь',
+    'Ноябрь',
+    'Декабрь',
+  ];
 
   @override
   void initState() {
@@ -71,9 +89,16 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
         _birthDate = profile.birthDate == null
             ? null
             : parseIsoDate(profile.birthDate!);
+        _birthDay = _birthDate?.day;
+        _birthMonth = _birthDate?.month;
+        _birthYear = _birthDate?.year;
         _height.text = _textNumber(profile.heightCm);
         _targetWeight.text = _textNumber(profile.targetWeightKg);
         _kgPerWeek.text = _textNumber(profile.kgPerWeek);
+      }
+
+      if (widget.onboarding && _kgPerWeek.text.isEmpty) {
+        _kgPerWeek.text = '0,25';
       }
 
       if (weights.items.isNotEmpty) {
@@ -303,20 +328,93 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
           style: mutedStyle(context, size: 12, weight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
-        OutlinedButton.icon(
-          onPressed: _pickBirthDate,
-          icon: const Icon(Icons.cake_outlined),
-          label: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              _birthDate == null
-                  ? 'Выбрать дату'
-                  : '${_birthDate!.day.toString().padLeft(2, '0')}.${_birthDate!.month.toString().padLeft(2, '0')}.${_birthDate!.year}',
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 1,
+              child: DropdownButtonFormField<int>(
+                key: ValueKey('birth-day-${_daysInMonth()}-${_birthDay ?? 0}'),
+                initialValue: _birthDay,
+                isExpanded: true,
+                style: const TextStyle(fontSize: 12),
+                decoration: const InputDecoration(
+                  labelText: 'День',
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 14,
+                  ),
+                ),
+                items: [
+                  for (var day = 1; day <= _daysInMonth(); day++)
+                    DropdownMenuItem(value: day, child: Text('$day')),
+                ],
+                onChanged: (value) {
+                  setState(() {
+                    _birthDay = value;
+                    _applyBirthDate();
+                  });
+                },
+              ),
             ),
-          ),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-          ),
+            const SizedBox(width: 6),
+            Expanded(
+              flex: 2,
+              child: DropdownButtonFormField<int>(
+                key: ValueKey('birth-month-${_birthMonth ?? 0}'),
+                initialValue: _birthMonth,
+                isExpanded: true,
+                style: const TextStyle(fontSize: 12),
+                decoration: const InputDecoration(
+                  labelText: 'Месяц',
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 14,
+                  ),
+                ),
+                items: [
+                  for (var month = 1; month <= 12; month++)
+                    DropdownMenuItem(
+                      value: month,
+                      child: Text(_months[month - 1]),
+                    ),
+                ],
+                onChanged: (value) {
+                  setState(() {
+                    _birthMonth = value;
+                    _applyBirthDate();
+                  });
+                },
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              flex: 1,
+              child: DropdownButtonFormField<int>(
+                key: ValueKey('birth-year-${_birthYear ?? 0}'),
+                initialValue: _birthYear,
+                isExpanded: true,
+                style: const TextStyle(fontSize: 12),
+                decoration: const InputDecoration(
+                  labelText: 'Год',
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 14,
+                  ),
+                ),
+                items: [
+                  for (var year = DateTime.now().year; year >= 1900; year--)
+                    DropdownMenuItem(value: year, child: Text('$year')),
+                ],
+                onChanged: (value) {
+                  setState(() {
+                    _birthYear = value;
+                    _applyBirthDate();
+                  });
+                },
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 14),
         TextField(
@@ -381,13 +479,38 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        TextField(
-          controller: _kgPerWeek,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            labelText: 'Темп, кг в неделю',
-            hintText: '0,25',
-          ),
+        Row(
+          children: [
+            IconButton(
+              onPressed: (_parse(_kgPerWeek) ?? 0) <= 0
+                  ? null
+                  : () => _changePace(-1),
+              icon: const Icon(Icons.remove_circle_outline_rounded),
+              tooltip: 'Меньше на 0,05',
+            ),
+            Expanded(
+              child: TextField(
+                controller: _kgPerWeek,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                textAlign: TextAlign.center,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  labelText: 'Темп, кг в неделю',
+                  hintText: '0,25',
+                  suffixText: 'кг/нед',
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: (_parse(_kgPerWeek) ?? 0) >= 1.5
+                  ? null
+                  : () => _changePace(1),
+              icon: const Icon(Icons.add_circle_outline_rounded),
+              tooltip: 'Больше на 0,05',
+            ),
+          ],
         ),
         const SizedBox(height: 14),
         TextField(
@@ -432,15 +555,32 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     );
   }
 
-  Future<void> _pickBirthDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _birthDate ?? DateTime(2000, 1, 1),
-      firstDate: DateTime(1900),
-      lastDate: now,
-    );
-    if (picked != null) setState(() => _birthDate = picked);
+  int _daysInMonth() {
+    final year = _birthYear ?? DateTime.now().year;
+    final month = _birthMonth ?? 1;
+    return DateTime(year, month + 1, 0).day;
+  }
+
+  void _applyBirthDate() {
+    if (_birthDay == null || _birthMonth == null || _birthYear == null) {
+      _birthDate = null;
+      return;
+    }
+
+    final maxDay = DateTime(_birthYear!, _birthMonth! + 1, 0).day;
+    if (_birthDay! > maxDay) {
+      _birthDay = maxDay;
+    }
+
+    _birthDate = DateTime(_birthYear!, _birthMonth!, _birthDay!);
+  }
+
+  void _changePace(int direction) {
+    final current = _parse(_kgPerWeek) ?? 0;
+    final next = (current + direction * 0.05).clamp(0.0, 1.5);
+    final rounded = (next * 20).round() / 20;
+    _kgPerWeek.text = rounded.toStringAsFixed(2).replaceAll('.', ',');
+    setState(() {});
   }
 
   Future<void> _pickAvatar() async {

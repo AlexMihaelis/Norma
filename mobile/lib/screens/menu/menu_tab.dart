@@ -7,6 +7,7 @@ import '../../core/app_state.dart';
 import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
+import 'menu_custom_screen.dart';
 
 class MenuTab extends StatefulWidget {
   const MenuTab({super.key});
@@ -67,6 +68,21 @@ class _MenuTabState extends State<MenuTab> {
     }
   }
 
+  Future<void> _openCustomMenu() async {
+    final result = await Navigator.of(context).push<MenuResponse>(
+      MaterialPageRoute<MenuResponse>(
+        builder: (_) => MenuCustomScreen(days: _days),
+      ),
+    );
+
+    if (result != null && mounted) {
+      setState(() {
+        _menu = result;
+        _error = null;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(
@@ -122,6 +138,15 @@ class _MenuTabState extends State<MenuTab> {
                           ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _busy ? null : _openCustomMenu,
+                  icon: const Icon(Icons.edit_note_rounded),
+                  label: const Text('Составить своё меню'),
+                ),
               ),
               if (_allergens.isNotEmpty) ...[
                 const SizedBox(height: 16),

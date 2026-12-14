@@ -121,6 +121,60 @@ class NormaApi {
     Map<String, dynamic>.from(await client.get('/recipes') as Map),
   );
 
+  Future<RecipeDetail> recipe(String id) async => RecipeDetail.fromJson(
+    Map<String, dynamic>.from(await client.get('/recipes/$id') as Map),
+  );
+
+  Future<void> setRecipeFavorite(String id, bool favorite) async {
+    await client.put('/recipes/$id/favorite', body: {'isFavorite': favorite});
+  }
+
+  Future<FoodSearchResponse> searchFoods(String query) async =>
+      FoodSearchResponse.fromJson(
+        Map<String, dynamic>.from(
+          await client.get('/foods/search', query: {'q': query}) as Map,
+        ),
+      );
+
+  Future<void> addDiaryEntry({
+    required String meal,
+    required String date,
+    required double quantity,
+    String? foodId,
+    String? recipeId,
+  }) async {
+    await client.post(
+      '/diary',
+      body: {
+        'meal': meal,
+        'date': date,
+        'quantity': quantity,
+        'foodId': ?foodId,
+        'recipeId': ?recipeId,
+      },
+    );
+  }
+
+  Future<List<FoodSummary>> menuFoods() async {
+    final payload = Map<String, dynamic>.from(
+      await client.get('/menu/foods') as Map,
+    );
+    return ((payload['items'] as List?) ?? [])
+        .whereType<Map>()
+        .map((item) => FoodSummary.fromJson(Map<String, dynamic>.from(item)))
+        .toList();
+  }
+
+  Future<MenuResponse> customMenu(
+    int days,
+    List<Map<String, dynamic>> plan,
+  ) async => MenuResponse.fromJson(
+    Map<String, dynamic>.from(
+      await client.post('/menu/custom', body: {'days': days, 'plan': plan})
+          as Map,
+    ),
+  );
+
   Future<List<MenuAllergen>> menuAllergens() async {
     final payload = Map<String, dynamic>.from(
       await client.get('/menu/allergens') as Map,

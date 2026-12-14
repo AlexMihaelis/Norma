@@ -349,6 +349,129 @@ const activityKindTitles = <String, String>{
   'DownhillSkiing': 'Горные лыжи',
 };
 
+class FoodSummary {
+  FoodSummary({
+    required this.id,
+    required this.name,
+    required this.baseUnit,
+    required this.kcalPer100g,
+    required this.proteinPer100g,
+    required this.fatPer100g,
+    required this.carbsPer100g,
+  });
+
+  factory FoodSummary.fromJson(Map<String, dynamic> json) => FoodSummary(
+    id: '${json['id']}',
+    name: '${json['name']}',
+    baseUnit: '${json['baseUnit'] ?? 'Gram'}',
+    kcalPer100g: _double(json['kcalPer100g']),
+    proteinPer100g: _double(json['proteinPer100g']),
+    fatPer100g: _double(json['fatPer100g']),
+    carbsPer100g: _double(json['carbsPer100g']),
+  );
+
+  final String id;
+  final String name;
+  final String baseUnit;
+  final double kcalPer100g;
+  final double proteinPer100g;
+  final double fatPer100g;
+  final double carbsPer100g;
+}
+
+class FoodSearchResponse {
+  FoodSearchResponse({required this.items});
+
+  factory FoodSearchResponse.fromJson(Map<String, dynamic> json) =>
+      FoodSearchResponse(
+        items: ((json['items'] as List?) ?? [])
+            .whereType<Map>()
+            .map(
+              (item) => FoodSummary.fromJson(Map<String, dynamic>.from(item)),
+            )
+            .toList(),
+      );
+
+  final List<FoodSummary> items;
+}
+
+class RecipeIngredient {
+  RecipeIngredient({
+    required this.foodId,
+    required this.name,
+    required this.grams,
+    required this.kcal,
+  });
+
+  factory RecipeIngredient.fromJson(Map<String, dynamic> json) =>
+      RecipeIngredient(
+        foodId: '${json['foodId']}',
+        name: '${json['name']}',
+        grams: _double(json['grams']),
+        kcal: _double(json['kcal']),
+      );
+
+  final String foodId;
+  final String name;
+  final double grams;
+  final double kcal;
+}
+
+class RecipeDetail {
+  RecipeDetail({
+    required this.id,
+    required this.name,
+    required this.grams,
+    required this.kcalPer100g,
+    required this.proteinPer100g,
+    required this.fatPer100g,
+    required this.carbsPer100g,
+    required this.kcal,
+    required this.tags,
+    required this.cookingMinutes,
+    required this.instructions,
+    required this.ingredients,
+    required this.isFavorite,
+  });
+
+  factory RecipeDetail.fromJson(Map<String, dynamic> json) => RecipeDetail(
+    id: '${json['id']}',
+    name: '${json['name']}',
+    grams: _double(json['grams']),
+    kcalPer100g: _double(json['kcalPer100g']),
+    proteinPer100g: _double(json['proteinPer100g']),
+    fatPer100g: _double(json['fatPer100g']),
+    carbsPer100g: _double(json['carbsPer100g']),
+    kcal: _double(json['kcal']),
+    tags: _strings(json['tags']),
+    cookingMinutes: json['cookingMinutes'] == null
+        ? null
+        : _int(json['cookingMinutes']),
+    instructions: json['instructions'] as String?,
+    ingredients: ((json['ingredients'] as List?) ?? [])
+        .whereType<Map>()
+        .map(
+          (item) => RecipeIngredient.fromJson(Map<String, dynamic>.from(item)),
+        )
+        .toList(),
+    isFavorite: json['isFavorite'] == true,
+  );
+
+  final String id;
+  final String name;
+  final double grams;
+  final double kcalPer100g;
+  final double proteinPer100g;
+  final double fatPer100g;
+  final double carbsPer100g;
+  final double kcal;
+  final List<String> tags;
+  final int? cookingMinutes;
+  final String? instructions;
+  final List<RecipeIngredient> ingredients;
+  final bool isFavorite;
+}
+
 class RecipeSummary {
   RecipeSummary({
     required this.id,

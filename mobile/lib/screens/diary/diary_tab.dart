@@ -5,6 +5,8 @@ import '../../core/app_state.dart';
 import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
+import '../../widgets/nutrition_ring.dart';
+import 'add_entry_sheet.dart';
 
 class DiaryTab extends StatefulWidget {
   const DiaryTab({super.key});
@@ -16,6 +18,7 @@ class DiaryTab extends StatefulWidget {
 class _DiaryTabState extends State<DiaryTab> {
   DateTime _date = DateTime.now();
   DiaryDay? _day;
+  Plan? _plan;
   bool _loading = true;
   String? _error;
 
@@ -33,10 +36,14 @@ class _DiaryTabState extends State<DiaryTab> {
     });
 
     try {
-      final day = await api.diary(isoDate(_date));
+      final values = await Future.wait<dynamic>([
+        api.diary(isoDate(_date)),
+        api.planIfReady(),
+      ]);
       if (!mounted) return;
       setState(() {
-        _day = day;
+        _day = values[0] as DiaryDay;
+        _plan = values[1] as Plan?;
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -67,6 +74,46 @@ class _DiaryTabState extends State<DiaryTab> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(error.message)));
     }
+  }
+
+  Future<void> _openAdd(String meal) async {
+    final added = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => AddEntrySheet(meal: meal, date: isoDate(_date)),
+    );
+
+    if (added == true) await _load();
+  }
+
+  Widget _macroLine(
+    BuildContext context,
+    String title,
+    double grams,
+    Color color,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 7),
+          Expanded(child: Text(title, style: mutedStyle(context, size: 12))),
+          Text(
+            '${number0(grams)} г',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -144,6 +191,15 @@ class _DiaryTabState extends State<DiaryTab> {
                   AppCard(
                     child: Row(
                       children: [
+                        NutritionRing(
+                          kcal: _day?.totals.kcal ?? 0,
+                          protein: _day?.totals.protein ?? 0,
+                          fat: _day?.totals.fat ?? 0,
+                          carbs: _day?.totals.carbs ?? 0,
+                          size: 132,
+                          strokeWidth: 14,
+                        ),
+                        const SizedBox(width: 16),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,30 +208,45 @@ class _DiaryTabState extends State<DiaryTab> {
                                 'Съедено за день',
                                 style: mutedStyle(context, size: 12),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${number0(_day?.totals.kcal ?? 0)} ккал',
-                                style: titleStyle(context, size: 28),
+                              const SizedBox(height: 8),
+                              _macroLine(
+                                context,
+                                'Белки',
+                                _day?.totals.protein ?? 0,
+                                NormaColors.protein,
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Б ${number0(_day?.totals.protein ?? 0)} · Ж ${number0(_day?.totals.fat ?? 0)} · У ${number0(_day?.totals.carbs ?? 0)}',
-                                style: mutedStyle(context, size: 12),
+                              _macroLine(
+                                context,
+                                'Жиры',
+                                _day?.totals.fat ?? 0,
+                                NormaColors.fat,
                               ),
+                              _macroLine(
+                                context,
+                                'Углеводы',
+                                _day?.totals.carbs ?? 0,
+                                NormaColors.carbs,
+                              ),
+                              if (_plan != null) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Цель ${number0(_plan!.targetKcal)} ккал',
+                                  style: mutedStyle(context, size: 11),
+                                ),
+                              ],
                             ],
                           ),
-                        ),
-                        const Icon(
-                          Icons.local_fire_department_rounded,
-                          color: NormaColors.fat,
-                          size: 36,
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 12),
                   for (final meal in _day?.meals ?? const <DiaryMeal>[]) ...[
-                    _MealCard(meal: meal, onDelete: _delete),
+                    _MealCard(
+                      meal: meal,
+                      onDelete: _delete,
+                      onAdd: () => _openAdd(meal.kind),
+                    ),
                     const SizedBox(height: 10),
                   ],
                   if ((_day?.meals.isEmpty ?? false))
@@ -195,10 +266,15 @@ class _DiaryTabState extends State<DiaryTab> {
 }
 
 class _MealCard extends StatelessWidget {
-  const _MealCard({required this.meal, required this.onDelete});
+  const _MealCard({
+    required this.meal,
+    required this.onDelete,
+    required this.onAdd,
+  });
 
   final DiaryMeal meal;
   final ValueChanged<DiaryEntry> onDelete;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +282,7 @@ class _MealCard extends StatelessWidget {
     final title = mealTitle(meal.kind);
 
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(16, 14, 10, 12),
+      padding: const EdgeInsets.fromLTRB(16, 10, 8, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -219,9 +295,15 @@ class _MealCard extends StatelessWidget {
                 '${number0(meal.totals.kcal)} ккал',
                 style: mutedStyle(context, size: 12, weight: FontWeight.w600),
               ),
+              IconButton(
+                onPressed: onAdd,
+                icon: const Icon(Icons.add_circle_rounded),
+                color: NormaColors.violet,
+                tooltip: 'Добавить в $title',
+              ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 2),
           if (meal.items.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),

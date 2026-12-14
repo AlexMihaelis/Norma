@@ -5,6 +5,7 @@ import '../../core/app_state.dart';
 import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
+import 'recipe_detail_screen.dart';
 
 class RecipesTab extends StatefulWidget {
   const RecipesTab({super.key});
@@ -121,6 +122,11 @@ class _RecipeCard extends StatelessWidget {
 
     return AppCard(
       padding: const EdgeInsets.all(14),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => RecipeDetailScreen(recipeId: recipe.id),
+        ),
+      ),
       child: Row(
         children: [
           Container(
