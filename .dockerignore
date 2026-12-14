@@ -1,0 +1,13 @@
+.git
+.gitignore
+.idea
+.tmp-*
+data
+design
+design-local-locked
+docs
+tests
+tools
+web
+**/bin
+**/obj

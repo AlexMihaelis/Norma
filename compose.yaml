@@ -20,5 +20,38 @@ services:
       timeout: 3s
       retries: 10
 
+  api:
+    image: norma-api
+    build:
+      context: .
+      dockerfile: src/Norma.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      # Локальный стенд целиком: Development включает миграции и стартовые
+      # наборы продуктов и рецептов на старте. В продакшене environment должен
+      # быть Production, а миграции - отдельным шагом деплоя.
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Norma: "Host=db;Port=5432;Database=norma;Username=norma;Password=norma_dev_password"
+      Jwt__Key: "norma-dev-only-signing-key-0123456789abcdef"
+      Database__MigrateOnStartup: "true"
+      Database__SeedFoodsOnStartup: "true"
+      Database__SeedRecipesOnStartup: "true"
+    ports:
+      - "5150:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: norma-web
+    build:
+      context: web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "4200:80"
+    depends_on:
+      - api
+
 volumes:
   db-data:
