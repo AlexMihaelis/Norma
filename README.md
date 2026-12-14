@@ -104,7 +104,8 @@ flutter pub get
 flutter run -d chrome --web-port 4300
 ```
 
-CORS для `4300` добавлен в `Web:AllowedOrigins`. Для Android-эмулятора нужен
+CORS в Development разрешает любой `localhost`/`127.0.0.1` порт, поэтому Flutter
+web можно запускать не только на `4300`. Для Android-эмулятора нужен
 Android Studio с Android SDK; адрес API там автоматически `10.0.2.2:5150`.
 
 ## Тесты

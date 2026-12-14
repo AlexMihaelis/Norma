@@ -186,14 +186,29 @@ public static class ApiHost
         builder.Services.AddSingleton<JwtTokenIssuer>();
         builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 
-        // Браузер ходит в API с другого адреса (Angular dev server), поэтому нужен
-        // CORS. Список источников - из конфигурации: в проде там домен приложения.
+        // Браузер ходит в API с другого адреса (Angular или Flutter web), поэтому
+        // нужен CORS. В Development разрешаем любой localhost-порт - dev-серверы
+        // часто поднимаются на случайном порту; в проде список только из конфигурации.
         var allowedOrigins = builder.Configuration.GetSection("Web:AllowedOrigins").Get<string[]>()
             ?? ["http://localhost:4200"];
 
         builder.Services.AddCors(options => options.AddPolicy(
             WebCorsPolicy.Name,
-            policy => policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
+            policy =>
+            {
+                policy.AllowAnyHeader().AllowAnyMethod();
+
+                if (builder.Environment.IsDevelopment())
+                {
+                    policy.SetIsOriginAllowed(origin =>
+                        Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+                        && (uri.Host is "localhost" or "127.0.0.1" or "::1" or "[::1]"));
+                }
+                else
+                {
+                    policy.WithOrigins(allowedOrigins);
+                }
+            }));
 
         builder.Services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

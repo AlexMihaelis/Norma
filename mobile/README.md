@@ -25,7 +25,9 @@
    dotnet run --project src/Norma.Api
    ```
    API должен отвечать на `http://localhost:5150/api/v1/health`. После изменения
-   `appsettings.json` (CORS для порта 4300) API нужно перезапустить.
+   `appsettings.json` или CORS API нужно перезапустить. В Development разрешен
+   любой порт на `localhost`/`127.0.0.1`, поэтому Flutter web можно запускать
+   не только на 4300.
 2. В терминале из папки `mobile`:
    ```powershell
    flutter pub get
