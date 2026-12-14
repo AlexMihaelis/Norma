@@ -19,4 +19,10 @@ public sealed class User
     public byte[]? AvatarBytes { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>
+    /// Стартовые рецепты уже загружены этому пользователю. Отметка не дает им
+    /// вернуться, если человек удалил часть или все рецепты.
+    /// </summary>
+    public bool StarterRecipesSeeded { get; set; }
 }

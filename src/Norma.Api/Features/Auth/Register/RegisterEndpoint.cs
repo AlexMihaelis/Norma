@@ -3,8 +3,10 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Norma.Api.Data;
 using Norma.Api.Data.Entities;
+using Norma.Api.Data.Seeding;
 
 namespace Norma.Api.Features.Auth.Register;
 
@@ -29,6 +31,8 @@ public static class RegisterEndpoint
         IPasswordHasher<User> passwordHasher,
         JwtTokenIssuer tokens,
         TimeProvider clock,
+        IConfiguration configuration,
+        ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
@@ -71,6 +75,17 @@ public static class RegisterEndpoint
 
         db.Users.Add(entity);
         await db.SaveChangesAsync(cancellationToken);
+
+        // В Development новому пользователю сразу кладем стартовые рецепты:
+        // иначе до следующего перезапуска API список рецептов был бы пустым.
+        if (configuration.GetValue<bool>("Database:SeedRecipesOnStartup"))
+        {
+            await RecipeSeeder.SeedAsync(
+                db,
+                clock,
+                loggerFactory.CreateLogger("RecipeSeed"),
+                cancellationToken);
+        }
 
         var token = tokens.Issue(entity.Id, entity.Email);
 

@@ -142,6 +142,13 @@ public static class ApiHost
             builder.Services.AddHostedService<FoodSeedHostedService>();
         }
 
+        // Стартовые рецепты: каждому пользователю один раз, после загрузки продуктов.
+        if (builder.Environment.IsDevelopment()
+            && builder.Configuration.GetValue<bool>("Database:SeedRecipesOnStartup"))
+        {
+            builder.Services.AddHostedService<RecipeSeedHostedService>();
+        }
+
         var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
             ?? new JwtOptions();
 
