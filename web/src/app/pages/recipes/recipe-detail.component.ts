@@ -25,6 +25,8 @@ export class RecipeDetailComponent {
   readonly recipe = input.required<Recipe>();
   /** Подписи меток: код с сервера на русский переводит только справочник. */
   readonly titles = input.required<Record<string, string>>();
+  /** Страница по ссылке только смотрит: редактирование и удаление скрыты. */
+  readonly allowManagement = input(true);
 
   /** Список изменился: избранное, правка или удаление. */
   readonly changed = output<void>();
@@ -41,6 +43,15 @@ export class RecipeDetailComponent {
   protected readonly confirmDelete = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly shareBusy = signal(false);
+  protected readonly shareNotice = signal<string | null>(null);
+
+  /** Может ли текущий пользователь записать блюдо в дневник. */
+  protected readonly canUse = computed(() => {
+    const recipe = this.current();
+
+    return recipe !== null && (recipe.isOwn || recipe.isPublic);
+  });
 
   protected readonly tagList = computed(() => {
     const recipe = this.current();
@@ -116,6 +127,69 @@ export class RecipeDetailComponent {
 
   protected openAdd(): void {
     this.addOpen.set(true);
+  }
+
+  /** Ссылка «поделиться»: сервер отдает прежнюю или создает новую. */
+  protected share(): void {
+    const recipe = this.current();
+
+    if (!recipe || this.shareBusy()) {
+      return;
+    }
+
+    this.shareBusy.set(true);
+    this.shareNotice.set(null);
+    this.error.set(null);
+
+    this.recipes.share(recipe.id).subscribe({
+      next: (response) => {
+        const url = `${location.origin}/shared/recipe/${response.token}`;
+
+        this.current.set({ ...recipe, hasShareLink: true });
+        this.copy(url);
+        this.shareBusy.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.shareBusy.set(false);
+        this.error.set(describeProblem(error));
+      },
+    });
+  }
+
+  /** Отзыв ссылки: старый адрес перестает открываться у всех. */
+  protected revokeShare(): void {
+    const recipe = this.current();
+
+    if (!recipe || this.shareBusy()) {
+      return;
+    }
+
+    this.shareBusy.set(true);
+    this.shareNotice.set(null);
+
+    this.recipes.revokeShare(recipe.id).subscribe({
+      next: () => {
+        this.current.set({ ...recipe, hasShareLink: false });
+        this.shareBusy.set(false);
+        this.shareNotice.set('Ссылка отозвана - по старому адресу рецепт больше не открыть.');
+      },
+      error: (error: HttpErrorResponse) => {
+        this.shareBusy.set(false);
+        this.error.set(describeProblem(error));
+      },
+    });
+  }
+
+  private copy(url: string): void {
+    if (!navigator.clipboard) {
+      this.shareNotice.set(`Скопируй ссылку вручную: ${url}`);
+      return;
+    }
+
+    navigator.clipboard
+      .writeText(url)
+      .then(() => this.shareNotice.set(`Ссылка скопирована: ${url}`))
+      .catch(() => this.shareNotice.set(`Скопируй ссылку вручную: ${url}`));
   }
 
   protected onAdded(date: string): void {

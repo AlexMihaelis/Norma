@@ -1,4 +1,9 @@
 .page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
   margin-bottom: 18px;
 
   h1 {
@@ -417,4 +422,263 @@
   .meal-recipe {
     white-space: normal;
   }
+}
+
+/* Сохранение, ссылка и прогресс по меню. */
+.menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.menu-progress {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-row-border);
+}
+
+.progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--color-text-muted);
+  font-size: 12.5px;
+
+  strong {
+    color: var(--color-violet);
+    font-size: 15px;
+  }
+}
+
+.progress-track {
+  height: 8px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-track);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--color-violet) 0%, #a596ff 100%);
+    transition: width 0.25s ease;
+  }
+}
+
+.progress-note {
+  margin: 6px 0 0;
+  color: var(--color-muted);
+  font-size: 11.5px;
+}
+
+.menu-notice {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border: 1px solid var(--color-violet-border);
+  border-radius: 10px;
+  background: var(--color-violet-soft);
+  color: var(--color-text);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.fix-button {
+  margin-left: auto;
+  padding: 5px 10px;
+  border: 1px solid var(--color-violet-border);
+  border-radius: 999px;
+  background: var(--color-violet-soft);
+  color: var(--color-violet);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+
+  &.fixed {
+    border-color: transparent;
+    background: var(--color-success-soft);
+    color: var(--color-leaf-dark);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+/* Общие окна истории и фиксации приема. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 20px 16px;
+  background: rgb(27 27 51 / 45%);
+  backdrop-filter: blur(3px);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: min(720px, calc(100vh - 40px));
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px 14px;
+  border-bottom: 1px solid var(--color-row-border);
+
+  h2 {
+    margin: 2px 0 0;
+    font-size: 20px;
+  }
+}
+
+.close-button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-track);
+  color: var(--color-text-muted);
+  font-size: 22px;
+  line-height: 1;
+
+  &:hover {
+    color: var(--color-text);
+  }
+}
+
+.dialog-body {
+  padding: 16px 22px 20px;
+  overflow-y: auto;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.history-body {
+  display: grid;
+  gap: 8px;
+}
+
+.history-item {
+  display: grid;
+  gap: 3px;
+  padding: 11px 13px;
+  border: 1px solid var(--color-field-border);
+  border-radius: 12px;
+  background: var(--color-soft);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+
+  &:hover {
+    border-color: var(--color-violet);
+    background: var(--color-violet-soft);
+  }
+}
+
+.history-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.history-meta {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.history-shared {
+  color: var(--color-violet);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.fix-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-row-border);
+}
+
+.fix-name {
+  min-width: 0;
+  font-size: 13.5px;
+}
+
+.fix-input {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 4px;
+  padding: 0 9px;
+  border: 1px solid var(--color-field-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+
+  input {
+    width: 58px;
+    padding: 7px 0;
+    border: none;
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 13px;
+    text-align: right;
+  }
+
+  .fix-unit {
+    color: var(--color-muted);
+    font-size: 12px;
+  }
+}
+
+.fix-body .muted {
+  margin-top: 0;
+}
+
+@media (max-width: 560px) {
+  .dialog-head {
+    padding: 16px 16px 12px;
+  }
+
+  .dialog-body {
+    padding: 14px 16px 16px;
+  }
+
+  .dialog-actions {
+    flex-direction: column-reverse;
+
+    button {
+      width: 100%;
+    }
+  }
+
+  .fix-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+}
+
+.fix-name {
+  color: var(--color-text);
 }

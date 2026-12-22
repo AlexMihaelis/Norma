@@ -1,0 +1,150 @@
+.shared-menu {
+  width: min(820px, 100%);
+  margin: 0 auto;
+  padding: 8px 0 40px;
+}
+
+.shared-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+
+  h1 {
+    margin: 2px 0 6px;
+    font-size: clamp(26px, 3vw, 38px);
+  }
+
+  .muted {
+    margin: 0;
+  }
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--color-violet);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.card {
+  margin-bottom: 12px;
+}
+
+.day-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-row-border);
+
+  h2 {
+    margin: 0;
+    font-size: 19px;
+  }
+}
+
+.day-macros {
+  color: var(--color-text-muted);
+  font-size: 12.5px;
+}
+
+.meal-block {
+  padding: 12px 0 4px;
+
+  & + & {
+    border-top: 1px solid var(--color-row-border);
+  }
+}
+
+.meal-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  color: var(--color-text);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.dish-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.dish-grams {
+  flex: 0 0 auto;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.notice {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-violet-border);
+  border-radius: 12px;
+  background: var(--color-violet-soft);
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+.save-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px dashed var(--color-violet-border);
+  border-radius: var(--radius-card);
+  background: var(--color-soft);
+
+  .muted {
+    margin: 0;
+  }
+}
+
+.shared-error {
+  max-width: 520px;
+  margin: 60px auto;
+  text-align: center;
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: 22px;
+  }
+
+  a {
+    color: var(--color-violet);
+    font-weight: 600;
+  }
+}
+
+.primary-button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: var(--radius-button);
+  background: var(--color-violet);
+  color: var(--color-on-violet);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}

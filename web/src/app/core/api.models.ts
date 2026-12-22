@@ -6,6 +6,12 @@ export interface AuthResponse {
   token: string;
 }
 
+/** Ответ подтверждения почты: с билетом создаётся аккаунт и пароль. */
+export interface RegisterTicketResponse {
+  email: string;
+  ticket: string;
+}
+
 export interface MacroPlan {
   proteinG: number;
   fatG: number;
@@ -157,6 +163,14 @@ export interface RecipeSummary {
   cookingMinutes: number | null;
   photoDataUrl: string | null;
   createdAt: string;
+  /** Рецепт виден всем в разделе «Общие». */
+  isPublic: boolean;
+  /** Рецепт принадлежит текущему пользователю. */
+  isOwn: boolean;
+  /** Ник автора для чужого публичного рецепта. */
+  authorName: string | null;
+  /** У автора уже есть ссылка «поделиться». */
+  hasShareLink: boolean;
 }
 
 export interface RecipeIngredient {
@@ -206,6 +220,13 @@ export interface RecipeRequest {
   fatPer100: number | null;
   carbsPer100: number | null;
   ingredients: { foodId: string; grams: number }[];
+  /** Публичный рецепт виден всем; приватный - только автору и по ссылке. */
+  isPublic: boolean;
+}
+
+/** Ответ на выдачу ссылки: токен, из которого собирается адрес. */
+export interface RecipeShareResponse {
+  token: string;
 }
 
 export type Sex = 'Female' | 'Male';
@@ -498,6 +519,60 @@ export interface MenuResponse {
   distinctRecipes: number;
   varietyTarget: number;
 }
+
+/** Статус фиксации приема из сохранённого меню. */
+export interface MenuFixedMeal {
+  dayNumber: number;
+  meal: MenuMeal;
+  fixed: boolean;
+}
+
+/** Сколько блюд меню уже совпало с дневником. */
+export interface MenuProgress {
+  percent: number;
+  matchedItems: number;
+  totalItems: number;
+  meals: MenuFixedMeal[];
+}
+
+/** Сохранённое меню: снимок дней плюс прогресс по дневнику. */
+export interface SavedMenu {
+  id: string;
+  title: string;
+  startDate: string;
+  daysCount: number;
+  days: MenuDay[];
+  isOwn: boolean;
+  authorName: string | null;
+  hasShareLink: boolean;
+  progress: MenuProgress;
+}
+
+/** Строка истории меню. */
+export interface SavedMenuSummary {
+  id: string;
+  title: string;
+  startDate: string;
+  daysCount: number;
+  averageKcal: number;
+  hasShareLink: boolean;
+  createdAt: string;
+}
+
+export interface SavedMenuListResponse {
+  items: SavedMenuSummary[];
+}
+
+export interface MenuShareResponse {
+  token: string;
+}
+
+/** Строка фиксации приема: id источника и граммовка. */
+export interface MenuFixItem {
+  sourceId: string;
+  grams: number;
+}
+
 
 /** Названия приемов в меню: шесть приемов, как в дневнике. */
 export const menuMealTitles: Record<MenuMeal, string> = {

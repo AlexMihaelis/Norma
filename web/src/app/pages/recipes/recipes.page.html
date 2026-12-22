@@ -9,6 +9,27 @@
   </button>
 </header>
 
+<div class="scope-tabs" role="tablist" aria-label="Чьи рецепты">
+  <button
+    type="button"
+    role="tab"
+    [class.active]="scope() === 'mine'"
+    [attr.aria-selected]="scope() === 'mine'"
+    (click)="setScope('mine')"
+  >
+    Мои
+  </button>
+  <button
+    type="button"
+    role="tab"
+    [class.active]="scope() === 'public'"
+    [attr.aria-selected]="scope() === 'public'"
+    (click)="setScope('public')"
+  >
+    Общие
+  </button>
+</div>
+
 <div class="search-row">
   <div class="search">
     <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -55,19 +76,21 @@
           </button>
         </header>
 
-        <button
-          type="button"
-          class="favorite-toggle"
-          [class.on]="favoritesOnly()"
-          [attr.aria-pressed]="favoritesOnly()"
-          (click)="toggleFavorites()"
-        >
-          <svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z" />
-          </svg>
-          Только избранные
-          <span class="switch" aria-hidden="true"></span>
-        </button>
+        @if (scope() === 'mine') {
+          <button
+            type="button"
+            class="favorite-toggle"
+            [class.on]="favoritesOnly()"
+            [attr.aria-pressed]="favoritesOnly()"
+            (click)="toggleFavorites()"
+          >
+            <svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z" />
+            </svg>
+            Только избранные
+            <span class="switch" aria-hidden="true"></span>
+          </button>
+        }
 
         @for (group of tagGroups(); track group.title) {
           <div class="panel-group">
@@ -152,11 +175,13 @@
     <p class="muted">
       @if (query() || activeFilter() || favoritesOnly() || quickOnly()) {
         По этому запросу ничего не нашлось. Попробуй снять фильтр.
+      } @else if (scope() === 'public') {
+        Пока никто не поделился публичным рецептом. Загляни позже или открой свой рецепт и сделай его публичным.
       } @else {
         Создай первый рецепт: состав с граммовками, и КБЖУ посчитается сам.
       }
     </p>
-    @if (!query() && !activeFilter() && !favoritesOnly() && !quickOnly()) {
+    @if (scope() === 'mine' && !query() && !activeFilter() && !favoritesOnly() && !quickOnly()) {
       <button type="button" class="primary-button" (click)="openCreate()">Создать рецепт</button>
     }
   </div>
@@ -173,22 +198,51 @@
         <div class="card-photo">
           <app-recipe-photo [photo]="item.photoDataUrl" [name]="item.name" />
 
-          <button
-            type="button"
-            class="heart"
-            [class.on]="item.isFavorite"
-            [attr.aria-label]="item.isFavorite ? 'Убрать из избранного' : 'В избранное'"
-            [attr.aria-pressed]="item.isFavorite"
-            (click)="toggleFavorite(item, $event)"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z" />
-            </svg>
-          </button>
+          @if (item.isOwn) {
+            <button
+              type="button"
+              class="share-card"
+              title="Поделиться ссылкой"
+              aria-label="Поделиться ссылкой"
+              (click)="shareRecipe(item, $event)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="6" cy="12" r="2.4" />
+                <circle cx="17" cy="6" r="2.4" />
+                <circle cx="17" cy="18" r="2.4" />
+                <path d="M8.2 10.8 14.8 7.2M8.2 13.2l6.6 3.6" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="heart"
+              [class.on]="item.isFavorite"
+              [attr.aria-label]="item.isFavorite ? 'Убрать из избранного' : 'В избранное'"
+              [attr.aria-pressed]="item.isFavorite"
+              (click)="toggleFavorite(item, $event)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z" />
+              </svg>
+            </button>
+          }
         </div>
 
         <div class="card-body">
           <h2>{{ item.name }}</h2>
+
+          @if (item.isOwn) {
+            <p class="card-owner">
+              <span class="access-badge" [class.public]="item.isPublic">
+                {{ item.isPublic ? 'Публичный' : 'Приватный' }}
+              </span>
+            </p>
+          } @else {
+            <p class="card-owner">
+              <span class="author-badge">Автор: {{ item.authorName }}</span>
+            </p>
+          }
 
           <p class="meta">
             @if (item.cookingMinutes !== null) {

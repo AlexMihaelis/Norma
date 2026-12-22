@@ -190,7 +190,7 @@ export class MenuEditorComponent implements OnInit {
       })),
     );
 
-    this.recipesService.list({}).subscribe({
+    this.recipesService.list({ scope: 'all' }).subscribe({
       next: (response) => {
         this.recipes.set(response.items);
         this.recipesLoading.set(false);

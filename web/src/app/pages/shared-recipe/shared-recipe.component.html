@@ -1,0 +1,18 @@
+<div class="shared-page">
+  @if (loading()) {
+    <p class="muted">Открываю рецепт…</p>
+  } @else if (error(); as message) {
+    <section class="card shared-error">
+      <h1>Рецепт не открылся</h1>
+      <p>{{ message }}</p>
+      <a routerLink="/recipes">Перейти к своим рецептам</a>
+    </section>
+  } @else if (recipe(); as recipe) {
+    <app-recipe-detail
+      [recipe]="recipe"
+      [titles]="titles()"
+      [allowManagement]="false"
+      (closed)="close()"
+    />
+  }
+</div>

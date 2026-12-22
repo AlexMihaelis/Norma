@@ -50,6 +50,7 @@ export class RecipeFormComponent implements OnInit {
   protected readonly instructions = signal('');
   protected readonly cooking = signal('');
   protected readonly photo = signal<string | null>(null);
+  protected readonly isPublic = signal(false);
   protected readonly tags = signal<string[]>([]);
   protected readonly rows = signal<IngredientRow[]>([]);
   protected readonly busy = signal(false);
@@ -181,6 +182,7 @@ export class RecipeFormComponent implements OnInit {
       this.instructions.set(current.instructions ?? '');
       this.cooking.set(current.cookingMinutes === null ? '' : String(current.cookingMinutes));
       this.photo.set(current.photoDataUrl);
+      this.isPublic.set(current.isPublic);
       this.tags.set([...current.tags]);
       this.rows.set(
         current.ingredients.map((ingredient) => ({
@@ -378,6 +380,11 @@ export class RecipeFormComponent implements OnInit {
     this.manual.update((manual) => ({ ...manual, [field]: value }));
   }
 
+  /** Приватный виден только автору и по ссылке; публичный - всем в «Общих». */
+  protected setVisibility(isPublic: boolean): void {
+    this.isPublic.set(isPublic);
+  }
+
   /** Вернуться к цифрам из состава: все четыре поля очищаются. */
   protected clearManual(): void {
     this.manual.set({ kcal: '', protein: '', fat: '', carbs: '' });
@@ -435,6 +442,7 @@ export class RecipeFormComponent implements OnInit {
       fatPer100: filled === 4 ? number(manual.fat) : null,
       carbsPer100: filled === 4 ? number(manual.carbs) : null,
       ingredients: this.rows().map((row) => ({ foodId: row.food.id, grams: row.grams })),
+      isPublic: this.isPublic(),
     };
 
     if (request.name.length < 2) {

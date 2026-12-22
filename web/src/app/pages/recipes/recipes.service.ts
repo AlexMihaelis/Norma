@@ -10,6 +10,7 @@ import {
   Recipe,
   RecipeListResponse,
   RecipeRequest,
+  RecipeShareResponse,
   RecipeTagListResponse,
 } from '../../core/api.models';
 
@@ -18,6 +19,8 @@ export interface RecipeFilter {
   tag?: string;
   autoTag?: string;
   favorite?: boolean;
+  /** mine - свои, public - чужие публичные, all - и то и другое (дневник, меню). */
+  scope?: 'mine' | 'public' | 'all';
 }
 
 /** Запросы экрана рецептов: список с фильтрами, карточка, метки и запись в дневник. */
@@ -45,6 +48,10 @@ export class RecipesService {
       params = params.set('favorite', 'true');
     }
 
+    if (filter.scope) {
+      params = params.set('scope', filter.scope);
+    }
+
     return this.http.get<RecipeListResponse>(this.base, { params });
   }
 
@@ -70,6 +77,21 @@ export class RecipesService {
 
   setFavorite(id: string, isFavorite: boolean): Observable<void> {
     return this.http.put<void>(`${this.base}/${id}/favorite`, { isFavorite });
+  }
+
+  /** Ссылка «поделиться»: сервер отдает прежнюю или создает новую. */
+  share(id: string): Observable<RecipeShareResponse> {
+    return this.http.post<RecipeShareResponse>(`${this.base}/${id}/share`, {});
+  }
+
+  /** Отозвать ссылку: старый адрес перестанет открываться. */
+  revokeShare(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${id}/share`);
+  }
+
+  /** Рецепт по ссылке: открывается только вошедшему. */
+  getShared(token: string): Observable<Recipe> {
+    return this.http.get<Recipe>(`${this.base}/shared/${encodeURIComponent(token)}`);
   }
 
   /** Поиск продуктов для строк состава: тот же каталог, что и в дневнике. */

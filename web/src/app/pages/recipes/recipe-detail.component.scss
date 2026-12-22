@@ -559,3 +559,86 @@
     padding: 12px 14px;
   }
 }
+
+/* Чужой публичный рецепт: подпись, почему нет правок. */
+.public-note {
+  margin: 6px 0 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* Ссылка «поделиться» и её отзыв. */
+.share-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  padding: 10px clamp(18px, 2vw, 28px);
+  border-top: 1px solid var(--color-row-border);
+  background: var(--color-soft);
+}
+
+.revoke {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-danger-text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+}
+
+.share-note {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 9px clamp(18px, 2vw, 28px);
+  border-top: 1px solid var(--color-row-border);
+  background: var(--color-violet-soft);
+  color: var(--color-text);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* Ссылка рядом с избранным в шапке карточки. */
+.share-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-violet-soft);
+  color: var(--color-violet);
+  transition: transform 0.15s ease;
+
+  svg {
+    @extend %icon;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke-width: 1.8;
+  }
+
+  &:hover:not(:disabled) {
+    transform: scale(1.06);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.share-label {
+  margin-right: auto;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}

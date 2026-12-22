@@ -1,0 +1,25 @@
+.shared-page {
+  min-height: 60vh;
+  display: grid;
+  place-items: center;
+}
+
+.shared-error {
+  max-width: 520px;
+  text-align: center;
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: 22px;
+  }
+
+  p {
+    margin: 0 0 16px;
+    color: var(--color-text-muted);
+  }
+
+  a {
+    color: var(--color-violet);
+    font-weight: 600;
+  }
+}

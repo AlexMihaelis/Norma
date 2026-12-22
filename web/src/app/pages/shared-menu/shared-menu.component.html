@@ -1,0 +1,77 @@
+<div class="shared-menu">
+  @if (loading()) {
+    <p class="muted">Открываю меню…</p>
+  } @else if (error(); as message) {
+    <section class="card shared-error">
+      <h1>Меню не открылось</h1>
+      <p>{{ message }}</p>
+      <a routerLink="/menu">Перейти в «Меню»</a>
+    </section>
+  } @else if (menu(); as menu) {
+    <header class="shared-head">
+      <div>
+        <p class="eyebrow">Меню · {{ menu.daysCount === 1 ? 'день' : 'неделя' }}</p>
+        <h1>{{ menu.title }}</h1>
+        <p class="muted">
+          @if (!menu.isOwn) {
+            Автор: {{ menu.authorName }} ·
+          }
+          с {{ startLabel() }}
+        </p>
+      </div>
+
+      @if (menu.isOwn) {
+        <button type="button" class="primary-button" (click)="openOwn()">Открыть в меню</button>
+      } @else {
+        <button type="button" class="primary-button" [disabled]="copyBusy()" (click)="saveToSelf()">
+          {{ copyBusy() ? 'Сохраняю…' : 'Сохранить себе' }}
+        </button>
+      }
+    </header>
+
+    @if (notice(); as message) {
+      <p class="notice">{{ message }}</p>
+    }
+
+    @for (day of menu.days; track day.dayNumber) {
+      <section class="card day-card">
+        <header class="day-head">
+          <div>
+            <h2>{{ dayTitle(day) }}</h2>
+            <span class="muted">{{ round(day.kcal) }} ккал</span>
+          </div>
+          <span class="day-macros">
+            Б {{ round(day.proteinG) }} · Ж {{ round(day.fatG) }} · У {{ round(day.carbsG) }}
+          </span>
+        </header>
+
+        @for (group of groups(day); track group.meal) {
+          <div class="meal-block">
+            <div class="meal-title">
+              <span>{{ mealTitle(group.meal) }}</span>
+              <span class="muted">{{ round(group.kcal) }} ккал</span>
+            </div>
+
+            @for (dish of group.dishes; track dish.recipeId) {
+              <div class="dish-row">
+                <span>{{ dish.recipeName }}</span>
+                <span class="dish-grams">
+                  {{ round(dish.grams) }} {{ dish.unit === 'Milliliter' ? 'мл' : 'г' }}
+                </span>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (!menu.isOwn) {
+      <div class="save-bottom">
+        <p class="muted">Понравилось меню? Сохрани его в свою историю и готовь по нему.</p>
+        <button type="button" class="primary-button" [disabled]="copyBusy()" (click)="saveToSelf()">
+          {{ copyBusy() ? 'Сохраняю…' : 'Сохранить себе' }}
+        </button>
+      </div>
+    }
+  }
+</div>

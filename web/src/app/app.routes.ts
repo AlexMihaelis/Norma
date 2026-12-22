@@ -7,10 +7,26 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login.page').then((module) => module.LoginPage),
   },
   {
+    path: 'shared/recipe/:token',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/shared-recipe/shared-recipe.component').then(
+        (module) => module.SharedRecipePage,
+      ),
+  },
+  {
     path: 'recipes',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./pages/recipes/recipes.page').then((module) => module.RecipesPage),
+  },
+  {
+    path: 'shared/menu/:token',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/shared-menu/shared-menu.component').then(
+        (module) => module.SharedMenuPage,
+      ),
   },
   {
     path: 'diary',

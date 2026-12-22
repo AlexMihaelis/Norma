@@ -26,6 +26,7 @@ import { describeProblem } from '../../core/problem';
 import { parseDecimal } from '../../core/number';
 import { toLocalIso } from '../../core/date';
 import { AccountService } from '../../core/account.service';
+import { ProfileReminderService } from '../../core/profile-reminder.service';
 import { WeightService } from '../../core/weight.service';
 import { DatePickerComponent } from '../../ui/date-picker/date-picker.component';
 import { SelectFieldComponent, SelectOption } from '../../ui/select-field/select-field.component';
@@ -66,6 +67,7 @@ export class ProfilePage implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly reminder = inject(ProfileReminderService);
   protected readonly account = inject(AccountService);
 
   protected readonly busy = signal(false);
@@ -362,6 +364,9 @@ export class ProfilePage implements OnInit {
         this.weightBusy.set(false);
         this.weightInput.set('');
         this.reloadWeight();
+
+        // Колокольчик и напоминание должны сразу увидеть новый вес.
+        void this.reminder.refresh();
       },
       error: (error: HttpErrorResponse) => {
         this.weightBusy.set(false);
@@ -513,6 +518,9 @@ export class ProfilePage implements OnInit {
             this.clearDraft();
           }
 
+          // Сохранение могло закрыть напоминание: не ждем пятиминутного тика.
+          void this.reminder.refresh();
+
           // Знакомство закончилось: сохраняем стартовый вес и закрываем шаги.
           if (finishesOnboarding) {
             this.finishWizard(wasFirstRun);
@@ -574,6 +582,9 @@ export class ProfilePage implements OnInit {
     const done = () => {
       this.clearDraft();
       this.wizardOpen.set(false);
+
+      // Вес записался уже после сохранения профиля - обновляем напоминание здесь.
+      void this.reminder.refresh();
 
       if (navigateHome) {
         void this.router.navigateByUrl('/');

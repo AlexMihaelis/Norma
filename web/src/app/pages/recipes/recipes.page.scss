@@ -550,3 +550,83 @@
     height: 48px;
   }
 }
+
+/* Чьи рецепты: свои или публичные чужие. */
+.scope-tabs {
+  display: inline-flex;
+  gap: 5px;
+  padding: 5px;
+  margin: 0 0 clamp(16px, 1.3vw, 24px);
+  border-radius: 14px;
+  background: var(--color-chip-bg);
+
+  button {
+    padding: 9px 18px;
+    border: none;
+    border-radius: 10px;
+    background: none;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+
+    &.active {
+      background: var(--color-surface);
+      color: var(--color-violet);
+      box-shadow: 0 6px 16px rgb(76 60 160 / 10%);
+    }
+  }
+}
+
+.card-owner {
+  margin: -6px 0 0;
+}
+
+.access-badge,
+.author-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--color-track);
+  color: var(--color-text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+
+  &.public {
+    background: var(--color-violet-soft);
+    color: var(--color-violet);
+  }
+}
+
+/* Ссылка на карточке: слева от сердечка, чтобы не перекрывать фото. */
+.share-card {
+  position: absolute;
+  top: var(--space-12);
+  right: calc(var(--space-12) + 48px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 88%);
+  color: var(--color-violet);
+  box-shadow: 0 4px 14px rgb(76 60 160 / 18%);
+  transition: transform 0.15s ease;
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+
+  &:hover {
+    transform: scale(1.06);
+  }
+}

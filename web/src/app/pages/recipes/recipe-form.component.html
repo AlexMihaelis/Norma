@@ -376,6 +376,40 @@
           </div>
         </section>
 
+        <section class="panel access">
+          <header class="panel-head">
+            <span class="step-no">5</span>
+            <div class="panel-titles">
+              <h3>Доступ</h3>
+              <p class="panel-sub">Кто увидит рецепт, кроме тебя</p>
+            </div>
+          </header>
+
+          <div class="access-options">
+            <button
+              type="button"
+              class="access-option"
+              [class.active]="!isPublic()"
+              [attr.aria-pressed]="!isPublic()"
+              (click)="setVisibility(false)"
+            >
+              <span class="access-title">Приватный</span>
+              <span class="access-hint">Только для тебя; можно открыть по ссылке</span>
+            </button>
+
+            <button
+              type="button"
+              class="access-option"
+              [class.active]="isPublic()"
+              [attr.aria-pressed]="isPublic()"
+              (click)="setVisibility(true)"
+            >
+              <span class="access-title">Публичный</span>
+              <span class="access-hint">В разделе «Общие»: смотреть, готовить и добавлять в дневник</span>
+            </button>
+          </div>
+        </section>
+
         <section class="panel manual" [class.open]="manualOpen()">
           <button
             type="button"

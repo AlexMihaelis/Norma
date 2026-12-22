@@ -43,6 +43,8 @@ export class RecipesPage implements OnInit {
   protected readonly notice = signal<string | null>(null);
 
   protected readonly query = signal('');
+  /** «Мои» - собственные рецепты, «Общие» - публичные рецепты других. */
+  protected readonly scope = signal<'mine' | 'public'>('mine');
   protected readonly favoritesOnly = signal(false);
   protected readonly quickOnly = signal(false);
   protected readonly activeFilter = signal<RecipeTag | null>(null);
@@ -146,6 +148,21 @@ export class RecipesPage implements OnInit {
 
   protected toggleFavorites(): void {
     this.favoritesOnly.update((value) => !value);
+    this.load();
+  }
+
+  protected setScope(scope: 'mine' | 'public'): void {
+    if (this.scope() === scope) {
+      return;
+    }
+
+    this.scope.set(scope);
+
+    // Избранное - личная отметка автора, в «Общих» она ни о чем не говорит.
+    if (scope === 'public') {
+      this.favoritesOnly.set(false);
+    }
+
     this.load();
   }
 
@@ -266,6 +283,26 @@ export class RecipesPage implements OnInit {
     });
   }
 
+  /** Кнопка ссылки на карточке: не открывает карточку, а сразу копирует адрес. */
+  protected shareRecipe(item: RecipeSummary, event: Event): void {
+    event.stopPropagation();
+
+    this.recipes.share(item.id).subscribe({
+      next: (response) => {
+        const url = `${location.origin}/shared/recipe/${response.token}`;
+
+        this.items.update((list) =>
+          list.map((recipe) =>
+            recipe.id === item.id ? { ...recipe, hasShareLink: true } : recipe,
+          ),
+        );
+
+        this.copyShareLink(url);
+      },
+      error: (error: HttpErrorResponse) => this.error.set(describeProblem(error)),
+    });
+  }
+
   protected openCreate(): void {
     this.editing.set(null);
     this.formOpen.set(true);
@@ -304,11 +341,24 @@ export class RecipesPage implements OnInit {
     this.notice.set('Блюдо записано в дневник.');
   }
 
+  private copyShareLink(url: string): void {
+    if (!navigator.clipboard) {
+      this.notice.set(`Скопируй ссылку вручную: ${url}`);
+      return;
+    }
+
+    navigator.clipboard
+      .writeText(url)
+      .then(() => this.notice.set(`Ссылка скопирована: ${url}`))
+      .catch(() => this.notice.set(`Скопируй ссылку вручную: ${url}`));
+  }
+
   private filter(): {
     q?: string;
     favorite?: boolean;
     tag?: string;
     autoTag?: string;
+    scope?: 'mine' | 'public' | 'all';
   } {
     const active = this.activeFilter();
 
@@ -317,6 +367,7 @@ export class RecipesPage implements OnInit {
       favorite: this.favoritesOnly() || undefined,
       tag: active && !active.auto ? active.code : undefined,
       autoTag: active?.auto ? active.code : undefined,
+      scope: this.scope(),
     };
   }
 }

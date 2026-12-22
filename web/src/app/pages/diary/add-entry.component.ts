@@ -143,13 +143,13 @@ export class AddEntryComponent implements OnInit {
       error: () => this.suggestions.set([]),
     });
 
-    // Избранные рецепты, а если их нет - просто последние свои.
-    this.recipes.list({}).subscribe({
+    // Свои и публичные рецепты: избранные, а если их нет - просто последние.
+    this.recipes.list({ scope: 'all' }).subscribe({
       next: (response) => {
         const favorite = response.items.filter((recipe) => recipe.isFavorite);
         const picks = favorite.length > 0 ? favorite : response.items;
 
-        this.recipeTitle.set(favorite.length > 0 ? 'Избранные блюда' : 'Мои рецепты');
+        this.recipeTitle.set(favorite.length > 0 ? 'Избранные блюда' : 'Мои и общие');
         this.favoriteRecipes.set(picks.slice(0, 4).map((recipe) => this.fromRecipe(recipe)));
       },
       error: () => this.favoriteRecipes.set([]),

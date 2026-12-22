@@ -2,7 +2,16 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { FoodSummary, MenuAllergen, MenuMeal, MenuResponse } from '../../core/api.models';
+import {
+  FoodSummary,
+  MenuAllergen,
+  MenuFixItem,
+  MenuMeal,
+  MenuResponse,
+  MenuShareResponse,
+  SavedMenu,
+  SavedMenuListResponse,
+} from '../../core/api.models';
 
 /** Одно блюдо своего меню для сохранения: рецепт или отдельный продукт. */
 export interface CustomMenuMealPayload {
@@ -36,6 +45,52 @@ export class MenuService {
 
   buildCustom(days: number, plan: CustomMenuDayPayload[]): Observable<MenuResponse> {
     return this.http.post<MenuResponse>(`${environment.apiUrl}/menu/custom`, { days, plan });
+  }
+
+  /** Сохраняет текущий снимок меню в историю. */
+  save(menu: MenuResponse): Observable<SavedMenu> {
+    return this.http.post<SavedMenu>(`${environment.apiUrl}/menus`, { days: menu.days });
+  }
+
+  history(): Observable<SavedMenuListResponse> {
+    return this.http.get<SavedMenuListResponse>(`${environment.apiUrl}/menus`);
+  }
+
+  saved(id: string): Observable<SavedMenu> {
+    return this.http.get<SavedMenu>(`${environment.apiUrl}/menus/${id}`);
+  }
+
+  shareSaved(id: string): Observable<MenuShareResponse> {
+    return this.http.post<MenuShareResponse>(`${environment.apiUrl}/menus/${id}/share`, {});
+  }
+
+  revokeShare(id: string): Observable<void> {
+    return this.http.delete<void>(`${environment.apiUrl}/menus/${id}/share`);
+  }
+
+  getShared(token: string): Observable<SavedMenu> {
+    return this.http.get<SavedMenu>(`${environment.apiUrl}/menus/shared/${encodeURIComponent(token)}`);
+  }
+
+  copyShared(token: string): Observable<SavedMenu> {
+    return this.http.post<SavedMenu>(
+      `${environment.apiUrl}/menus/shared/${encodeURIComponent(token)}/copy`,
+      {},
+    );
+  }
+
+  /** Фиксирует прием меню в дневник: дата берется из дня меню. */
+  fixMeal(
+    menuId: string,
+    dayNumber: number,
+    meal: MenuMeal,
+    items: MenuFixItem[],
+  ): Observable<SavedMenu> {
+    return this.http.post<SavedMenu>(`${environment.apiUrl}/menus/${menuId}/fix`, {
+      dayNumber,
+      meal,
+      items,
+    });
   }
 }
 

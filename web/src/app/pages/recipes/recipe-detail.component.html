@@ -9,25 +9,59 @@
     >
       <header class="dialog-head">
         <div class="head-copy">
-          <p class="eyebrow">Рецепт</p>
+          <p class="eyebrow">
+            @if (recipe.isOwn) {
+              Рецепт · {{ recipe.isPublic ? 'публичный' : 'приватный' }}
+            } @else {
+              Рецепт · {{ recipe.authorName }}
+            }
+          </p>
 
           <div class="title-row">
             <h2 id="recipe-detail-title">{{ recipe.name }}</h2>
 
-            <button
-              type="button"
-              class="favorite-button"
-              [class.on]="recipe.isFavorite"
-              [disabled]="busy()"
-              [attr.aria-label]="recipe.isFavorite ? 'Убрать из избранного' : 'В избранное'"
-              [attr.aria-pressed]="recipe.isFavorite"
-              (click)="toggleFavorite()"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z" />
-              </svg>
-            </button>
+            @if (recipe.isOwn && allowManagement()) {
+              <button
+                type="button"
+                class="favorite-button"
+                [class.on]="recipe.isFavorite"
+                [disabled]="busy()"
+                [attr.aria-label]="recipe.isFavorite ? 'Убрать из избранного' : 'В избранное'"
+                [attr.aria-pressed]="recipe.isFavorite"
+                (click)="toggleFavorite()"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z" />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                class="share-button"
+                [disabled]="shareBusy()"
+                title="Поделиться ссылкой"
+                aria-label="Поделиться ссылкой"
+                (click)="share()"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="6" cy="12" r="2.4" />
+                  <circle cx="17" cy="6" r="2.4" />
+                  <circle cx="17" cy="18" r="2.4" />
+                  <path d="M8.2 10.8 14.8 7.2M8.2 13.2l6.6 3.6" />
+                </svg>
+              </button>
+            }
           </div>
+
+          @if (!recipe.isOwn) {
+            <p class="public-note">
+              @if (recipe.isPublic) {
+                Публичный рецепт - можно смотреть и записывать в дневник. Изменить его может только автор.
+              } @else {
+                Рецепт открыт по ссылке: смотреть можно, изменить его может только автор.
+              }
+            </p>
+          }
 
           @if (recipe.cookingMinutes !== null) {
             <p class="meta-line">
@@ -142,24 +176,48 @@
         </div>
       }
 
-      <footer class="actions">
-        @if (!confirmDelete()) {
-          <button
-            type="button"
-            class="icon-danger"
-            aria-label="Удалить рецепт"
-            title="Удалить рецепт"
-            (click)="confirmDelete.set(true)"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 7h14M10 7V4.8h4V7M8 7l.8 12h6.4L16 7M10.5 10.5v5M13.5 10.5v5" />
-            </svg>
+      @if (shareNotice(); as message) {
+        <p class="share-note">{{ message }}</p>
+      }
+
+      @if (!confirmDelete() && recipe.isOwn && allowManagement() && recipe.hasShareLink) {
+        <div class="share-row">
+          <span class="share-label">Ссылка действует</span>
+
+          <button type="button" class="ghost-dark" [disabled]="shareBusy()" (click)="share()">
+            {{ shareBusy() ? 'Готовим ссылку…' : 'Скопировать' }}
           </button>
-        }
-        <span class="spacer"></span>
-        <button type="button" class="ghost-dark" (click)="edit()">Изменить</button>
-        <button type="button" class="primary" (click)="openAdd()">Записать в дневник</button>
-      </footer>
+
+          <button type="button" class="revoke" [disabled]="shareBusy()" (click)="revokeShare()">
+            Отозвать
+          </button>
+        </div>
+      }
+
+      @if (canUse() || (recipe.isOwn && allowManagement())) {
+        <footer class="actions">
+          @if (!confirmDelete() && recipe.isOwn && allowManagement()) {
+            <button
+              type="button"
+              class="icon-danger"
+              aria-label="Удалить рецепт"
+              title="Удалить рецепт"
+              (click)="confirmDelete.set(true)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 7h14M10 7V4.8h4V7M8 7l.8 12h6.4L16 7M10.5 10.5v5M13.5 10.5v5" />
+              </svg>
+            </button>
+          }
+          <span class="spacer"></span>
+          @if (recipe.isOwn && allowManagement()) {
+            <button type="button" class="ghost-dark" (click)="edit()">Изменить</button>
+          }
+          @if (canUse()) {
+            <button type="button" class="primary" (click)="openAdd()">Записать в дневник</button>
+          }
+        </footer>
+      }
     </div>
   </div>
 
