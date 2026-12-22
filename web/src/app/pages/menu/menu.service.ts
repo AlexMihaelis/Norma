@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+﻿import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -87,6 +87,16 @@ export class MenuService {
       `${environment.apiUrl}/menus/shared/${encodeURIComponent(token)}/copy`,
       {},
     );
+  }
+
+  /**
+   * Фиксирует весь рацион (день меню) в дневник: все блюда всех приемов дня
+   * уходят одной операцией.
+   */
+  fixDay(menuId: string, dayNumber: number): Observable<SavedMenu> {
+    return this.http.post<SavedMenu>(`${environment.apiUrl}/menus/${menuId}/fix-day`, {
+      dayNumber,
+    });
   }
 
   /** Фиксирует прием меню в дневник: дата берется из дня меню. */
