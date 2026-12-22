@@ -496,3 +496,6 @@ design-local-locked/
 
 # Food data dumps (USDA ZIPs): big files, do not commit
 /data/
+
+# Personal learning journal for the junior: local only, never committed
+/journal/
