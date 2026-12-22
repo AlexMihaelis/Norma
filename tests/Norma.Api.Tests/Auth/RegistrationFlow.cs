@@ -9,6 +9,12 @@ namespace Norma.Api.Tests.Auth;
 /// </summary>
 internal static class RegistrationFlow
 {
+    /// <summary>
+    /// Пароль по умолчанию для тестов: подходит под политику (8+ символов,
+    /// латинские буквы и цифра), поэтому тестам о нём не надо думать.
+    /// </summary>
+    public const string DefaultPassword = "correct-horse-battery-1";
+
     public static Task<HttpResponseMessage> RequestCodeAsync(ApiApp app, string email) =>
         app.Client.PostAsJsonAsync("/api/v1/auth/register/code", new { email });
 
@@ -50,6 +56,13 @@ internal static class RegistrationFlow
             "/api/v1/auth/register",
             new { ticket, password, passwordConfirm = password });
     }
+
+    /// <summary>
+    /// То же самое почтой приложения: аккаунт появляется только после кода с
+    /// email, поэтому «просто зарегистрировать пользователя» - это три запроса.
+    /// </summary>
+    public static Task<HttpResponseMessage> RegisterAsync(ApiApp app, string email) =>
+        RegisterAsync(app, app.EmailSender, email, DefaultPassword);
 
     public sealed record TicketPayload(string Email, string Ticket);
 }
