@@ -164,9 +164,10 @@ public static class MenuMath
                     .Select(item => byId.TryGetValue(item.RecipeId, out var recipe) ? recipe : null)
                     .ToList();
 
+                // Прием можно не заполнять: в меню попадут только выбранные блюда.
                 if (selected.Count == 0)
                 {
-                    return Empty($"В дне {draftDay.DayNumber} не хватает блюда для приема «{MealTitle(meal)}».");
+                    continue;
                 }
 
                 if (selected.Any(recipe => recipe is null))
@@ -183,6 +184,11 @@ public static class MenuMath
                 {
                     usedDistinct.Add(recipe!.Id);
                 }
+            }
+
+            if (choices.Count == 0)
+            {
+                return Empty($"В дне {draftDay.DayNumber} нет ни одного блюда.");
             }
 
             var metrics = Totals(choices.Select(choice => choice.Dish));

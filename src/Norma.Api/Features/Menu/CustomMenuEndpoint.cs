@@ -15,16 +15,6 @@ namespace Norma.Api.Features.Menu;
 /// </summary>
 public static class CustomMenuEndpoint
 {
-    private static readonly MenuMeal[] Meals =
-    [
-        MenuMeal.Breakfast,
-        MenuMeal.MorningSnack,
-        MenuMeal.Lunch,
-        MenuMeal.AfternoonSnack,
-        MenuMeal.Dinner,
-        MenuMeal.EveningSnack,
-    ];
-
     public static async Task<Results<Ok<MenuResponse>, ValidationProblem, UnauthorizedHttpResult>> Handle(
         CustomMenuRequest? request,
         ClaimsPrincipal principal,
@@ -75,7 +65,6 @@ public static class CustomMenuEndpoint
                 }
 
                 var selections = new List<(MenuMeal Meal, string Kind, Guid SourceId)>();
-                var filled = new HashSet<MenuMeal>();
 
                 foreach (var item in day.Meals ?? [])
                 {
@@ -109,7 +98,6 @@ public static class CustomMenuEndpoint
                         break;
                     }
 
-                    filled.Add(meal);
                     selections.Add((meal, kind, sourceId));
 
                     if (kind == "recipe")
@@ -127,11 +115,11 @@ public static class CustomMenuEndpoint
                     break;
                 }
 
-                var missing = Meals.Where(meal => !filled.Contains(meal)).ToList();
-
-                if (missing.Count > 0)
+                // Заполнять все шесть приемов не обязательно: пустые приемы в
+                // меню просто не попадут. День без единого блюда бессмысленен.
+                if (selections.Count == 0)
                 {
-                    errors["plan"] = ["Заполни все приемы: завтрак, утренний перекус, обед, дневной перекус, ужин и вечерний перекус."];
+                    errors["plan"] = [$"В дне {dayNumber} нет ни одного блюда."];
                     break;
                 }
 
