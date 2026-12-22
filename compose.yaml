@@ -36,11 +36,35 @@ services:
       Database__MigrateOnStartup: "true"
       Database__SeedFoodsOnStartup: "true"
       Database__SeedRecipesOnStartup: "true"
+      # Письма с кодом подтверждения идут в Mailpit: он принимает любое письмо
+      # и показывает его на http://localhost:8025. Внешний SMTP здесь не нужен.
+      Email__Enabled: "true"
+      Email__Host: "mailpit"
+      Email__Port: "1025"
+      Email__From: "no-reply@norma.local"
     ports:
       - "5150:8080"
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      # Курл в образ не тащим: bash уже есть, а открытый порт значит, что
+      # приложение пережило старт и миграции. По этой проверке web ждёт API.
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+
+  # Локальный почтовый ящик для регистрации: SMTP на 1025, веб-интерфейс на 8025.
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 
   web:
     image: norma-web
@@ -51,7 +75,13 @@ services:
     ports:
       - "4200:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   db-data:

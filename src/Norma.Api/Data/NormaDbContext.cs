@@ -17,6 +17,12 @@ public sealed class NormaDbContext(DbContextOptions<NormaDbContext> options) : D
 
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<EmailVerificationCode> EmailVerificationCodes => Set<EmailVerificationCode>();
+
+    public DbSet<PasswordResetCode> PasswordResetCodes => Set<PasswordResetCode>();
+
+    public DbSet<SavedMenu> SavedMenus => Set<SavedMenu>();
+
     public DbSet<WeightMeasurement> WeightMeasurements => Set<WeightMeasurement>();
 
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();

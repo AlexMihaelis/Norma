@@ -1,20 +1,22 @@
-using System.Net.Mail;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using Npgsql;
 using Norma.Api.Data;
 using Norma.Api.Data.Entities;
 using Norma.Api.Data.Seeding;
+using Norma.Core.Auth;
 
 namespace Norma.Api.Features.Auth.Register;
 
-/// <summary>Регистрация по email и паролю; сразу выдаёт JWT.</summary>
+/// <summary>
+/// Третий шаг регистрации: по билету из подтверждения почты создаём аккаунт с
+/// паролем и сразу выдаём JWT. Без билета аккаунт не создать - иначе проверка
+/// почты обходилась бы одним запросом.
+/// </summary>
 public static class RegisterEndpoint
 {
-    private const int MinPasswordLength = 8;
-
     public static IEndpointRouteBuilder MapRegister(this IEndpointRouteBuilder endpoints)
     {
         endpoints
@@ -25,29 +27,28 @@ public static class RegisterEndpoint
         return endpoints;
     }
 
-    private static async Task<Results<Created<AuthResponse>, ValidationProblem, Conflict<ProblemDetails>>> Handle(
+    private static async Task<Results<Created<AuthResponse>, ValidationProblem, ProblemHttpResult, Conflict<ProblemDetails>>> Handle(
         RegisterRequest? request,
         NormaDbContext db,
         IPasswordHasher<User> passwordHasher,
         JwtTokenIssuer tokens,
+        JwtOptions jwt,
         TimeProvider clock,
         IConfiguration configuration,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        var ticket = request?.Ticket?.Trim();
 
-        var email = request?.Email?.Trim().ToLowerInvariant();
-        var password = request?.Password;
-
-        if (string.IsNullOrWhiteSpace(email) || !MailAddress.TryCreate(email, out _))
+        if (string.IsNullOrWhiteSpace(ticket))
         {
-            errors["email"] = ["Нужен корректный email."];
+            errors["ticket"] = ["Подтверждение почты потеряно - начни регистрацию заново."];
         }
 
-        if (string.IsNullOrWhiteSpace(password) || password.Length < MinPasswordLength)
+        foreach (var (field, messages) in PasswordPolicy.Validate(request?.Password, request?.PasswordConfirm))
         {
-            errors["password"] = [$"Пароль должен быть не короче {MinPasswordLength} символов."];
+            errors[field] = messages;
         }
 
         if (errors.Count > 0)
@@ -55,11 +56,27 @@ public static class RegisterEndpoint
             return TypedResults.ValidationProblem(errors);
         }
 
-        if (await db.Users.AnyAsync(user => user.Email == email, cancellationToken))
+        var ticketHash = VerificationCode.Hash(ticket!, jwt.Key);
+
+        var row = await db.EmailVerificationCodes
+            .FirstOrDefaultAsync(item => item.TicketHash == ticketHash, cancellationToken);
+
+        var now = clock.GetUtcNow();
+
+        if (row is null || row.TicketExpiresAt is null || now >= row.TicketExpiresAt.Value)
+        {
+            return TypedResults.Problem(
+                title: "Подтверждение устарело",
+                detail: "С момента подтверждения почты прошло больше 15 минут. Введи email и получи новый код.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        if (await db.Users.AnyAsync(user => user.Email == row.Email, cancellationToken))
         {
             return TypedResults.Conflict(new ProblemDetails
             {
-                Title = "Пользователь с таким email уже существует.",
+                Title = "Этот email уже зарегистрирован",
+                Detail = "Войди с паролем или укажи другой адрес.",
                 Status = StatusCodes.Status409Conflict,
             });
         }
@@ -67,14 +84,42 @@ public static class RegisterEndpoint
         var entity = new User
         {
             Id = Guid.NewGuid(),
-            Email = email!,
-            CreatedAt = clock.GetUtcNow(),
+            Email = row.Email,
+            CreatedAt = now,
         };
 
-        entity.PasswordHash = passwordHasher.HashPassword(entity, password!);
+        entity.PasswordHash = passwordHasher.HashPassword(entity, request!.Password!);
 
         db.Users.Add(entity);
-        await db.SaveChangesAsync(cancellationToken);
+
+        // Заявку убираем в той же транзакции: билет одноразовый, и email после
+        // регистрации в таблице подтверждений не висит.
+        db.EmailVerificationCodes.Remove(row);
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Параллельный запрос успел израсходовать тот же билет.
+            return TypedResults.Conflict(new ProblemDetails
+            {
+                Title = "Подтверждение уже использовано",
+                Detail = "Начни регистрацию заново: введи email и получи новый код.",
+                Status = StatusCodes.Status409Conflict,
+            });
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return TypedResults.Conflict(new ProblemDetails
+            {
+                Title = "Этот email уже зарегистрирован",
+                Detail = "Войди с паролем или укажи другой адрес.",
+                Status = StatusCodes.Status409Conflict,
+            });
+        }
 
         // В Development новому пользователю сразу кладем стартовые рецепты:
         // иначе до следующего перезапуска API список рецептов был бы пустым.
@@ -93,5 +138,5 @@ public static class RegisterEndpoint
     }
 }
 
-/// <summary>Тело запроса регистрации.</summary>
-public sealed record RegisterRequest(string? Email, string? Password);
+/// <summary>Тело запроса регистрации: билет из подтверждения почты и пароль с повтором.</summary>
+public sealed record RegisterRequest(string? Ticket, string? Password, string? PasswordConfirm);
