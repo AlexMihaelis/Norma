@@ -60,3 +60,54 @@ public sealed record MenuAllergenResponse(string Code, string Title);
 
 /// <summary>Список аллергенов.</summary>
 public sealed record MenuAllergenListResponse(IReadOnlyList<MenuAllergenResponse> Items);
+
+/// <summary>Тело сохранения меню: снимок дней, которые сейчас видит пользователь.</summary>
+public sealed record SaveMenuRequest(IReadOnlyList<MenuDayResponse>? Days);
+
+/// <summary>Зафиксированный прием: все блюда приема совпали с дневником.</summary>
+public sealed record MenuFixedMealResponse(int DayNumber, string Meal, bool Fixed);
+
+/// <summary>Прогресс по меню: сколько блюд уже попало в дневник.</summary>
+public sealed record MenuProgressResponse(
+    int Percent,
+    int MatchedItems,
+    int TotalItems,
+    IReadOnlyList<MenuFixedMealResponse> Meals);
+
+/// <summary>Сохранённое меню целиком: дни, автор и прогресс.</summary>
+public sealed record SavedMenuResponse(
+    Guid Id,
+    string Title,
+    DateOnly StartDate,
+    int DaysCount,
+    IReadOnlyList<MenuDayResponse> Days,
+    bool IsOwn,
+    string? AuthorName,
+    bool HasShareLink,
+    MenuProgressResponse Progress);
+
+/// <summary>Строка истории меню.</summary>
+public sealed record SavedMenuSummary(
+    Guid Id,
+    string Title,
+    DateOnly StartDate,
+    int DaysCount,
+    double AverageKcal,
+    bool HasShareLink,
+    DateTimeOffset CreatedAt);
+
+/// <summary>История меню пользователя.</summary>
+public sealed record SavedMenuListResponse(IReadOnlyList<SavedMenuSummary> Items);
+
+/// <summary>Ответ на выдачу ссылки меню.</summary>
+public sealed record MenuShareResponse(string Token);
+
+/// <summary>Блюдо при фиксации: id источника и граммовка (по умолчанию из меню).</summary>
+public sealed record FixMenuMealItemRequest(Guid? SourceId, double? Grams);
+
+/// <summary>Фиксация приема меню в дневник.</summary>
+public sealed record FixMenuMealRequest(
+    int? DayNumber,
+    string? Meal,
+    IReadOnlyList<FixMenuMealItemRequest>? Items);
+

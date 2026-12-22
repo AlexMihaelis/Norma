@@ -16,9 +16,15 @@ using Norma.Api.Features.Account.UpdateNickname;
 using Norma.Api.Features.Activity.AddActivity;
 using Norma.Api.Features.Activity.GetActivityDay;
 using Norma.Api.Features.Auth;
+using Norma.Api.Features.Auth.Email;
 using Norma.Api.Features.Auth.Login;
 using Norma.Api.Features.Auth.Me;
+using Norma.Api.Features.Auth.PasswordReset.RequestCode;
+using Norma.Api.Features.Auth.PasswordReset.ResetPassword;
+using Norma.Api.Features.Auth.PasswordReset.VerifyCode;
 using Norma.Api.Features.Auth.Register;
+using Norma.Api.Features.Auth.Register.RequestCode;
+using Norma.Api.Features.Auth.Register.VerifyCode;
 using Norma.Api.Features.BodyMeasurements.AddBodyMeasurement;
 using Norma.Api.Features.BodyMeasurements.GetLatestBodyMeasurements;
 using Norma.Api.Features.Diary.AddDiaryEntry;
@@ -36,6 +42,7 @@ using Norma.Api.Features.Foods.Portions;
 using Norma.Api.Features.Foods.SearchFoods;
 using Norma.Api.Features.Health;
 using Norma.Api.Features.Menu;
+using Norma.Api.Features.Menu.SavedMenus;
 using Norma.Api.Features.Plan;
 using Norma.Api.Features.Profiles.GetProfile;
 using Norma.Api.Features.Profiles.UpdateProfile;
@@ -45,6 +52,7 @@ using Norma.Api.Features.Recipes.GetRecipe;
 using Norma.Api.Features.Recipes.ListRecipes;
 using Norma.Api.Features.Recipes.ListRecipeTags;
 using Norma.Api.Features.Recipes.SetRecipeFavorite;
+using Norma.Api.Features.Recipes.ShareRecipe;
 using Norma.Api.Features.Recipes.UpdateRecipe;
 using Norma.Api.Features.Stats.GetStats;
 using Norma.Api.Features.Water.AddWater;
@@ -182,9 +190,42 @@ public static class ApiHost
         }
 
         builder.Services.AddSingleton(jwtOptions);
-        builder.Services.AddSingleton(TimeProvider.System);
+
+        // Время инжектим, а не берем DateTime.UtcNow: тесты подтверждения почты
+        // двигают часы и проверяют срок жизни кода без ожидания.
+        if (!builder.Services.Any(descriptor => descriptor.ServiceType == typeof(TimeProvider)))
+        {
+            builder.Services.AddSingleton(TimeProvider.System);
+        }
+
         builder.Services.AddSingleton<JwtTokenIssuer>();
         builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+
+        // Почта с кодом подтверждения. В тестах отправку подменяют до сборки
+        // приложения, поэтому здесь проверяем, не зарегистрировали ли уже свою.
+        var emailOptions = builder.Configuration.GetSection(EmailOptions.SectionName).Get<EmailOptions>()
+            ?? new EmailOptions();
+
+        builder.Services.AddSingleton(emailOptions);
+
+        if (!builder.Services.Any(descriptor => descriptor.ServiceType == typeof(IEmailSender)))
+        {
+            if (emailOptions.Enabled)
+            {
+                builder.Services.AddSingleton<IEmailSender, SmtpVerificationEmailSender>();
+            }
+            else if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
+            {
+                // Без SMTP код пишется в лог - регистрацию можно пройти локально.
+                builder.Services.AddSingleton<IEmailSender, LoggingVerificationEmailSender>();
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    "Email:Enabled выключен: в продакшене письмо с кодом подтверждения не уйдет. "
+                    + "Укажи SMTP-сервер в секции Email конфигурации.");
+            }
+        }
 
         // Браузер ходит в API с другого адреса (Angular или Flutter web), поэтому
         // нужен CORS. В Development разрешаем любой localhost-порт - dev-серверы
@@ -197,6 +238,10 @@ public static class ApiHost
             policy =>
             {
                 policy.AllowAnyHeader().AllowAnyMethod();
+
+                // Retry-After нужен окну регистрации: по нему таймер повторной
+                // отправки кода досчитывает остаток, если письмо уже уходило.
+                policy.WithExposedHeaders("Retry-After");
 
                 if (builder.Environment.IsDevelopment())
                 {
@@ -283,6 +328,13 @@ public static class ApiHost
         api.MapHealth();
         api.MapPlan();
         api.MapMenu();
+        api.MapSaveMenu();
+        api.MapListSavedMenus();
+        api.MapGetSavedMenu();
+        api.MapShareSavedMenu();
+        api.MapGetSharedMenu();
+        api.MapCopySharedMenu();
+        api.MapFixMenuMeal();
         api.MapSearchFoods();
         api.MapLookupBarcode();
         api.MapFoodSuggestions();
@@ -291,6 +343,11 @@ public static class ApiHost
         api.MapAddPortion();
         api.MapDeletePortion();
         api.MapRegister();
+        api.MapRequestRegisterCode();
+        api.MapVerifyRegisterCode();
+        api.MapRequestPasswordResetCode();
+        api.MapVerifyPasswordResetCode();
+        api.MapResetPassword();
         api.MapLogin();
         api.MapMe();
         api.MapUpdateNickname();
@@ -326,6 +383,8 @@ public static class ApiHost
         api.MapUpdateRecipe();
         api.MapSetRecipeFavorite();
         api.MapDeleteRecipe();
+        api.MapShareRecipe();
+        api.MapGetSharedRecipe();
 
         return app;
     }
