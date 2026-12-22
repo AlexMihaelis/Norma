@@ -336,6 +336,7 @@ public static class ApiHost
         api.MapGetSharedMenu();
         api.MapCopySharedMenu();
         api.MapFixMenuMeal();
+        api.MapFixMenuDay();
         api.MapSearchFoods();
         api.MapLookupBarcode();
         api.MapFoodSuggestions();

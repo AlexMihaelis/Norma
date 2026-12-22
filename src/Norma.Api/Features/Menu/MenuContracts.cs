@@ -1,4 +1,4 @@
-using Norma.Api.Features.Foods;
+﻿using Norma.Api.Features.Foods;
 
 namespace Norma.Api.Features.Menu;
 
@@ -112,6 +112,9 @@ public sealed record MenuProgressRequest(
 
 /// <summary>Блюдо при фиксации: id источника и граммовка (по умолчанию из меню).</summary>
 public sealed record FixMenuMealItemRequest(Guid? SourceId, double? Grams);
+
+/// <summary>Фиксация целого дня (рациона) меню в дневник.</summary>
+public sealed record FixMenuDayRequest(int? DayNumber);
 
 /// <summary>Фиксация приема меню в дневник.</summary>
 public sealed record FixMenuMealRequest(
