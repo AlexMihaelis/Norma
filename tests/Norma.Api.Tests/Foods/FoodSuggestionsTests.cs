@@ -1,3 +1,4 @@
+using Norma.Api.Tests.Auth;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -127,9 +128,7 @@ public sealed class FoodSuggestionsTests
 
     private static async Task<AuthPayload> RegisterAsync(ApiApp app, string email)
     {
-        using var response = await app.Client.PostAsJsonAsync(
-            "/api/v1/auth/register",
-            new { email, password = "correct-horse-battery" });
+        using var response = await RegistrationFlow.RegisterAsync(app, email);
 
         response.EnsureSuccessStatusCode();
 
