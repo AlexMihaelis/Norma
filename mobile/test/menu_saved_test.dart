@@ -98,6 +98,10 @@ Future<void> pumpMenu(WidgetTester tester) async {
       return jsonResponse(savedMenuJson(matched: 1), 200);
     }
 
+    if (path.contains('/menus/') && path.endsWith('/fix-day')) {
+      return jsonResponse(savedMenuJson(matched: 1), 200);
+    }
+
     if (path.endsWith('/menus') && request.method == 'GET') {
       return jsonResponse({'items': <Object>[]}, 200);
     }
@@ -160,7 +164,7 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Зафиксировать'));
+    await tester.tap(find.byTooltip('Зафиксировать прием'));
     await tester.pumpAndSettle();
 
     // В окне фиксации та же кнопка подтверждает запись.
@@ -169,6 +173,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('100%'), findsOneWidget);
-    expect(find.text('Зафиксировано'), findsOneWidget);
+    // Зафиксированный прием больше не предлагает «плюсик».
+    expect(find.byTooltip('Зафиксировать прием'), findsNothing);
+  });
+
+  testWidgets('плюсик у дня фиксирует весь рацион', (tester) async {
+    await pumpMenu(tester);
+
+    await tester.tap(find.text('Составить'));
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Сохранить'));
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Зафиксировать весь рацион'));
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.textContaining('Рацион дня 1 записан'), findsOneWidget);
   });
 }
