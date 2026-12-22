@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Norma.Api.Features.Auth.Email;
+using Norma.Api.Tests.Auth;
 
 namespace Norma.Api.Tests;
 
@@ -16,13 +18,22 @@ public sealed class ApiApp : IAsyncDisposable
 {
     private readonly WebApplication app;
 
-    private ApiApp(WebApplication app, HttpClient client)
+    private ApiApp(WebApplication app, HttpClient client, CapturingEmailSender emailSender)
     {
         this.app = app;
         Client = client;
+        EmailSender = emailSender;
     }
 
     public HttpClient Client { get; }
+
+    /// <summary>
+    /// Почта по умолчанию: письма не уходят, а коды остаются в памяти теста.
+    /// Нужна регистрации, где аккаунт появляется только после подтверждения email.
+    /// Тест может подставить свой отправитель через <c>configure</c> - тогда здесь
+    /// окажется именно он.
+    /// </summary>
+    internal CapturingEmailSender EmailSender { get; }
 
     /// <param name="configure">
     /// Подмена конфигурации до регистрации сервисов: так тесты с Testcontainers
@@ -41,6 +52,10 @@ public sealed class ApiApp : IAsyncDisposable
             // код ответа, и причину приходится искать наугад.
             builder.Logging.AddProvider(LogCollector.Instance);
 
+            // Регистрируем до configure: если тест подменит отправитель, DI возьмет
+            // последнюю регистрацию, и ниже мы получим именно его экземпляр.
+            builder.Services.AddSingleton<IEmailSender, CapturingEmailSender>();
+
             configure?.Invoke(builder);
         });
 
@@ -54,7 +69,11 @@ public sealed class ApiApp : IAsyncDisposable
             .Addresses
             .Single();
 
-        return new ApiApp(app, new HttpClient { BaseAddress = new Uri(address) });
+        var emailSender = app.Services.GetRequiredService<IEmailSender>() as CapturingEmailSender
+            ?? throw new InvalidOperationException(
+                "Тестам нужен CapturingEmailSender: иначе код подтверждения некуда прочитать.");
+
+        return new ApiApp(app, new HttpClient { BaseAddress = new Uri(address) }, emailSender);
     }
 
     /// <summary>Что сервер успел записать в лог за время прогона тестов.</summary>
