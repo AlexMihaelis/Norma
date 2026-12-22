@@ -116,6 +116,39 @@ class _DiaryTabState extends State<DiaryTab> {
     );
   }
 
+  /// Повтор дня: сервер копирует предыдущий день в выбранный и возвращает,
+  /// сколько позиций добавил. Пусто - покажем подсказку от API.
+  Future<void> _repeatDay() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    try {
+      final result = await AppScope.of(context).api.repeatDiaryDay(
+        isoDate(_date),
+      );
+
+      await _load();
+
+      if (!mounted) return;
+
+      final message = result.copiedCount > 0
+          ? 'Скопировано позиций: ${result.copiedCount}'
+          : (result.hint ?? 'Копировать нечего: предыдущий день пуст.');
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = error.message;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now();
@@ -147,6 +180,11 @@ class _DiaryTabState extends State<DiaryTab> {
                     ),
                   ],
                 ),
+              ),
+              IconButton(
+                onPressed: _loading ? null : _repeatDay,
+                icon: const Icon(Icons.replay_rounded),
+                tooltip: 'Повторить предыдущий день',
               ),
               IconButton(
                 onPressed: isToday ? null : () => _move(1),

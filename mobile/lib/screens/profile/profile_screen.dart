@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_client.dart';
@@ -8,6 +9,7 @@ import '../../core/app_state.dart';
 import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
+import 'body_measurements_screen.dart';
 import '../../widgets/app_avatar.dart';
 import 'profile_form_screen.dart';
 
@@ -223,6 +225,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 18),
                   OutlinedButton.icon(
+                    onPressed: _openBodyMeasurements,
+                    icon: const Icon(Icons.straighten_rounded),
+                    label: const Text('Обхваты'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _exportData,
+                    icon: const Icon(Icons.download_rounded),
+                    label: const Text('Скачать данные'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextButton.icon(
+                    onPressed: _deleteAccount,
+                    icon: const Icon(Icons.delete_forever_rounded, size: 18),
+                    label: const Text('Удалить аккаунт'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.error,
+                      minimumSize: const Size.fromHeight(40),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
                     onPressed: _logout,
                     icon: const Icon(Icons.logout_rounded),
                     label: const Text('Выйти из аккаунта'),
@@ -333,6 +363,88 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(error.message)));
       }
+    }
+  }
+
+  Future<void> _openBodyMeasurements() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const BodyMeasurementsScreen()),
+    );
+  }
+
+  /// Выгрузка: сервер отдает один JSON, в мобильном кладем его в буфер обмена -
+  /// так данные можно сохранить в заметки или отправить себе.
+  Future<void> _exportData() async {
+    try {
+      final json = await AppScope.of(context).api.exportData();
+      await Clipboard.setData(ClipboardData(text: json));
+
+      if (!mounted) return;
+      final size = (json.length / 1024).round();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Данные скопированы в буфер (~$size КБ)')),
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
+
+  /// Удаление аккаунта: подтверждение словом УДАЛИТЬ, как в вебе.
+  Future<void> _deleteAccount() async {
+    final controller = TextEditingController();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Удалить аккаунт?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Профиль, дневник, вес, меню и рецепты удалятся без возможности '
+              'восстановления. Напиши УДАЛИТЬ, чтобы подтвердить.',
+              style: mutedStyle(context, size: 13),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'УДАЛИТЬ'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Отмена'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(
+              dialogContext,
+              controller.text.trim().toUpperCase() == 'УДАЛИТЬ',
+            ),
+            child: const Text('Удалить'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final app = AppScope.of(context);
+      await app.api.deleteAccount();
+      await app.logout();
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
 

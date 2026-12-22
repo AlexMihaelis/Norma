@@ -1,4 +1,4 @@
-import 'dates.dart';
+﻿import 'dates.dart';
 
 double _double(dynamic value) {
   if (value is num) return value.toDouble();
@@ -948,3 +948,85 @@ class StatsPeriod {
 
   bool get isEmpty => days.isEmpty;
 }
+
+/// Результат «повторить день»: сколько позиций скопировали и подсказка.
+class RepeatDayResult {
+  RepeatDayResult({
+    required this.date,
+    required this.copiedCount,
+    required this.hint,
+  });
+
+  factory RepeatDayResult.fromJson(Map<String, dynamic> json) =>
+      RepeatDayResult(
+        date: '${json['date']}',
+        copiedCount: _int(json['copiedCount']),
+        hint: json['hint'] as String?,
+      );
+
+  final String date;
+  final int copiedCount;
+  final String? hint;
+}
+
+/// Порция продукта: «яйцо» = 55 г (или мл для жидкостей).
+class FoodPortion {
+  FoodPortion({
+    required this.id,
+    required this.foodId,
+    required this.name,
+    required this.amount,
+  });
+
+  factory FoodPortion.fromJson(Map<String, dynamic> json) => FoodPortion(
+    id: '${json['id']}',
+    foodId: '${json['foodId']}',
+    name: '${json['name']}',
+    amount: _double(json['amount']),
+  );
+
+  final String id;
+  final String foodId;
+  final String name;
+  final double amount;
+}
+
+/// Последний обхват вида и предыдущий: из пары видно изменение.
+class BodyMeasurementLatest {
+  BodyMeasurementLatest({
+    required this.kind,
+    required this.date,
+    required this.cm,
+    required this.previousDate,
+    required this.previousCm,
+    required this.deltaCm,
+  });
+
+  factory BodyMeasurementLatest.fromJson(Map<String, dynamic> json) =>
+      BodyMeasurementLatest(
+        kind: '${json['kind']}',
+        date: '${json['date']}',
+        cm: _double(json['cm']),
+        previousDate: json['previousDate'] as String?,
+        previousCm: _doubleOrNull(json['previousCm']),
+        deltaCm: _doubleOrNull(json['deltaCm']),
+      );
+
+  final String kind;
+  final String date;
+  final double cm;
+  final String? previousDate;
+  final double? previousCm;
+  final double? deltaCm;
+}
+
+/// Название обхвата по-русски: в API приходит английский enum.
+String bodyKindTitle(String kind) => switch (kind) {
+  'Chest' => 'Грудь',
+  'Waist' => 'Талия',
+  'Hips' => 'Бёдра',
+  'Thigh' => 'Бедро',
+  'Shoulder' => 'Плечи',
+  'Calf' => 'Голень',
+  _ => kind,
+};
