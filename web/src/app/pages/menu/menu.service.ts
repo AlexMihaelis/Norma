@@ -5,8 +5,10 @@ import { environment } from '../../../environments/environment';
 import {
   FoodSummary,
   MenuAllergen,
+  MenuDay,
   MenuFixItem,
   MenuMeal,
+  MenuProgress,
   MenuResponse,
   MenuShareResponse,
   SavedMenu,
@@ -50,6 +52,14 @@ export class MenuService {
   /** Сохраняет текущий снимок меню в историю. */
   save(menu: MenuResponse): Observable<SavedMenu> {
     return this.http.post<SavedMenu>(`${environment.apiUrl}/menus`, { days: menu.days });
+  }
+
+  /**
+   * Прогресс по меню, которого ещё нет в истории: сервер сверяет дни с дневником,
+   * первый день считается сегодняшним. Нужен, чтобы шкала была видна сразу.
+   */
+  progress(days: MenuDay[]): Observable<MenuProgress> {
+    return this.http.post<MenuProgress>(`${environment.apiUrl}/menus/progress`, { days });
   }
 
   history(): Observable<SavedMenuListResponse> {
