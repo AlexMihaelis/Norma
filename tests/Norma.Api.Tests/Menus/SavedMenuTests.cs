@@ -125,6 +125,57 @@ public sealed class SavedMenuTests
     }
 
     [Fact]
+    public async Task Whole_day_can_be_fixed_at_once()
+    {
+        var connectionString = await ResetAsync();
+        await using var app = await StartApiAsync(connectionString);
+
+        var alice = await RegisterAsync(app, "menu-fix-day@example.com");
+        var food = await CreateFoodAsync(app, alice.Token);
+        var menu = await SaveMenuAsync(app, alice.Token, food, days: 1);
+
+        using var fix = await SendAsync(
+            app,
+            HttpMethod.Post,
+            $"/api/v1/menus/{menu.Id}/fix-day",
+            alice.Token,
+            new { dayNumber = 1 });
+
+        fix.EnsureSuccessStatusCode();
+
+        var updated = await fix.Content.ReadFromJsonAsync<SavedMenuPayload>();
+        Assert.NotNull(updated);
+        Assert.Equal(100, updated.Progress.Percent);
+        Assert.Equal(1, updated.Progress.MatchedItems);
+
+        // Блюда дня уже в дневнике на сегодняшнюю дату.
+        using var diary = await SendAsync(app, HttpMethod.Get, "/api/v1/diary", alice.Token);
+        Assert.Equal(HttpStatusCode.OK, diary.StatusCode);
+        Assert.Contains("Тестовый продукт", await diary.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Future_day_cannot_be_fixed_at_once()
+    {
+        var connectionString = await ResetAsync();
+        await using var app = await StartApiAsync(connectionString);
+
+        var alice = await RegisterAsync(app, "menu-fix-day-future@example.com");
+        var food = await CreateFoodAsync(app, alice.Token);
+        var menu = await SaveMenuAsync(app, alice.Token, food, days: 2);
+
+        using var fix = await SendAsync(
+            app,
+            HttpMethod.Post,
+            $"/api/v1/menus/{menu.Id}/fix-day",
+            alice.Token,
+            new { dayNumber = 2 });
+
+        // Второй день меню - завтра; писать в будущее нельзя.
+        Assert.Equal(HttpStatusCode.BadRequest, fix.StatusCode);
+    }
+
+    [Fact]
     public async Task Future_menu_day_cannot_be_fixed()
     {
         var connectionString = await ResetAsync();

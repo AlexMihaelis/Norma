@@ -84,8 +84,9 @@ public static class ListRecipesEndpoint
 
         var query = listScope switch
         {
-            // «Общие» не дублируют свои публичные рецепты: они уже в «Моих».
-            "public" => db.Recipes.Where(recipe => recipe.IsPublic && recipe.UserId != userId),
+            // «Общие» - все публичные рецепты, включая свои: если автор открыл
+            // рецепт, он должен видеть его там же, где его видят другие.
+            "public" => db.Recipes.Where(recipe => recipe.IsPublic),
             "all" => db.Recipes.Where(recipe => recipe.UserId == userId || recipe.IsPublic),
             _ => db.Recipes.Where(recipe => recipe.UserId == userId),
         };

@@ -682,3 +682,26 @@
 .fix-name {
   color: var(--color-text);
 }
+
+
+.day-fix-button {
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 1px solid var(--color-violet-border);
+  border-radius: 999px;
+  background: var(--color-violet-soft);
+  color: var(--color-violet);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--color-violet-track);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}

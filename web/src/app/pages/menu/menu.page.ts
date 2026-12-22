@@ -343,6 +343,32 @@ export class MenuPage implements OnInit {
     );
   }
 
+  /** Фиксирует весь рацион: все приемы дня уходят в дневник одной операцией. */
+  protected fixWholeDay(day: MenuDay): void {
+    if (this.savedBusy()) {
+      return;
+    }
+
+    this.withSaved((saved) => {
+      this.savedBusy.set(true);
+      this.error.set(null);
+
+      this.menus.fixDay(saved.id, day.dayNumber).subscribe({
+        next: (updated) => {
+          this.savedBusy.set(false);
+          this.applySaved(updated);
+          this.saveNotice.set(
+            `Рацион дня ${day.dayNumber} записан в Питание - прогресс обновился.`,
+          );
+        },
+        error: (error: HttpErrorResponse) => {
+          this.savedBusy.set(false);
+          this.error.set(describeProblem(error));
+        },
+      });
+    });
+  }
+
   /** Открывает окно фиксации приема с блюдами и граммовками из меню. */
   protected startFix(day: MenuDay, group: MealGroup): void {
     this.withSaved(() => {

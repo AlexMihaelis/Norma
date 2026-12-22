@@ -284,6 +284,17 @@ class NormaApi {
     ),
   );
 
+  /// Фиксация целого рациона (дня меню): все блюда всех приемов одной операцией.
+  Future<SavedMenu> fixMenuDay(String menuId, int dayNumber) async =>
+      SavedMenu.fromJson(
+        Map<String, dynamic>.from(
+          await client.post(
+            '/menus/$menuId/fix-day',
+            body: {'dayNumber': dayNumber},
+          ) as Map,
+        ),
+      );
+
   /// Фиксация приема в дневник на дату дня меню. Будущие дни сервер не пустит.
   Future<SavedMenu> fixMenuMeal(
     String menuId,

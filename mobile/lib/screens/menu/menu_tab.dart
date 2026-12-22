@@ -202,6 +202,32 @@ class _MenuTabState extends State<MenuTab> {
     }
   }
 
+  /// Фиксация всего рациона: одно нажатие записывает все приемы дня в дневник.
+  Future<void> _fixDay(int dayNumber) async {
+    setState(() {
+      _savedBusy = true;
+      _error = null;
+    });
+
+    final app = AppScope.of(context);
+
+    try {
+      final saved = await _ensureSaved();
+      final updated = await app.api.fixMenuDay(saved.id, dayNumber);
+
+      if (!mounted) return;
+      setState(() {
+        _saved = updated;
+        _notice = 'Рацион дня $dayNumber записан в Питание - прогресс обновился.';
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _savedBusy = false);
+    }
+  }
+
   Future<void> _fixMeal(
     int dayNumber,
     String meal,
@@ -282,6 +308,7 @@ class _MenuTabState extends State<MenuTab> {
               progress: _saved?.progress,
               busy: _savedBusy,
               onFix: (meal, dishes) => _fixMeal(day.dayNumber, meal, dishes),
+              onFixDay: () => _fixDay(day.dayNumber),
             ),
           ],
         if (days != null) ...[
@@ -623,6 +650,7 @@ class _MenuDayCard extends StatelessWidget {
     required this.progress,
     required this.busy,
     required this.onFix,
+    required this.onFixDay,
   });
 
   final MenuDay day;
@@ -630,6 +658,7 @@ class _MenuDayCard extends StatelessWidget {
   final MenuProgress? progress;
   final bool busy;
   final void Function(String meal, List<MenuMealEntry> dishes) onFix;
+  final VoidCallback onFixDay;
 
   @override
   Widget build(BuildContext context) {
@@ -651,6 +680,13 @@ class _MenuDayCard extends StatelessWidget {
                   '${date == null ? '' : ' · ${shortDate(date!)}'}',
                   style: titleStyle(context, size: 17),
                 ),
+              ),
+              // «Плюсик» у названия рациона: сразу записать весь день в Питание.
+              IconButton(
+                onPressed: busy ? null : onFixDay,
+                tooltip: 'Зафиксировать весь рацион',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.add_circle_rounded, size: 24),
               ),
               Text(
                 '${number0(day.kcal)} ккал',
@@ -714,17 +750,20 @@ class _MenuDayCard extends StatelessWidget {
   ) {
     final fixed = progress!.isFixed(day.dayNumber, meal);
 
-    return TextButton(
-      onPressed: busy || fixed ? null : () => onFix(meal, dishes),
-      style: TextButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        minimumSize: const Size(0, 28),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      child: Text(
-        fixed ? 'Зафиксировано' : 'Зафиксировать',
-        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-      ),
+    if (fixed) {
+      return const Padding(
+        padding: EdgeInsets.only(right: 6),
+        child: Icon(Icons.check_circle_rounded, size: 16),
+      );
+    }
+
+    return IconButton(
+      onPressed: busy ? null : () => onFix(meal, dishes),
+      tooltip: 'Зафиксировать прием',
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+      icon: const Icon(Icons.add_rounded, size: 18),
     );
   }
 }

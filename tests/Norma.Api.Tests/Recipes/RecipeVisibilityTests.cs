@@ -59,7 +59,11 @@ public sealed class RecipeVisibilityTests
         Assert.Single(own);
         Assert.True(own[0].IsOwn);
 
-        Assert.Empty(await ListAsync(app, alice.Token, "public"));
+        // Свой публичный рецепт автор видит и в «Общих»: именно оттуда он
+        // понимает, что рецепт действительно открыт другим.
+        var ownPublic = await ListAsync(app, alice.Token, "public");
+        Assert.Single(ownPublic);
+        Assert.True(ownPublic[0].IsOwn);
 
         var shared = await ListAsync(app, bob.Token, "public");
         Assert.Single(shared);

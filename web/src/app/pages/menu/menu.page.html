@@ -161,6 +161,15 @@
           <span class="day-macros">
             Б {{ round(day.proteinG) }} · Ж {{ round(day.fatG) }} · У {{ round(day.carbsG) }}
           </span>
+          <button
+            type="button"
+            class="day-fix-button"
+            [disabled]="savedBusy()"
+            title="Записать весь день в Питание"
+            (click)="fixWholeDay(day)"
+          >
+            Зафиксировать рацион
+          </button>
         </header>
 
         <div class="meal-list">
