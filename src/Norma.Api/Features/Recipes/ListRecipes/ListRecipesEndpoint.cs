@@ -9,8 +9,9 @@ namespace Norma.Api.Features.Recipes.ListRecipes;
 
 /// <summary>
 /// Срез «список рецептов»: свои рецепты, сначала новые. Фильтры - поиск по
-/// названию, метка, автоматическая метка и «только избранное»: этим же будет
-/// пользоваться выбор рецепта в дневнике.
+/// названию, метка, автоматическая метка и «только избранное». <c>scope</c>
+/// выбирает свой список, чужие публичные («Общие») или все доступные рецепты -
+/// последнее нужно дневнику и редактору меню.
 /// </summary>
 public static class ListRecipesEndpoint
 {
@@ -32,6 +33,7 @@ public static class ListRecipesEndpoint
         string? tag,
         string? autoTag,
         bool? favorite,
+        string? scope,
         ClaimsPrincipal principal,
         NormaDbContext db,
         CancellationToken cancellationToken)
@@ -44,6 +46,13 @@ public static class ListRecipesEndpoint
         }
 
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+
+        var listScope = string.IsNullOrWhiteSpace(scope) ? "mine" : scope.Trim().ToLowerInvariant();
+
+        if (listScope is not ("mine" or "public" or "all"))
+        {
+            errors["scope"] = ["Неизвестный список: нужен mine, public или all."];
+        }
 
         var manualTag = default(RecipeTag?);
         var automaticTag = default(RecipeAutoTag?);
@@ -73,9 +82,13 @@ public static class ListRecipesEndpoint
             return TypedResults.ValidationProblem(errors);
         }
 
-        var query = db.Recipes
-            .AsNoTracking()
-            .Where(recipe => recipe.UserId == userId);
+        var query = listScope switch
+        {
+            // «Общие» не дублируют свои публичные рецепты: они уже в «Моих».
+            "public" => db.Recipes.Where(recipe => recipe.IsPublic && recipe.UserId != userId),
+            "all" => db.Recipes.Where(recipe => recipe.UserId == userId || recipe.IsPublic),
+            _ => db.Recipes.Where(recipe => recipe.UserId == userId),
+        };
 
         var search = q?.Trim();
 
@@ -92,18 +105,19 @@ public static class ListRecipesEndpoint
             query = query.Where(recipe => recipe.Tags.Any(link => link.Tag == code));
         }
 
-        if (favorite is true)
+        if (favorite is true && listScope == "mine")
         {
             query = query.Where(recipe => recipe.IsFavorite);
         }
 
         var recipes = await query
+            .AsNoTracking()
             .WithComposition()
             .OrderByDescending(recipe => recipe.CreatedAt)
             .Take(MaxItems)
             .ToListAsync(cancellationToken);
 
-        var summaries = recipes.Select(RecipeMapping.ToSummary);
+        var summaries = recipes.Select(recipe => RecipeMapping.ToSummary(recipe, userId.Value));
 
         // Автоматическая метка считается по составу, поэтому фильтр идет после
         // загрузки: в SQL ее не выразить без дублирования правил.

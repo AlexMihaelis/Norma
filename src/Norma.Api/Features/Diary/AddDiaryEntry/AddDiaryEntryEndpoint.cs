@@ -101,15 +101,16 @@ public static class AddDiaryEntryEndpoint
 
         if (recipeId is Guid recipeKey)
         {
-            // Фильтр по владельцу в запросе: чужой рецепт неотличим от несуществующего.
+            // Свой рецепт или чужой публичный; приватный чужой неотличим от несуществующего.
             recipe = await db.Recipes
-                .Where(candidate => candidate.Id == recipeKey && candidate.UserId == userId)
+                .Where(candidate =>
+                    candidate.Id == recipeKey && (candidate.UserId == userId || candidate.IsPublic))
                 .WithComposition()
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (recipe is null)
             {
-                errors["recipeId"] = ["Рецепт не найден. Выберите свой рецепт из списка."];
+                errors["recipeId"] = ["Рецепт не найден. Выберите свой рецепт или рецепт из «Общих»."];
             }
         }
 

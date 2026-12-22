@@ -67,6 +67,7 @@ public static class UpdateRecipeEndpoint
         recipe.ManualFatPer100g = draft.FatPer100g;
         recipe.ManualCarbsPer100g = draft.CarbsPer100g;
         recipe.CookingMinutes = draft.CookingMinutes;
+        recipe.IsPublic = request?.IsPublic ?? false;
 
         // Старый состав и метки удаляем запросами, не поднимая строки в контекст:
         // тогда уникальные индексы не спорят между удалением и вставкой.
@@ -107,6 +108,6 @@ public static class UpdateRecipeEndpoint
             .WithComposition()
             .FirstAsync(cancellationToken);
 
-        return TypedResults.Ok(RecipeMapping.ToResponse(updated));
+        return TypedResults.Ok(RecipeMapping.ToResponse(updated, userId.Value));
     }
 }

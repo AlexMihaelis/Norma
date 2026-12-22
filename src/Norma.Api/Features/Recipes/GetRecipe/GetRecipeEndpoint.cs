@@ -32,15 +32,16 @@ public static class GetRecipeEndpoint
             return TypedResults.Unauthorized();
         }
 
-        // Фильтр по владельцу в самом запросе: чужой рецепт неотличим от несуществующего.
+        // Свой рецепт или чужой публичный. Приватный чужой неотличим от несуществующего.
         var recipe = await db.Recipes
             .AsNoTracking()
-            .Where(candidate => candidate.Id == id && candidate.UserId == userId)
+            .Where(candidate =>
+                candidate.Id == id && (candidate.UserId == userId || candidate.IsPublic))
             .WithComposition()
             .FirstOrDefaultAsync(cancellationToken);
 
         return recipe is null
             ? TypedResults.NotFound()
-            : TypedResults.Ok(RecipeMapping.ToResponse(recipe));
+            : TypedResults.Ok(RecipeMapping.ToResponse(recipe, userId.Value));
     }
 }

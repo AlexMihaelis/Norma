@@ -17,7 +17,8 @@ public sealed record RecipeRequest(
     double? FatPer100,
     double? CarbsPer100,
     int? CookingMinutes,
-    IReadOnlyList<RecipeIngredientRequest>? Ingredients);
+    IReadOnlyList<RecipeIngredientRequest>? Ingredients,
+    bool? IsPublic);
 
 /// <summary>
 /// Строка состава в ответе: продукт, вес, калории строки и ценности продукта на
@@ -50,7 +51,11 @@ public sealed record RecipeSummary(
     bool ManualNutrition,
     int? CookingMinutes,
     string? PhotoDataUrl,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool IsPublic,
+    bool IsOwn,
+    string? AuthorName,
+    bool HasShareLink);
 
 /// <summary>Рецепт целиком: состав, инструкция и посчитанные из состава цифры.</summary>
 public sealed record RecipeResponse(
@@ -70,7 +75,11 @@ public sealed record RecipeResponse(
     int? CookingMinutes,
     string? PhotoDataUrl,
     IReadOnlyList<RecipeIngredientResponse> Ingredients,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool IsPublic,
+    bool IsOwn,
+    string? AuthorName,
+    bool HasShareLink);
 
 /// <summary>Список рецептов пользователя.</summary>
 public sealed record RecipeListResponse(IReadOnlyList<RecipeSummary> Items);
@@ -83,3 +92,6 @@ public sealed record RecipeTagListResponse(IReadOnlyList<RecipeTagResponse> Item
 
 /// <summary>Тело переключателя избранного.</summary>
 public sealed record FavoriteRecipeRequest(bool? IsFavorite);
+
+/// <summary>Ответ на выдачу ссылки: токен, из которого клиент собирает адрес.</summary>
+public sealed record RecipeShareResponse(string Token);

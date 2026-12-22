@@ -25,7 +25,7 @@ internal static class MenuRecipeLoader
             .ThenInclude(ingredient => ingredient.Food)
             .ThenInclude(food => food!.Names)
             .Include(recipe => recipe.Tags)
-            .Where(recipe => recipe.UserId == userId)
+            .Where(recipe => recipe.UserId == userId || recipe.IsPublic)
             .ToListAsync(cancellationToken);
 
         var result = new List<MenuRecipe>();

@@ -25,6 +25,14 @@ internal sealed class RecipeConfiguration : IEntityTypeConfiguration<Recipe>
         // Избранное показывается отдельным списком, поэтому фильтр по флагу.
         builder.HasIndex(recipe => new { recipe.UserId, recipe.IsFavorite });
 
+        // Публичные рецепты ищутся отдельно от своих: раздел «Общие».
+        builder.HasIndex(recipe => new { recipe.IsPublic, recipe.CreatedAt });
+
+        // Токен ссылки уникален; NULL у рецептов без ссылки PostgreSQL не считает
+        // дублем, так что ограничение не мешает.
+        builder.Property(recipe => recipe.ShareToken).HasMaxLength(64);
+        builder.HasIndex(recipe => recipe.ShareToken).IsUnique();
+
         builder
             .HasOne(recipe => recipe.User)
             .WithMany()

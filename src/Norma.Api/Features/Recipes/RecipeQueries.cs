@@ -17,6 +17,7 @@ internal static class RecipeQueries
     public static IQueryable<Recipe> WithComposition(this IQueryable<Recipe> recipes) =>
         recipes
             .AsSplitQuery()
+            .Include(recipe => recipe.User)
             .Include(recipe => recipe.Ingredients)
             .ThenInclude(ingredient => ingredient.Food)
             .ThenInclude(food => food!.Names)

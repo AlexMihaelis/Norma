@@ -14,7 +14,7 @@ internal static class RecipeMapping
 {
     public static RecipeTotals Totals(Recipe recipe) => RecipeNutrition.Totals(recipe);
 
-    public static RecipeSummary ToSummary(Recipe recipe)
+    public static RecipeSummary ToSummary(Recipe recipe, Guid viewerId)
     {
         var totals = Totals(recipe);
 
@@ -30,14 +30,18 @@ internal static class RecipeMapping
             recipe.Ingredients.Count,
             ManualTags(recipe),
             AutoTags(recipe, totals),
-            recipe.IsFavorite,
+            recipe.UserId == viewerId && recipe.IsFavorite,
             RecipeNutrition.HasManual(recipe),
             recipe.CookingMinutes,
             PictureData.ToDataUrl(recipe.PhotoContentType, recipe.PhotoBytes),
-            recipe.CreatedAt);
+            recipe.CreatedAt,
+            recipe.IsPublic,
+            recipe.UserId == viewerId,
+            AuthorName(recipe),
+            recipe.UserId == viewerId && recipe.ShareToken is not null);
     }
 
-    public static RecipeResponse ToResponse(Recipe recipe)
+    public static RecipeResponse ToResponse(Recipe recipe, Guid viewerId)
     {
         var totals = Totals(recipe);
 
@@ -53,7 +57,7 @@ internal static class RecipeMapping
             totals.Total.Kcal,
             ManualTags(recipe),
             AutoTags(recipe, totals),
-            recipe.IsFavorite,
+            recipe.UserId == viewerId && recipe.IsFavorite,
             RecipeNutrition.HasManual(recipe),
             recipe.CookingMinutes,
             PictureData.ToDataUrl(recipe.PhotoContentType, recipe.PhotoBytes),
@@ -61,11 +65,27 @@ internal static class RecipeMapping
                 .OrderBy(ingredient => ingredient.Id)
                 .Select(ToIngredient)
                 .ToList(),
-            recipe.CreatedAt);
+            recipe.CreatedAt,
+            recipe.IsPublic,
+            recipe.UserId == viewerId,
+            AuthorName(recipe),
+            recipe.UserId == viewerId && recipe.ShareToken is not null);
     }
 
-    private static IReadOnlyList<string> ManualTags(Recipe recipe) =>
-        recipe.Tags
+    /// <summary>Автор для чужого публичного рецепта: ник, а без него - нейтральная подпись.</summary>
+    private static string? AuthorName(Recipe recipe)
+    {
+        if (recipe.User is null)
+        {
+            return null;
+        }
+
+        var nickname = recipe.User.Nickname?.Trim();
+
+        return string.IsNullOrEmpty(nickname) ? "Пользователь" : nickname;
+    }
+
+    private static IReadOnlyList<string> ManualTags(Recipe recipe) =>        recipe.Tags
             .Select(tag => tag.Tag)
             .Distinct(StringComparer.Ordinal)
             .OrderBy(tag => tag, StringComparer.Ordinal)

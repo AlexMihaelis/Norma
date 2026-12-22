@@ -52,6 +52,7 @@ public static class CreateRecipeEndpoint
             ManualFatPer100g = draft.FatPer100g,
             ManualCarbsPer100g = draft.CarbsPer100g,
             CookingMinutes = draft.CookingMinutes,
+            IsPublic = request?.IsPublic ?? false,
             CreatedAt = DateTimeOffset.UtcNow,
         };
 
@@ -78,6 +79,6 @@ public static class CreateRecipeEndpoint
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync(cancellationToken);
 
-        return TypedResults.Created($"/api/v1/recipes/{recipe.Id}", RecipeMapping.ToResponse(recipe));
+        return TypedResults.Created($"/api/v1/recipes/{recipe.Id}", RecipeMapping.ToResponse(recipe, userId.Value));
     }
 }
