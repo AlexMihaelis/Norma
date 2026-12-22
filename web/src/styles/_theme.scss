@@ -48,8 +48,17 @@
   --color-water: #2563eb;
   --color-water-soft: #e8effd;
   --color-danger-soft: #fdf2f2;
+  --color-danger-text: #b91c1c;
+  --color-danger-border: #fecaca;
   --color-success-soft: #f2fbf6;
   --color-warn-soft: #fff8eb;
+
+  /* Брендовая панель входа: светлый фиолетовый градиент и белый текст на нём. */
+  --auth-brand-gradient: linear-gradient(150deg, #7b6cf0 0%, #6c5ce7 48%, #5646c9 100%);
+  --auth-brand-glow-strong: rgb(255 255 255 / 18%);
+  --auth-brand-glow-soft: rgb(255 255 255 / 12%);
+  --color-on-violet: #ffffff;
+  --shadow-auth: 0 30px 80px rgb(76 60 160 / 16%);
 
   --radius-card: 16px;
   --radius-modal: 20px;
@@ -93,8 +102,18 @@
   --color-water: #8fb0ff;
   --color-water-soft: #1e2742;
   --color-danger-soft: #3a2227;
+  --color-danger-text: #ff9b8f;
+  --color-danger-border: #5b333a;
   --color-success-soft: #1d2f26;
   --color-warn-soft: #352c1c;
+
+  /* Тёмная панель входа: градиент глубже, блики слабее, текст на кнопке тёмный -
+     иначе белое на светлом фиолетовом не читается. */
+  --auth-brand-gradient: linear-gradient(150deg, #5a4ba5 0%, #473a86 50%, #2f2868 100%);
+  --auth-brand-glow-strong: rgb(255 255 255 / 7%);
+  --auth-brand-glow-soft: rgb(255 255 255 / 5%);
+  --color-on-violet: #1b182b;
+  --shadow-auth: 0 30px 80px rgb(0 0 0 / 45%);
 
   --shadow-card: 0 10px 30px rgb(0 0 0 / 38%);
   --shadow-pop: 0 20px 50px rgb(0 0 0 / 55%);

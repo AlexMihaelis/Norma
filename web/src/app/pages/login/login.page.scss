@@ -15,7 +15,7 @@
   overflow: hidden;
   border-radius: 28px;
   background: var(--color-surface);
-  box-shadow: 0 30px 80px rgb(76 60 160 / 16%);
+  box-shadow: var(--shadow-auth);
 }
 
 /* Брендовая панель: фиолетовый градиент и крупный слоган. */
@@ -28,9 +28,9 @@
   padding: clamp(28px, 3vw, 48px);
   overflow: hidden;
   background:
-    radial-gradient(circle at 85% 12%, rgb(255 255 255 / 18%), transparent 42%),
-    radial-gradient(circle at 8% 92%, rgb(255 255 255 / 12%), transparent 46%),
-    linear-gradient(150deg, #7b6cf0 0%, #6c5ce7 48%, #5646c9 100%);
+    radial-gradient(circle at 85% 12%, var(--auth-brand-glow-strong), transparent 42%),
+    radial-gradient(circle at 8% 92%, var(--auth-brand-glow-soft), transparent 46%),
+    var(--auth-brand-gradient);
   color: #fff;
 }
 
@@ -150,7 +150,7 @@
     border: none;
     border-radius: 10px;
     background: none;
-    color: #6b678a;
+    color: var(--color-text-muted);
     font: inherit;
     font-size: 14px;
     font-weight: 600;
@@ -185,10 +185,37 @@ form {
     font: inherit;
     font-size: 15px;
 
+    &::placeholder {
+      color: var(--color-muted);
+      opacity: 1;
+    }
+
     &:focus {
       outline: 2px solid var(--color-violet-soft);
       border-color: var(--color-violet);
     }
+  }
+}
+
+/* Строка «Пароль — Забыли пароль?»: подпись поля слева, ссылка справа. */
+.field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.forgot {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-violet);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+
+  &:hover {
+    text-decoration: underline;
   }
 }
 
@@ -245,7 +272,7 @@ form {
   border: none;
   border-radius: 12px;
   background: var(--color-violet);
-  color: #fff;
+  color: var(--color-on-violet);
   font: inherit;
   font-size: 15px;
   font-weight: 600;
@@ -280,6 +307,18 @@ form {
       text-decoration: underline;
     }
   }
+}
+
+/* Подсказка на шаге регистрации: пароль появится после подтверждения почты. */
+.form-note {
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid var(--color-violet-border);
+  border-radius: 12px;
+  background: var(--color-violet-soft);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 /* Подсказка «сессия истекла»: не ошибка, поэтому мягкий фиолетовый блок. */

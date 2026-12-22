@@ -63,8 +63,26 @@ export class ProfileReminderService {
   async refresh(): Promise<void> {
     const state = await this.loadState();
 
-    if (state !== null) {
-      this.pending.set((state.incomplete || !state.hasWeight) && !this.cleared());
+    if (state === null) {
+      return;
+    }
+
+    const needs = (state.incomplete || !state.hasWeight) && !this.cleared();
+    this.pending.set(needs);
+
+    if (!needs) {
+      // Профиль и вес дозаполнили: висевшая карточка больше не актуальна.
+      this.visible.set(false);
+
+      return;
+    }
+
+    if (state.incomplete) {
+      this.title.set('Профиль заполнен не до конца');
+      this.text.set('Без пола, даты рождения, роста и цели не посчитать норму калорий.');
+    } else {
+      this.title.set('Не хватает веса');
+      this.text.set('Запиши текущий вес - норма воды и калорий считается от него.');
     }
   }
 
