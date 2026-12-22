@@ -1,15 +1,15 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Norma.Api.Data;
+using Microsoft.Extensions.DependencyInjection;
+using Norma.Api.Features.Auth.Email;
 
 namespace Norma.Api.Tests.Auth;
 
 /// <summary>
-/// Интеграционные тесты аутентификации: регистрация, вход, защищённый эндпоинт.
-/// Работают с общим контейнером и чистой базой перед каждым тестом.
+/// Интеграционные тесты аутентификации: регистрация по коду из письма, вход,
+/// защищённый эндпоинт. Работают с общим контейнером и чистой базой перед тестом.
 /// </summary>
 [Collection(PostgresCollection.Name)]
 public sealed class AuthTests
@@ -22,9 +22,14 @@ public sealed class AuthTests
     public async Task Register_returns_token_and_me_returns_user()
     {
         var connectionString = await MigrateAsync();
-        await using var app = await StartApiAsync(connectionString);
+        var sender = new CapturingEmailSender();
+        await using var app = await StartApiAsync(connectionString, sender);
 
-        using var register = await RegisterAsync(app, "miha@example.com", "correct-horse-battery");
+        using var register = await RegistrationFlow.RegisterAsync(
+            app,
+            sender,
+            "miha@example.com",
+            "correct-horse-battery-1");
 
         Assert.Equal(HttpStatusCode.Created, register.StatusCode);
 
@@ -49,16 +54,22 @@ public sealed class AuthTests
     }
 
     [Fact]
-    public async Task Duplicate_email_is_rejected()
+    public async Task Duplicate_email_cannot_request_code()
     {
         var connectionString = await MigrateAsync();
-        await using var app = await StartApiAsync(connectionString);
+        var sender = new CapturingEmailSender();
+        await using var app = await StartApiAsync(connectionString, sender);
 
-        using var first = await RegisterAsync(app, "Miha@Example.com", "correct-horse-battery");
+        using var first = await RegistrationFlow.RegisterAsync(
+            app,
+            sender,
+            "miha@example.com",
+            "correct-horse-battery-1");
+
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
 
         // Регистр не важен: email нормализуется к нижнему регистру.
-        using var second = await RegisterAsync(app, "miha@example.com", "another-password");
+        using var second = await RegistrationFlow.RequestCodeAsync(app, "Miha@Example.com");
 
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
     }
@@ -67,9 +78,15 @@ public sealed class AuthTests
     public async Task Login_with_wrong_password_returns_unauthorized()
     {
         var connectionString = await MigrateAsync();
-        await using var app = await StartApiAsync(connectionString);
+        var sender = new CapturingEmailSender();
+        await using var app = await StartApiAsync(connectionString, sender);
 
-        using var register = await RegisterAsync(app, "miha@example.com", "correct-horse-battery");
+        using var register = await RegistrationFlow.RegisterAsync(
+            app,
+            sender,
+            "miha@example.com",
+            "correct-horse-battery-1");
+
         Assert.Equal(HttpStatusCode.Created, register.StatusCode);
 
         using var login = await app.Client.PostAsJsonAsync(
@@ -83,14 +100,20 @@ public sealed class AuthTests
     public async Task Login_with_correct_password_returns_token()
     {
         var connectionString = await MigrateAsync();
-        await using var app = await StartApiAsync(connectionString);
+        var sender = new CapturingEmailSender();
+        await using var app = await StartApiAsync(connectionString, sender);
 
-        using var register = await RegisterAsync(app, "miha@example.com", "correct-horse-battery");
+        using var register = await RegistrationFlow.RegisterAsync(
+            app,
+            sender,
+            "miha@example.com",
+            "correct-horse-battery-1");
+
         Assert.Equal(HttpStatusCode.Created, register.StatusCode);
 
         using var login = await app.Client.PostAsJsonAsync(
             "/api/v1/auth/login",
-            new { email = "miha@example.com", password = "correct-horse-battery" });
+            new { email = "miha@example.com", password = "correct-horse-battery-1" });
 
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
 
@@ -104,7 +127,8 @@ public sealed class AuthTests
     public async Task Me_without_token_returns_unauthorized()
     {
         var connectionString = await MigrateAsync();
-        await using var app = await StartApiAsync(connectionString);
+        var sender = new CapturingEmailSender();
+        await using var app = await StartApiAsync(connectionString, sender);
 
         using var response = await app.Client.GetAsync("/api/v1/me");
 
@@ -115,22 +139,29 @@ public sealed class AuthTests
     public async Task Register_rejects_short_password()
     {
         var connectionString = await MigrateAsync();
-        await using var app = await StartApiAsync(connectionString);
+        var sender = new CapturingEmailSender();
+        await using var app = await StartApiAsync(connectionString, sender);
 
-        using var response = await RegisterAsync(app, "miha@example.com", "short");
+        using var response = await RegistrationFlow.RegisterAsync(
+            app,
+            sender,
+            "miha@example.com",
+            "short");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    private static Task<HttpResponseMessage> RegisterAsync(ApiApp app, string email, string password) =>
-        app.Client.PostAsJsonAsync("/api/v1/auth/register", new { email, password });
+    private static Task<ApiApp> StartApiAsync(string connectionString, CapturingEmailSender sender) =>
+        ApiApp.StartAsync(builder =>
+        {
+            builder.Configuration.AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["ConnectionStrings:Norma"] = connectionString,
+                });
 
-    private static Task<ApiApp> StartApiAsync(string connectionString) =>
-        ApiApp.StartAsync(builder => builder.Configuration.AddInMemoryCollection(
-            new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:Norma"] = connectionString,
-            }));
+            builder.Services.AddSingleton<IEmailSender>(sender);
+        });
 
     /// <summary>Чистые таблицы и строка подключения: тест не зависит от предыдущего.</summary>
     private async Task<string> MigrateAsync()

@@ -40,7 +40,7 @@ public sealed class PostgresFixture : IAsyncLifetime
         await db.Database.ExecuteSqlRawAsync(
             "TRUNCATE TABLE users, user_profiles, weight_measurements, water_intakes, "
             + "activity_records, meals, meal_items, favorite_foods, recipes, recipe_ingredients, "
-            + "foods, food_names, food_aliases "
+            + "foods, food_names, food_aliases, email_verification_codes, password_reset_codes "
             + "CASCADE");
     }
 
