@@ -75,17 +75,26 @@ class AppState extends ChangeNotifier {
     await _storeSession(response, onboarding: false);
   }
 
-  Future<void> register(String email, String password) async {
-    final response = AuthResponse.fromJson(
-      Map<String, dynamic>.from(
-        await apiClient.post(
-          '/auth/register',
-          body: {'email': email.trim(), 'password': password},
-        ) as Map,
-      ),
-    );
+  /// Регистрация по билету: аккаунт создаётся только после кода с почты.
+  Future<void> register(String ticket, String password) async {
+    final response = await api.register(ticket, password);
     await _storeSession(response, onboarding: true);
   }
+
+  Future<void> requestRegisterCode(String email) =>
+      api.requestRegisterCode(email);
+
+  Future<String> confirmRegisterCode(String email, String code) =>
+      api.confirmRegisterCode(email, code);
+
+  Future<void> requestPasswordCode(String email) =>
+      api.requestPasswordCode(email);
+
+  Future<String> confirmPasswordCode(String email, String code) =>
+      api.confirmPasswordCode(email, code);
+
+  Future<void> resetPassword(String ticket, String password) =>
+      api.resetPassword(ticket, password);
 
   Future<void> logout() async {
     await _clearSession();
