@@ -667,3 +667,134 @@ String weightBmiTitle(String? category) => switch (category) {
   'VeryHigh' => 'высокий',
   _ => '',
 };
+
+/// Один день периода: столько съедено, столько потрачено, такая цель.
+class StatsDay {
+  StatsDay({
+    required this.date,
+    required this.kcal,
+    required this.protein,
+    required this.fat,
+    required this.carbs,
+    required this.entries,
+    required this.weightKg,
+    required this.activityKcal,
+    required this.targetKcal,
+    required this.diffKcal,
+  });
+
+  factory StatsDay.fromJson(Map<String, dynamic> json) => StatsDay(
+    date: '${json['date']}',
+    kcal: _int(json['kcal']),
+    protein: _double(json['protein']),
+    fat: _double(json['fat']),
+    carbs: _double(json['carbs']),
+    entries: _int(json['entries']),
+    weightKg: _doubleOrNull(json['weightKg']),
+    activityKcal: _int(json['activityKcal']),
+    targetKcal: json['targetKcal'] == null ? null : _int(json['targetKcal']),
+    diffKcal: json['diffKcal'] == null ? null : _int(json['diffKcal']),
+  );
+
+  final String date;
+  final int kcal;
+  final double protein;
+  final double fat;
+  final double carbs;
+  final int entries;
+  final double? weightKg;
+  final int activityKcal;
+  final int? targetKcal;
+  final int? diffKcal;
+}
+
+/// Средние по дням с записями: пустые дни в среднее не входят.
+class StatsAverages {
+  StatsAverages({
+    required this.daysWithEntries,
+    required this.kcal,
+    required this.protein,
+    required this.fat,
+    required this.carbs,
+    required this.activityKcal,
+    required this.targetKcal,
+  });
+
+  factory StatsAverages.fromJson(Map<String, dynamic> json) => StatsAverages(
+    daysWithEntries: _int(json['daysWithEntries']),
+    kcal: _double(json['kcal']),
+    protein: _double(json['protein']),
+    fat: _double(json['fat']),
+    carbs: _double(json['carbs']),
+    activityKcal: _int(json['activityKcal']),
+    targetKcal: json['targetKcal'] == null ? null : _int(json['targetKcal']),
+  );
+
+  final int daysWithEntries;
+  final double kcal;
+  final double protein;
+  final double fat;
+  final double carbs;
+  final int activityKcal;
+  final int? targetKcal;
+}
+
+/// Отклонение среднего факта от средней цели за период.
+class StatsDeviation {
+  StatsDeviation({
+    required this.targetKcal,
+    required this.diffKcal,
+    required this.diffPercent,
+  });
+
+  factory StatsDeviation.fromJson(Map<String, dynamic> json) => StatsDeviation(
+    targetKcal: _int(json['targetKcal']),
+    diffKcal: _int(json['diffKcal']),
+    diffPercent: _double(json['diffPercent']),
+  );
+
+  final int targetKcal;
+  final int diffKcal;
+  final double diffPercent;
+}
+
+/// Статистика за период целиком.
+class StatsPeriod {
+  StatsPeriod({
+    required this.from,
+    required this.to,
+    required this.days,
+    required this.averages,
+    required this.deviation,
+    required this.targetHint,
+    required this.targetNote,
+  });
+
+  factory StatsPeriod.fromJson(Map<String, dynamic> json) => StatsPeriod(
+    from: '${json['from']}',
+    to: '${json['to']}',
+    days: ((json['days'] as List?) ?? [])
+        .map((item) => StatsDay.fromJson(Map<String, dynamic>.from(item as Map)))
+        .toList(),
+    averages: StatsAverages.fromJson(
+      Map<String, dynamic>.from(json['averages'] as Map? ?? const {}),
+    ),
+    deviation: json['deviation'] == null
+        ? null
+        : StatsDeviation.fromJson(
+            Map<String, dynamic>.from(json['deviation'] as Map),
+          ),
+    targetHint: json['targetHint'] as String?,
+    targetNote: json['targetNote'] as String? ?? '',
+  );
+
+  final String from;
+  final String to;
+  final List<StatsDay> days;
+  final StatsAverages averages;
+  final StatsDeviation? deviation;
+  final String? targetHint;
+  final String targetNote;
+
+  bool get isEmpty => days.isEmpty;
+}

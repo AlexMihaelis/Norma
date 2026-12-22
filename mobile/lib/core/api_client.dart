@@ -35,11 +35,15 @@ class ApiException implements Exception {
 
 /// Тонкий HTTP-клиент над API: токен, JSON и понятные ошибки.
 class ApiClient {
-  ApiClient({String? baseUrl}) : baseUrl = baseUrl ?? ApiConfig.baseUrl;
+  ApiClient({String? baseUrl, http.Client? httpClient})
+    : baseUrl = baseUrl ?? ApiConfig.baseUrl,
+      _http = httpClient ?? http.Client();
 
   final String baseUrl;
   String? token;
-  final http.Client _http = http.Client();
+
+  /// Подменяется в тестах: так экраны проверяются без сети.
+  final http.Client _http;
 
   Future<dynamic> get(String path, {Map<String, String>? query}) =>
       _send('GET', path, query: query);
