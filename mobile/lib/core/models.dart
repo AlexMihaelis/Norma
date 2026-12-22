@@ -434,6 +434,9 @@ class RecipeDetail {
     required this.instructions,
     required this.ingredients,
     required this.isFavorite,
+    required this.isOwn,
+    required this.isPublic,
+    required this.hasShareLink,
   });
 
   factory RecipeDetail.fromJson(Map<String, dynamic> json) => RecipeDetail(
@@ -457,6 +460,9 @@ class RecipeDetail {
         )
         .toList(),
     isFavorite: json['isFavorite'] == true,
+    isOwn: json['isOwn'] == true,
+    isPublic: json['isPublic'] == true,
+    hasShareLink: json['hasShareLink'] == true,
   );
 
   final String id;
@@ -472,6 +478,9 @@ class RecipeDetail {
   final String? instructions;
   final List<RecipeIngredient> ingredients;
   final bool isFavorite;
+  final bool isOwn;
+  final bool isPublic;
+  final bool hasShareLink;
 }
 
 class RecipeSummary {
@@ -485,6 +494,10 @@ class RecipeSummary {
     required this.cookingMinutes,
     required this.photoDataUrl,
     required this.isFavorite,
+    required this.isOwn,
+    required this.isPublic,
+    required this.authorName,
+    required this.hasShareLink,
   });
 
   factory RecipeSummary.fromJson(Map<String, dynamic> json) => RecipeSummary(
@@ -499,6 +512,10 @@ class RecipeSummary {
         : _int(json['cookingMinutes']),
     photoDataUrl: json['photoDataUrl'] as String?,
     isFavorite: json['isFavorite'] == true,
+    isOwn: json['isOwn'] == true,
+    isPublic: json['isPublic'] == true,
+    authorName: json['authorName'] as String?,
+    hasShareLink: json['hasShareLink'] == true,
   );
 
   final String id;
@@ -510,6 +527,10 @@ class RecipeSummary {
   final int? cookingMinutes;
   final String? photoDataUrl;
   final bool isFavorite;
+  final bool isOwn;
+  final bool isPublic;
+  final String? authorName;
+  final bool hasShareLink;
 }
 
 class RecipeList {
@@ -1030,3 +1051,61 @@ String bodyKindTitle(String kind) => switch (kind) {
   'Calf' => 'Голень',
   _ => kind,
 };
+
+/// Метка рецепта из справочника: код, подпись и признак автоматической.
+class RecipeTag {
+  RecipeTag({required this.code, required this.title, required this.auto});
+
+  factory RecipeTag.fromJson(Map<String, dynamic> json) => RecipeTag(
+    code: '${json['code']}',
+    title: '${json['title']}',
+    auto: json['auto'] == true,
+  );
+
+  final String code;
+  final String title;
+  final bool auto;
+}
+
+/// Строка состава в черновике: продукт и граммы.
+class RecipeDraftIngredient {
+  RecipeDraftIngredient({
+    required this.foodId,
+    required this.name,
+    required this.grams,
+  });
+
+  final String foodId;
+  final String name;
+  final double grams;
+}
+
+/// Черновик рецепта: им же создаем и полностью заменяем рецепт.
+class RecipeDraft {
+  RecipeDraft({
+    required this.name,
+    required this.instructions,
+    required this.tags,
+    required this.cookingMinutes,
+    required this.ingredients,
+    required this.isPublic,
+  });
+
+  final String name;
+  final String instructions;
+  final List<String> tags;
+  final int? cookingMinutes;
+  final List<RecipeDraftIngredient> ingredients;
+  final bool isPublic;
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'instructions': instructions,
+    'tags': tags,
+    'cookingMinutes': cookingMinutes,
+    'isPublic': isPublic,
+    'ingredients': ingredients
+        .map((item) => {'foodId': item.foodId, 'grams': item.grams})
+        .toList(),
+  };
+}

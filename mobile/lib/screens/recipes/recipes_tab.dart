@@ -1,10 +1,11 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_client.dart';
 import '../../core/app_state.dart';
 import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
+import 'recipe_form_screen.dart';
 import 'recipe_detail_screen.dart';
 
 class RecipesTab extends StatefulWidget {
@@ -19,6 +20,7 @@ class _RecipesTabState extends State<RecipesTab> {
   bool _loading = true;
   String? _error;
   String _query = '';
+  String _scope = 'mine';
 
   @override
   void initState() {
@@ -34,7 +36,7 @@ class _RecipesTabState extends State<RecipesTab> {
     });
 
     try {
-      final list = await api.recipes();
+      final list = await api.recipes(scope: _scope);
       if (!mounted) return;
       setState(() {
         _recipes = list.items;
@@ -46,6 +48,17 @@ class _RecipesTabState extends State<RecipesTab> {
         _loading = false;
         _error = error.message;
       });
+    }
+  }
+
+  Future<void> _create() async {
+    final created = await Navigator.of(context).push<RecipeDetail>(
+      MaterialPageRoute<RecipeDetail>(builder: (_) => const RecipeFormScreen()),
+    );
+
+    if (created != null && mounted) {
+      setState(() => _scope = 'mine');
+      await _load();
     }
   }
 
@@ -63,12 +76,44 @@ class _RecipesTabState extends State<RecipesTab> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-          child: TextField(
-            onChanged: (value) => setState(() => _query = value),
-            decoration: const InputDecoration(
-              hintText: 'Поиск рецептов',
-              prefixIcon: Icon(Icons.search_rounded),
-            ),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(value: 'mine', label: Text('Мои')),
+                        ButtonSegment(value: 'public', label: Text('Общие')),
+                      ],
+                      selected: {_scope},
+                      showSelectedIcon: false,
+                      expandedInsets: EdgeInsets.zero,
+                      onSelectionChanged: (value) {
+                        if (_scope == value.first) return;
+
+                        setState(() => _scope = value.first);
+                        _load();
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    tooltip: 'Новый рецепт',
+                    onPressed: _create,
+                    icon: const Icon(Icons.add_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                onChanged: (value) => setState(() => _query = value),
+                decoration: const InputDecoration(
+                  hintText: 'Поиск рецептов',
+                  prefixIcon: Icon(Icons.search_rounded),
+                ),
+              ),
+            ],
           ),
         ),
         Expanded(
@@ -97,13 +142,28 @@ class _RecipesTabState extends State<RecipesTab> {
                 )
               : RefreshIndicator(
                   onRefresh: _load,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-                    itemCount: visible.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) =>
-                        _RecipeCard(recipe: visible[index]),
-                  ),
+                  child: visible.isEmpty
+                      ? ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 40, 16, 24),
+                          children: [
+                            Text(
+                              _scope == 'mine'
+                                  ? 'Своих рецептов пока нет. Нажми «+», чтобы создать первый.'
+                                  : 'Публичных рецептов пока нет.',
+                              textAlign: TextAlign.center,
+                              style: mutedStyle(context),
+                            ),
+                          ],
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                          itemCount: visible.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 10),
+                          itemBuilder: (context, index) => _RecipeCard(
+                            recipe: visible[index],
+                            onChanged: _load,
+                          ),
+                        ),
                 ),
         ),
       ],
@@ -112,9 +172,10 @@ class _RecipesTabState extends State<RecipesTab> {
 }
 
 class _RecipeCard extends StatelessWidget {
-  const _RecipeCard({required this.recipe});
+  const _RecipeCard({required this.recipe, required this.onChanged});
 
   final RecipeSummary recipe;
+  final VoidCallback onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -122,11 +183,15 @@ class _RecipeCard extends StatelessWidget {
 
     return AppCard(
       padding: const EdgeInsets.all(14),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => RecipeDetailScreen(recipeId: recipe.id),
-        ),
-      ),
+      onTap: () async {
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => RecipeDetailScreen(recipeId: recipe.id),
+          ),
+        );
+        // После карточки рецепт мог измениться или удалиться - перечитываем.
+        onChanged();
+      },
       child: Row(
         children: [
           Container(

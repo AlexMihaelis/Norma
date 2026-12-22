@@ -388,9 +388,51 @@ class NormaApi {
     await client.delete('/water/last?date=$date');
   }
 
-  Future<RecipeList> recipes() async => RecipeList.fromJson(
-    Map<String, dynamic>.from(await client.get('/recipes') as Map),
-  );
+  /// Рецепты: `mine` - только свои, `public` - общие, `all` - оба (дневник и меню).
+  Future<RecipeList> recipes({String scope = 'all'}) async =>
+      RecipeList.fromJson(
+        Map<String, dynamic>.from(
+          await client.get('/recipes', query: {'scope': scope}) as Map,
+        ),
+      );
+
+  Future<List<RecipeTag>> recipeTags() async {
+    final payload = Map<String, dynamic>.from(
+      await client.get('/recipes/tags') as Map,
+    );
+
+    return ((payload['items'] as List?) ?? [])
+        .map((item) => RecipeTag.fromJson(Map<String, dynamic>.from(item as Map)))
+        .toList();
+  }
+
+  Future<RecipeDetail> createRecipe(RecipeDraft draft) async =>
+      RecipeDetail.fromJson(
+        Map<String, dynamic>.from(
+          await client.post('/recipes', body: draft.toJson()) as Map,
+        ),
+      );
+
+  /// Замена полная: чего нет в черновике, того не будет и в рецепте.
+  Future<RecipeDetail> updateRecipe(String id, RecipeDraft draft) async =>
+      RecipeDetail.fromJson(
+        Map<String, dynamic>.from(
+          await client.put('/recipes/$id', body: draft.toJson()) as Map,
+        ),
+      );
+
+  /// Ссылка на рецепт: токен для адреса /shared/recipe/{token}.
+  Future<String> shareRecipe(String id) async {
+    final payload = Map<String, dynamic>.from(
+      await client.post('/recipes/$id/share', body: const <String, dynamic>{}) as Map,
+    );
+
+    return '${payload['token']}';
+  }
+
+  Future<void> revokeRecipeShare(String id) async {
+    await client.delete('/recipes/$id/share');
+  }
 
   Future<RecipeDetail> recipe(String id) async => RecipeDetail.fromJson(
     Map<String, dynamic>.from(await client.get('/recipes/$id') as Map),

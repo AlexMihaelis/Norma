@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_client.dart';
@@ -5,6 +6,7 @@ import '../../core/app_state.dart';
 import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
+import 'recipe_form_screen.dart';
 
 class RecipeDetailScreen extends StatefulWidget {
   const RecipeDetailScreen({super.key, required this.recipeId});
@@ -68,6 +70,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
           instructions: recipe.instructions,
           ingredients: recipe.ingredients,
           isFavorite: !recipe.isFavorite,
+          isOwn: recipe.isOwn,
+          isPublic: recipe.isPublic,
+          hasShareLink: recipe.hasShareLink,
         );
         _favoriteBusy = false;
       });
@@ -79,6 +84,46 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     }
   }
 
+  /// Ссылка на рецепт: доступна только автору. Копируем адрес веб-страницы.
+  Future<void> _share() async {
+    final recipe = _recipe;
+    if (recipe == null) return;
+
+    try {
+      final app = AppScope.of(context);
+      final token = await app.api.shareRecipe(recipe.id);
+      final webBase = app.apiClient.baseUrl.replaceAll(RegExp(r'/api/v1/?$'), '');
+      final url = '$webBase/shared/recipe/$token';
+
+      await Clipboard.setData(ClipboardData(text: url));
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Ссылка скопирована: $url')),
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
+
+  /// Правка своих: форма полной замены, после сохранения карточка обновляется.
+  Future<void> _edit() async {
+    final recipe = _recipe;
+    if (recipe == null) return;
+
+    final updated = await Navigator.of(context).push<RecipeDetail>(
+      MaterialPageRoute<RecipeDetail>(
+        builder: (_) => RecipeFormScreen(recipe: recipe),
+      ),
+    );
+
+    if (updated != null && mounted) {
+      setState(() => _recipe = updated);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final recipe = _recipe;
@@ -87,7 +132,19 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       appBar: AppBar(
         title: const Text('Рецепт'),
         actions: [
-          if (recipe != null)
+          if (recipe != null) ...[
+            if (recipe.isOwn)
+              IconButton(
+                onPressed: _share,
+                tooltip: 'Поделиться ссылкой',
+                icon: const Icon(Icons.share_outlined),
+              ),
+            if (recipe.isOwn)
+              IconButton(
+                onPressed: _edit,
+                tooltip: 'Изменить рецепт',
+                icon: const Icon(Icons.edit_outlined),
+              ),
             IconButton(
               onPressed: _favoriteBusy ? null : _toggleFavorite,
               tooltip: recipe.isFavorite
@@ -100,6 +157,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                 color: recipe.isFavorite ? NormaColors.fat : null,
               ),
             ),
+          ],
         ],
       ),
       body: _loading
