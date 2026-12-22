@@ -22,6 +22,17 @@ public sealed class OpenApiTests
         Assert.Contains("/api/v1/plan", json);
         Assert.Contains("/api/v1/foods/search", json);
         Assert.Contains("/api/v1/auth/login", json);
+        Assert.Contains("/api/v1/auth/register/code", json);
+        Assert.Contains("/api/v1/auth/register/verify", json);
+        Assert.Contains("/api/v1/auth/password/code", json);
+        Assert.Contains("/api/v1/auth/password/verify", json);
+        Assert.Contains("/api/v1/auth/password/reset", json);
+        Assert.Contains("/api/v1/recipes/{id}/share", json);
+        Assert.Contains("/api/v1/recipes/shared/{token}", json);
+        Assert.Contains("/api/v1/menus", json);
+        Assert.Contains("/api/v1/menus/{id}", json);
+        Assert.Contains("/api/v1/menus/{id}/fix", json);
+        Assert.Contains("/api/v1/menus/shared/{token}", json);
         Assert.Contains("/api/v1/me", json);
     }
 
