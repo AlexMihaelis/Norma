@@ -158,18 +158,20 @@ export class MenuEditorComponent implements OnInit {
     );
   });
 
+  // Сохранить можно, когда в каждом дне есть хотя бы одно блюдо: заполнять все
+  // шесть приемов не обязательно, пустые просто не попадут в меню.
   protected readonly canSave = computed(
-    () => !this.busy() && this.draft().every((day) => this.isDayComplete(day)),
+    () => !this.busy() && this.draft().every((day) => this.hasDishes(day)),
   );
 
   protected readonly completedDays = computed(
-    () => this.draft().filter((day) => this.isDayComplete(day)).length,
+    () => this.draft().filter((day) => this.hasDishes(day)).length,
   );
 
   protected canFillAllFromFirst(): boolean {
     const first = this.draft().find((day) => day.dayNumber === 1);
 
-    return this.days() > 1 && first !== undefined && this.isDayComplete(first);
+    return this.days() > 1 && first !== undefined && this.hasDishes(first);
   }
 
   protected canCopyPrevious(): boolean {
@@ -179,7 +181,7 @@ export class MenuEditorComponent implements OnInit {
 
     const previous = this.draft().find((day) => day.dayNumber === this.activeDay() - 1);
 
-    return previous !== undefined && this.isDayComplete(previous);
+    return previous !== undefined && this.hasDishes(previous);
   }
 
   ngOnInit(): void {
@@ -372,7 +374,7 @@ export class MenuEditorComponent implements OnInit {
 
     const previous = this.draft().find((day) => day.dayNumber === this.activeDay() - 1);
 
-    if (!previous || !this.isDayComplete(previous)) {
+    if (!previous || !this.hasDishes(previous)) {
       return;
     }
 
@@ -391,7 +393,7 @@ export class MenuEditorComponent implements OnInit {
   protected fillAllFromFirst(): void {
     const first = this.draft().find((day) => day.dayNumber === 1);
 
-    if (!first || !this.isDayComplete(first)) {
+    if (!first || !this.hasDishes(first)) {
       return;
     }
 
@@ -402,8 +404,9 @@ export class MenuEditorComponent implements OnInit {
     );
   }
 
-  protected isDayComplete(day: DraftDay): boolean {
-    return this.mealOrder.every((meal) => (day.meals[meal]?.length ?? 0) > 0);
+  /** Есть ли в дне хотя бы одно блюдо (приемы могут быть пустыми). */
+  protected hasDishes(day: DraftDay): boolean {
+    return this.mealOrder.some((meal) => (day.meals[meal]?.length ?? 0) > 0);
   }
 
   protected dayProgress(day: DraftDay): number {
@@ -423,8 +426,8 @@ export class MenuEditorComponent implements OnInit {
       return;
     }
 
-    if (!this.draft().every((day) => this.isDayComplete(day))) {
-      this.error.set('Заполни все приемы во всех днях - иначе меню не сохранить.');
+    if (!this.draft().every((day) => this.hasDishes(day))) {
+      this.error.set('Добавь хотя бы одно блюдо в каждый день меню.');
       return;
     }
 

@@ -17,7 +17,7 @@
     @if (step() === 'code') {
       <form class="modal-body" [formGroup]="codeForm" (ngSubmit)="submitCode()">
         <p class="modal-text">
-          Код подтверждения отправлен на <strong>{{ email() }}</strong>. Введи его - и придумаешь пароль.
+          Код отправлен на <strong>{{ email() }}</strong>.
         </p>
 
         <label class="modal-field">

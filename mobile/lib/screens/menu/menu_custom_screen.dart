@@ -101,11 +101,13 @@ class _MenuCustomScreenState extends State<MenuCustomScreen> {
     setState(() => _plan[day]?[meal]?.remove(pick));
   }
 
-  bool _dayComplete(int day) =>
-      _meals.every((meal) => (_plan[day]?[meal]?.isNotEmpty ?? false));
+  /// В дне есть хотя бы одно блюдо: заполнять все шесть приемов не обязательно,
+  /// пустые просто не попадут в меню.
+  bool _hasDishes(int day) =>
+      _meals.any((meal) => (_plan[day]?[meal]?.isNotEmpty ?? false));
 
   void _copyFirstDay() {
-    if (!_dayComplete(1)) return;
+    if (!_hasDishes(1)) return;
     setState(() {
       for (var day = 2; day <= widget.days; day++) {
         for (final meal in _meals) {
@@ -116,8 +118,8 @@ class _MenuCustomScreenState extends State<MenuCustomScreen> {
   }
 
   Future<void> _save() async {
-    if (!_dayComplete(_activeDay) || !_plan.keys.every(_dayComplete)) {
-      setState(() => _error = 'Заполни все шесть приемов во всех днях');
+    if (!_plan.keys.every(_hasDishes)) {
+      setState(() => _error = 'Добавь хотя бы одно блюдо в каждый день меню.');
       return;
     }
 
@@ -154,7 +156,7 @@ class _MenuCustomScreenState extends State<MenuCustomScreen> {
   @override
   Widget build(BuildContext context) {
     final day = _plan[_activeDay]!;
-    final filled = _plan.keys.where(_dayComplete).length;
+    final filled = _plan.keys.where(_hasDishes).length;
 
     return Scaffold(
       appBar: AppBar(
@@ -230,7 +232,7 @@ class _MenuCustomScreenState extends State<MenuCustomScreen> {
                           children: [
                             Expanded(
                               child: OutlinedButton.icon(
-                                onPressed: _dayComplete(1)
+                                onPressed: _hasDishes(1)
                                     ? _copyFirstDay
                                     : null,
                                 icon: const Icon(
@@ -256,7 +258,7 @@ class _MenuCustomScreenState extends State<MenuCustomScreen> {
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
-                            'Заполнено дней: $filled из ${widget.days}',
+                            'Дней с блюдами: $filled из ${widget.days}',
                             style: mutedStyle(context, size: 12),
                           ),
                         ),
@@ -279,7 +281,7 @@ class _MenuCustomScreenState extends State<MenuCustomScreen> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                     child: ElevatedButton(
-                      onPressed: _saving || !_plan.keys.every(_dayComplete)
+                      onPressed: _saving || !_plan.keys.every(_hasDishes)
                           ? null
                           : _save,
                       child: Text(_saving ? 'Считаю…' : 'Показать меню'),

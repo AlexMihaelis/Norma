@@ -169,6 +169,48 @@ public sealed class MenuMathTests
     }
 
     [Fact]
+    public void Custom_draft_allows_empty_meals()
+    {
+        var breakfast = Recipe("Овсянка", RecipeTag.Breakfast);
+        var lunch = Recipe("Курица с рисом", RecipeTag.Lunch);
+
+        // Пользователю не обязательно заполнять все шесть приемов: в меню
+        // попадут только выбранные блюда, остальные приемы просто пустые.
+        var result = MenuMath.BuildDraft(new MenuDraftRequest(
+            [breakfast, lunch],
+            new MenuTarget(2000, 100, 70, 200),
+            [
+                new MenuDraftDay(1,
+                [
+                    new MenuDraftMeal(MenuMeal.Breakfast, breakfast.Id),
+                    new MenuDraftMeal(MenuMeal.Lunch, lunch.Id),
+                ]),
+            ]));
+
+        Assert.Single(result.Days);
+        Assert.Equal(2, result.Days[0].Meals.Count);
+        Assert.Equal(
+            [MenuMeal.Breakfast, MenuMeal.Lunch],
+            result.Days[0].Meals.Select(meal => meal.Meal));
+        Assert.False(result.FitsCorridor);
+    }
+
+    [Fact]
+    public void Custom_draft_requires_at_least_one_dish_in_a_day()
+    {
+        var breakfast = Recipe("Овсянка", RecipeTag.Breakfast);
+
+        var result = MenuMath.BuildDraft(new MenuDraftRequest(
+            [breakfast],
+            new MenuTarget(2000, 100, 70, 200),
+            [new MenuDraftDay(1, [])]));
+
+        Assert.Empty(result.Days);
+        Assert.False(string.IsNullOrWhiteSpace(result.Message));
+        Assert.Contains("нет ни одного блюда", result.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Week_has_seven_days_and_respects_unique_recipe_in_day()
     {
         var recipes = new List<MenuRecipe>();

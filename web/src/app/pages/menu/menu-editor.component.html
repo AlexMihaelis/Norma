@@ -30,7 +30,7 @@
             type="button"
             class="day-tab"
             [class.active]="activeDay() === day.dayNumber"
-            [class.done]="isDayComplete(day)"
+            [class.done]="hasDishes(day)"
             (click)="setDay(day.dayNumber)"
           >
             <span>День {{ day.dayNumber }}</span>
