@@ -5,27 +5,41 @@ using Norma.Api.Data.Entities;
 namespace Norma.Api.Features.Menu;
 
 /// <summary>
-/// Прогресс по сохранённому меню: блюдо считается съеденным, если в дневнике на
-/// тот же день и прием есть позиция с тем же продуктом или рецептом и похожей
-/// граммовкой. Допуск в граммах - 15 г или 15% (что больше), чтобы небольшие
-/// отклонения не ломали прогресс.
+/// Прогресс по меню: блюдо считается съеденным, если в дневнике на тот же день и
+/// прием есть позиция с тем же продуктом или рецептом и похожей граммовкой.
+/// Допуск в граммах - 15 г или 15% (что больше), чтобы небольшие отклонения не
+/// ломали прогресс.
 /// </summary>
 internal static class MenuProgressCalculator
 {
-    public static async Task<MenuProgressResponse> ComputeAsync(
+    /// <summary>
+    /// Прогресс по сохранённому меню: дни берутся из снимка, дата первого дня -
+    /// дата сохранения.
+    /// </summary>
+    public static Task<MenuProgressResponse> ComputeAsync(
         NormaDbContext db,
         Guid userId,
         SavedMenu menu,
+        CancellationToken cancellationToken) =>
+        ComputeAsync(db, userId, SavedMenuStore.Days(menu), menu.StartDate, cancellationToken);
+
+    /// <summary>
+    /// Прогресс по любым дням: так его можно посчитать и для меню, которое ещё не
+    /// сохранено, - тогда первый день совпадает с сегодняшним.
+    /// </summary>
+    public static async Task<MenuProgressResponse> ComputeAsync(
+        NormaDbContext db,
+        Guid userId,
+        IReadOnlyList<MenuDayResponse> days,
+        DateOnly startDate,
         CancellationToken cancellationToken)
     {
-        var days = SavedMenuStore.Days(menu);
-
         if (days.Count == 0)
         {
             return new MenuProgressResponse(0, 0, 0, []);
         }
 
-        var from = menu.StartDate;
+        var from = startDate;
         var to = from.AddDays(days.Count - 1);
 
         var entries = await db.MealItems

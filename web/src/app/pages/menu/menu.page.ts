@@ -7,6 +7,7 @@ import {
   MenuFixItem,
   MenuMeal,
   MenuMealEntry,
+  MenuProgress,
   MenuResponse,
   Plan,
   SavedMenu,
@@ -77,6 +78,15 @@ export class MenuPage implements OnInit {
   protected readonly saved = signal<SavedMenu | null>(null);
   protected readonly savedBusy = signal(false);
   protected readonly saveNotice = signal<string | null>(null);
+
+  /**
+   * Прогресс по меню, которого ещё нет в истории: первый день - сегодня. Нужен,
+   * чтобы шкала была видна сразу после сборки, а не только после «Сохранить».
+   */
+  private readonly previewProgress = signal<MenuProgress | null>(null);
+
+  /** Что показать в шкале: у сохранённого меню прогресс с сервера приходит вместе с ним. */
+  protected readonly progress = computed(() => this.saved()?.progress ?? this.previewProgress());
 
   /** Меню открыто из истории/по ссылке у пользователя без профиля: пересборка недоступна. */
   protected readonly previewOnly = signal(false);
@@ -157,6 +167,7 @@ export class MenuPage implements OnInit {
     this.error.set(null);
     this.previewOnly.set(false);
     this.saved.set(null);
+    this.previewProgress.set(null);
     this.saveNotice.set(null);
 
     this.menus.generate(this.days(), this.selectedAllergens(), this.nextSeed()).subscribe({
@@ -164,6 +175,7 @@ export class MenuPage implements OnInit {
         this.busy.set(false);
         this.menu.set(menu);
         this.saved.set(null);
+        this.refreshProgress(menu.days);
       },
       error: (error: HttpErrorResponse) => {
         this.busy.set(false);
@@ -195,7 +207,18 @@ export class MenuPage implements OnInit {
     this.previewOnly.set(false);
     this.menu.set(menu);
     this.saved.set(null);
+    this.previewProgress.set(null);
     this.saveNotice.set(null);
+    this.refreshProgress(menu.days);
+  }
+
+  /** Считает прогресс для меню, которого ещё нет в истории: шкала видна сразу. */
+  private refreshProgress(days: MenuDay[]): void {
+    this.menus.progress(days).subscribe({
+      // Ошибка здесь не важна: шкала просто останется пустой, меню показывается.
+      next: (progress) => this.previewProgress.set(progress),
+      error: () => this.previewProgress.set(null),
+    });
   }
 
   protected round(value: number | null | undefined): string {

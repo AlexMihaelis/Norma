@@ -149,6 +149,49 @@ public sealed class SavedMenuTests
         Assert.Equal(HttpStatusCode.BadRequest, fix.StatusCode);
     }
 
+    [Fact]
+    public async Task Progress_is_available_before_the_menu_is_saved()
+    {
+        var connectionString = await ResetAsync();
+        await using var app = await StartApiAsync(connectionString);
+
+        var alice = await RegisterAsync(app, "menu-progress-preview@example.com");
+        var food = await CreateFoodAsync(app, alice.Token);
+        var days = MenuDays(food, 1);
+
+        // Пока в дневнике пусто, меню не съедено ни на одно блюдо.
+        using var empty = await SendAsync(
+            app, HttpMethod.Post, "/api/v1/menus/progress", alice.Token, new { days });
+        empty.EnsureSuccessStatusCode();
+
+        var before = await empty.Content.ReadFromJsonAsync<ProgressPayload>();
+        Assert.NotNull(before);
+        Assert.Equal(0, before.Percent);
+        Assert.Equal(1, before.TotalItems);
+
+        using var add = await SendAsync(app, HttpMethod.Post, "/api/v1/diary", alice.Token, new
+        {
+            meal = "Lunch",
+            foodId = food,
+            quantity = 100,
+        });
+        add.EnsureSuccessStatusCode();
+
+        // То же меню, но уже без сохранения в историю: прогресс пересчитан по сегодняшнему дню.
+        using var filled = await SendAsync(
+            app, HttpMethod.Post, "/api/v1/menus/progress", alice.Token, new { days });
+        filled.EnsureSuccessStatusCode();
+
+        var after = await filled.Content.ReadFromJsonAsync<ProgressPayload>();
+        Assert.NotNull(after);
+        Assert.Equal(100, after.Percent);
+        Assert.Equal(1, after.MatchedItems);
+
+        using var unauthorized = await app.Client.PostAsJsonAsync(
+            "/api/v1/menus/progress", new { days });
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
+    }
+
     private static async Task<HttpResponseMessage> SendAsync(
         ApiApp app, HttpMethod method, string url, string token, object? body = null)
     {
@@ -182,11 +225,10 @@ public sealed class SavedMenuTests
         return payload.Id;
     }
 
-    private static async Task<SavedMenuPayload> SaveMenuAsync(
-        ApiApp app, string token, Guid foodId, int days)
-    {
-        var menuDays = Enumerable.Range(1, days)
-            .Select(number => new
+    /// <summary>Дни меню из одного и того же блюда: пригодится и сохранению, и прогрессу.</summary>
+    private static List<object> MenuDays(Guid foodId, int days) =>
+        Enumerable.Range(1, days)
+            .Select(number => (object)new
             {
                 dayNumber = number,
                 meals = new[]
@@ -210,6 +252,11 @@ public sealed class SavedMenuTests
                 carbsG = 18.0,
             })
             .ToList();
+
+    private static async Task<SavedMenuPayload> SaveMenuAsync(
+        ApiApp app, string token, Guid foodId, int days)
+    {
+        var menuDays = MenuDays(foodId, days);
 
         using var response = await SendAsync(
             app,

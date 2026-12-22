@@ -329,6 +329,7 @@ public static class ApiHost
         api.MapPlan();
         api.MapMenu();
         api.MapSaveMenu();
+        api.MapMenuProgress();
         api.MapListSavedMenus();
         api.MapGetSavedMenu();
         api.MapShareSavedMenu();

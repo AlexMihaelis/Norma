@@ -102,6 +102,14 @@ public sealed record SavedMenuListResponse(IReadOnlyList<SavedMenuSummary> Items
 /// <summary>Ответ на выдачу ссылки меню.</summary>
 public sealed record MenuShareResponse(string Token);
 
+/// <summary>
+/// Предварительный прогресс: дни меню, которого еще нет в истории. Без StartDate
+/// первый день считается сегодняшним, как при сохранении.
+/// </summary>
+public sealed record MenuProgressRequest(
+    IReadOnlyList<MenuDayResponse>? Days,
+    DateOnly? StartDate = null);
+
 /// <summary>Блюдо при фиксации: id источника и граммовка (по умолчанию из меню).</summary>
 public sealed record FixMenuMealItemRequest(Guid? SourceId, double? Grams);
 

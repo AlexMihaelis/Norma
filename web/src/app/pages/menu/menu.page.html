@@ -125,19 +125,24 @@
         </button>
       </div>
 
-      @if (saved(); as savedMenu) {
+      @if (progress(); as menuProgress) {
         <div class="menu-progress">
           <div class="progress-head">
             <span>Прогресс по меню</span>
-            <strong>{{ savedMenu.progress.percent }}%</strong>
+            <strong>{{ menuProgress.percent }}%</strong>
           </div>
           <div class="progress-track">
-            <span [style.width.%]="savedMenu.progress.percent"></span>
+            <span [style.width.%]="menuProgress.percent"></span>
           </div>
           <p class="progress-note">
-            Совпадений с дневником: {{ savedMenu.progress.matchedItems }} из
-            {{ savedMenu.progress.totalItems }}. Граммовки можно немного менять.
+            Совпадений с дневником: {{ menuProgress.matchedItems }} из
+            {{ menuProgress.totalItems }}. Граммовки можно немного менять.
           </p>
+          @if (!saved()) {
+            <p class="progress-note">
+              Меню пока не сохранено в историю, поэтому прогресс считается от сегодняшнего дня.
+            </p>
+          }
         </div>
       }
 
