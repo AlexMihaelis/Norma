@@ -52,8 +52,9 @@
   сохранённые меню (история, ссылка, прогресс, фиксация приема), статистика,
   экспорт и удаление аккаунта, вход с кодом на почту и сброс пароля. Веб-клиент
   повторяет все экраны. Мобильный (Flutter) — вход, главная, дневник, меню,
-  рецепты, прогресс, профиль; статистика заглушка, регистрация по коду не
-  доделана. Весь стек поднимается через `docker compose up -d --build --wait`.
+  рецепты, прогресс, профиль; вход, регистрация и сброс пароля по коду на почту
+  работают; статистика пока заглушка. Весь стек поднимается через
+  `docker compose up -d --build --wait`.
   Детали и что осталось — [docs/PROJECT.md](docs/PROJECT.md), «Что осталось».
 - **Граница с NEST** (бытовой органайзер, пользователь делает параллельно руками):
   пересечение только с модулем Recipes, и решено так — рецептов в v1 нет, в v2
@@ -136,4 +137,5 @@
 | 2026-12-22 | Прогресс меню виден сразу, без сохранения: срез `POST /api/v1/menus/progress` принимает дни меню, которых нет в истории (`days` + необязательный `StartDate`, по умолчанию сегодня), и отдает тот же `MenuProgressResponse`, что у сохраненного меню. `MenuProgressCalculator` теперь считает по `(days, startDate)`, версия для `SavedMenu` - тонкая обертка; проверка дней вынесена в `SavedMenus/MenuDaysValidation` (нужна и сохранению, и прогрессу). На фронте `MenuPage.progress` - computed: `saved()?.progress ?? previewProgress()`, шаблон показывает шкалу всегда. Тест `SavedMenuTests.Progress_is_available_before_the_menu_is_saved`. |
 | 2026-12-22 | В песочнице агента `dotnet build Norma.sln` падает с «Ошибка сборки» и нулем ошибок (межпроцессный MSBuild) - лечится опцией `-m:1`; `npm run build` падает с `spawn EPERM` и требует разового расширения доступа. Подробности - `journal/06-tests.md`. |
 | 2026-12-22 | Учебный журнал для джуна живет в `journal/` (Markdown по главам) и не коммитится (`/journal/` в `.gitignore`); правило ведения - раздел «Журнал для джуна» выше. |
+| 2026-12-22 | Мобильная регистрация и сброс пароля по коду (ветка `feat/mobile-register-code`): `LoginScreen` - один `StatefulWidget` с `enum _Stage` (вход, три шага регистрации, три шага сброса), у кода таймер повтора 3:00, «Назад» есть на всех шагах кроме входа. Методы API в `NormaApi`: `requestRegisterCode`, `confirmRegisterCode`, `register(ticket, password)`, `requestPasswordCode`, `confirmPasswordCode`, `resetPassword`; `AppState.register` теперь принимает билет. Правила пароля - чистая `core/password_rules.dart` (8+, латинская буква, цифра, повтор), тесты `mobile/test/password_rules_test.dart` и `login_screen_test.dart` (12 всего). Проверено: `flutter analyze` чисто, `flutter test` 12/12, `flutter build web`, сквозной путь на живом API (204 -> билет -> 201). В песочнице агента `flutter analyze` требует расширенного доступа (иначе зависает). |
 | 2026-12-22 | Регистрация в интеграционных тестах идет только через `RegistrationFlow`: `ApiApp` по умолчанию регистрирует `CapturingEmailSender` (доступен как `app.EmailSender`, тест может подменить отправитель через `configure` - вернется его экземпляр), а `RegistrationFlow.RegisterAsync(app, email)` берет пароль из `DefaultPassword` (`correct-horse-battery-1`, проходит политику). Прямой `POST /auth/register` без билета - 400, так падали 109 тестов в 18 файлах; все переведены. Полный прогон 346/346 зеленый: `dotnet test` в песочнице агента не работает (testhost), гоняли раннером `.tmp-preview/TestRunner` с `DOCKER_HOST=npipe://./pipe/dockerDesktopLinuxEngine` и Docker Desktop под расширенным доступом. |
