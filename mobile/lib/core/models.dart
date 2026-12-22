@@ -1,3 +1,5 @@
+import 'dates.dart';
+
 double _double(dynamic value) {
   if (value is num) return value.toDouble();
   return double.tryParse('$value') ?? 0;
@@ -536,24 +538,39 @@ class MenuAllergen {
 class MenuMealEntry {
   MenuMealEntry({
     required this.meal,
+    required this.recipeId,
     required this.recipeName,
     required this.grams,
     required this.kcal,
+    required this.proteinG,
+    required this.fatG,
+    required this.carbsG,
     required this.unit,
   });
 
   factory MenuMealEntry.fromJson(Map<String, dynamic> json) => MenuMealEntry(
     meal: '${json['meal']}',
+    recipeId: '${json['recipeId']}',
     recipeName: '${json['recipeName']}',
     grams: _double(json['grams']),
     kcal: _double(json['kcal']),
+    proteinG: _double(json['proteinG']),
+    fatG: _double(json['fatG']),
+    carbsG: _double(json['carbsG']),
     unit: '${json['unit'] ?? 'Gram'}',
   );
 
   final String meal;
+
+  /// Идентификатор источника: рецепт или продукт. По нему блюдо фиксируется
+  /// в дневнике и попадает в снимок меню.
+  final String recipeId;
   final String recipeName;
   final double grams;
   final double kcal;
+  final double proteinG;
+  final double fatG;
+  final double carbsG;
   final String unit;
 }
 
@@ -667,6 +684,139 @@ String weightBmiTitle(String? category) => switch (category) {
   'VeryHigh' => 'высокий',
   _ => '',
 };
+
+/// Зафиксированный прием: все блюда приема совпали с дневником.
+class MenuFixedMeal {
+  MenuFixedMeal({
+    required this.dayNumber,
+    required this.meal,
+    required this.fixed,
+  });
+
+  factory MenuFixedMeal.fromJson(Map<String, dynamic> json) => MenuFixedMeal(
+    dayNumber: _int(json['dayNumber']),
+    meal: '${json['meal']}',
+    fixed: json['fixed'] == true,
+  );
+
+  final int dayNumber;
+  final String meal;
+  final bool fixed;
+}
+
+/// Прогресс по меню: сколько блюд уже попало в дневник.
+class MenuProgress {
+  MenuProgress({
+    required this.percent,
+    required this.matchedItems,
+    required this.totalItems,
+    required this.meals,
+  });
+
+  factory MenuProgress.fromJson(Map<String, dynamic> json) => MenuProgress(
+    percent: _int(json['percent']),
+    matchedItems: _int(json['matchedItems']),
+    totalItems: _int(json['totalItems']),
+    meals: ((json['meals'] as List?) ?? [])
+        .map((item) => MenuFixedMeal.fromJson(Map<String, dynamic>.from(item as Map)))
+        .toList(),
+  );
+
+  final int percent;
+  final int matchedItems;
+  final int totalItems;
+  final List<MenuFixedMeal> meals;
+
+  bool isFixed(int dayNumber, String meal) => meals.any(
+    (item) => item.dayNumber == dayNumber && item.meal == meal && item.fixed,
+  );
+}
+
+/// Сохраненное меню: снимок дней плюс прогресс по дневнику.
+class SavedMenu {
+  SavedMenu({
+    required this.id,
+    required this.title,
+    required this.startDate,
+    required this.daysCount,
+    required this.days,
+    required this.isOwn,
+    required this.authorName,
+    required this.hasShareLink,
+    required this.progress,
+  });
+
+  factory SavedMenu.fromJson(Map<String, dynamic> json) => SavedMenu(
+    id: '${json['id']}',
+    title: '${json['title']}',
+    startDate: '${json['startDate']}',
+    daysCount: _int(json['daysCount']),
+    days: ((json['days'] as List?) ?? [])
+        .map((item) => MenuDay.fromJson(Map<String, dynamic>.from(item as Map)))
+        .toList(),
+    isOwn: json['isOwn'] == true,
+    authorName: json['authorName'] as String?,
+    hasShareLink: json['hasShareLink'] == true,
+    progress: MenuProgress.fromJson(
+      Map<String, dynamic>.from(json['progress'] as Map? ?? const {}),
+    ),
+  );
+
+  final String id;
+  final String title;
+  final String startDate;
+  final int daysCount;
+  final List<MenuDay> days;
+  final bool isOwn;
+  final String? authorName;
+  final bool hasShareLink;
+  final MenuProgress progress;
+
+  /// Дата дня меню: день 1 - день сохранения.
+  String dateForDay(int dayNumber) {
+    final start = parseIsoDate(startDate);
+    return isoDate(start.add(Duration(days: dayNumber - 1)));
+  }
+}
+
+/// Строка истории меню.
+class SavedMenuSummary {
+  SavedMenuSummary({
+    required this.id,
+    required this.title,
+    required this.startDate,
+    required this.daysCount,
+    required this.averageKcal,
+    required this.hasShareLink,
+  });
+
+  factory SavedMenuSummary.fromJson(Map<String, dynamic> json) =>
+      SavedMenuSummary(
+        id: '${json['id']}',
+        title: '${json['title']}',
+        startDate: '${json['startDate']}',
+        daysCount: _int(json['daysCount']),
+        averageKcal: _double(json['averageKcal']),
+        hasShareLink: json['hasShareLink'] == true,
+      );
+
+  final String id;
+  final String title;
+  final String startDate;
+  final int daysCount;
+  final double averageKcal;
+  final bool hasShareLink;
+}
+
+/// Блюдо при фиксации приема: id источника и граммовка.
+class MenuFixItem {
+  MenuFixItem({required this.sourceId, required this.grams});
+
+  final String sourceId;
+  final double grams;
+
+  Map<String, dynamic> toJson() => {'sourceId': sourceId, 'grams': grams};
+}
 
 /// Один день периода: столько съедено, столько потрачено, такая цель.
 class StatsDay {

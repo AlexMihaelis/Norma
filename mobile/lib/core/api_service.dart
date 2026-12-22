@@ -103,6 +103,105 @@ class NormaApi {
         ),
       );
 
+  /// Сохраненное меню в историю: снимок дней, который не меняется задним числом.
+  Future<SavedMenu> saveMenu(List<MenuDay> days) async => SavedMenu.fromJson(
+    Map<String, dynamic>.from(
+      await client.post(
+        '/menus',
+        body: {
+          'days': days
+              .map(
+                (day) => {
+                  'dayNumber': day.dayNumber,
+                  'meals': day.meals
+                      .map(
+                        (meal) => {
+                          'meal': meal.meal,
+                          'recipeId': meal.recipeId,
+                          'recipeName': meal.recipeName,
+                          'grams': meal.grams,
+                          'kcal': meal.kcal,
+                          'proteinG': meal.proteinG,
+                          'fatG': meal.fatG,
+                          'carbsG': meal.carbsG,
+                          'unit': meal.unit,
+                        },
+                      )
+                      .toList(),
+                  'kcal': day.kcal,
+                  'proteinG': day.proteinG,
+                  'fatG': day.fatG,
+                  'carbsG': day.carbsG,
+                },
+              )
+              .toList(),
+        },
+      ) as Map,
+    ),
+  );
+
+  Future<List<SavedMenuSummary>> menuHistory() async {
+    final payload = Map<String, dynamic>.from(
+      await client.get('/menus') as Map,
+    );
+
+    return ((payload['items'] as List?) ?? [])
+        .map((item) => SavedMenuSummary.fromJson(Map<String, dynamic>.from(item as Map)))
+        .toList();
+  }
+
+  Future<SavedMenu> savedMenu(String id) async => SavedMenu.fromJson(
+    Map<String, dynamic>.from(await client.get('/menus/$id') as Map),
+  );
+
+  /// Ссылка на меню: токен, из которого собирается адрес /shared/menu/{token}.
+  Future<String> shareSavedMenu(String id) async {
+    final payload = Map<String, dynamic>.from(
+      await client.post('/menus/$id/share', body: const <String, dynamic>{}) as Map,
+    );
+
+    return '${payload['token']}';
+  }
+
+  Future<void> revokeSavedMenuShare(String id) async {
+    await client.delete('/menus/$id/share');
+  }
+
+  Future<SavedMenu> sharedMenu(String token) async => SavedMenu.fromJson(
+    Map<String, dynamic>.from(
+      await client.get('/menus/shared/${Uri.encodeComponent(token)}') as Map,
+    ),
+  );
+
+  /// «Сохранить себе»: копия чужого меню в свою историю.
+  Future<SavedMenu> copySharedMenu(String token) async => SavedMenu.fromJson(
+    Map<String, dynamic>.from(
+      await client.post(
+        '/menus/shared/${Uri.encodeComponent(token)}/copy',
+        body: const <String, dynamic>{},
+      ) as Map,
+    ),
+  );
+
+  /// Фиксация приема в дневник на дату дня меню. Будущие дни сервер не пустит.
+  Future<SavedMenu> fixMenuMeal(
+    String menuId,
+    int dayNumber,
+    String meal,
+    List<MenuFixItem> items,
+  ) async => SavedMenu.fromJson(
+    Map<String, dynamic>.from(
+      await client.post(
+        '/menus/$menuId/fix',
+        body: {
+          'dayNumber': dayNumber,
+          'meal': meal,
+          'items': items.map((item) => item.toJson()).toList(),
+        },
+      ) as Map,
+    ),
+  );
+
   Future<WeightEntry> addWeight(double kg, String date) async =>
       WeightEntry.fromJson(
         Map<String, dynamic>.from(
