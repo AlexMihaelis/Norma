@@ -144,7 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() {
         _stage = _stage.isReset ? _Stage.resetCode : _Stage.registerCode;
         _ticket = null;
-        _notice = 'Код отправлен на $email. Он живёт 10 минут.';
+        _notice = 'Код отправлен на $email.';
         _startResendCountdown();
       });
     });
@@ -449,7 +449,7 @@ class _LoginScreenState extends State<LoginScreen> {
           Text(
             _stage == _Stage.resetEmail
                 ? 'Пришлём код на этот адрес, если аккаунт с ним есть.'
-                : 'На этот адрес придёт код подтверждения: 6 цифр, живут 10 минут.',
+                : 'На этот адрес придёт код подтверждения.',
             style: mutedStyle(context, size: 12.5),
           ),
         ];
