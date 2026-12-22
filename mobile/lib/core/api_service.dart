@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'api_client.dart';
 import 'models.dart';
 
@@ -96,6 +98,105 @@ class NormaApi {
   );
 
   /// Статистика за период: съеденное по дням, средние, отклонение от цели.
+  /// «Повторить день»: по умолчанию копирует предыдущий день в выбранный.
+  Future<RepeatDayResult> repeatDiaryDay(String date) async =>
+      RepeatDayResult.fromJson(
+        Map<String, dynamic>.from(
+          await client.post('/diary/repeat', body: {'date': date}) as Map,
+        ),
+      );
+
+  /// Продукт по штрихкоду: сначала кэш в каталоге, потом Open Food Facts.
+  Future<FoodSummary> lookupBarcode(String barcode) async => FoodSummary.fromJson(
+    Map<String, dynamic>.from(await client.get('/foods/barcode/$barcode') as Map),
+  );
+
+  /// Избранные продукты: сервер отдает foodId вместо id, приводим к FoodSummary.
+  Future<List<FoodSummary>> favorites() async {
+    final payload = Map<String, dynamic>.from(
+      await client.get('/foods/favorites') as Map,
+    );
+
+    return ((payload['items'] as List?) ?? [])
+        .map((item) {
+          final map = Map<String, dynamic>.from(item as Map);
+          return FoodSummary.fromJson({...map, 'id': map['foodId']});
+        })
+        .toList();
+  }
+
+  Future<void> addFavorite(String foodId) async {
+    await client.post('/foods/favorites', body: {'foodId': foodId});
+  }
+
+  Future<void> deleteFavorite(String foodId) async {
+    await client.delete('/foods/favorites/$foodId');
+  }
+
+  /// Порции выбранного продукта: «яйцо = 55 г».
+  Future<List<FoodPortion>> portions(String foodId) async {
+    final payload = Map<String, dynamic>.from(
+      await client.get('/foods/$foodId/portions') as Map,
+    );
+
+    return ((payload['items'] as List?) ?? [])
+        .map((item) => FoodPortion.fromJson(Map<String, dynamic>.from(item as Map)))
+        .toList();
+  }
+
+  Future<FoodPortion> addPortion(
+    String foodId,
+    String name,
+    double amount,
+  ) async => FoodPortion.fromJson(
+    Map<String, dynamic>.from(
+      await client.post(
+        '/foods/$foodId/portions',
+        body: {'name': name, 'amount': amount},
+      ) as Map,
+    ),
+  );
+
+  Future<void> deletePortion(String foodId, String portionId) async {
+    await client.delete('/foods/$foodId/portions/$portionId');
+  }
+
+  /// Последние обхваты по видам: то, что показываем в профиле.
+  Future<List<BodyMeasurementLatest>> bodyMeasurements() async {
+    final payload = Map<String, dynamic>.from(
+      await client.get('/body/latest') as Map,
+    );
+
+    return ((payload['items'] as List?) ?? [])
+        .map(
+          (item) => BodyMeasurementLatest.fromJson(
+            Map<String, dynamic>.from(item as Map),
+          ),
+        )
+        .toList();
+  }
+
+  Future<BodyMeasurementLatest> addBodyMeasurement(
+    String kind,
+    double cm,
+    String date,
+  ) async => BodyMeasurementLatest.fromJson(
+    Map<String, dynamic>.from(
+      await client.post(
+        '/body',
+        body: {'kind': kind, 'cm': cm, 'date': date},
+      ) as Map,
+    ),
+  );
+
+  /// Выгрузка всех данных одним JSON: в мобильном кладём текстом в буфер.
+  Future<String> exportData() async => jsonEncode(await client.get('/me/export'));
+
+  /// Удаление аккаунта: данные уходят каскадом на сервере.
+  Future<void> deleteAccount() async {
+    await client.delete('/me');
+  }
+
   Future<StatsPeriod> stats(String from, String to) async =>
       StatsPeriod.fromJson(
         Map<String, dynamic>.from(
