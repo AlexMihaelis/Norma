@@ -10,6 +10,69 @@ class NormaApi {
   Future<Me> me() async =>
       Me.fromJson(Map<String, dynamic>.from(await client.get('/me') as Map));
 
+  /// Регистрация идёт тремя шагами: код на почту, проверка кода, пароль.
+  /// Раньше здесь был один запрос `email + пароль`, но сервер теперь создаёт
+  /// аккаунт только по билету с подтверждённой почтой.
+  Future<void> requestRegisterCode(String email) async {
+    await client.post('/auth/register/code', body: {'email': email.trim()});
+  }
+
+  Future<String> confirmRegisterCode(String email, String code) async =>
+      _ticketFrom(
+        await client.post(
+          '/auth/register/verify',
+          body: {'email': email.trim(), 'code': code},
+        ),
+      );
+
+  Future<AuthResponse> register(String ticket, String password) async =>
+      AuthResponse.fromJson(
+        Map<String, dynamic>.from(
+          await client.post(
+            '/auth/register',
+            body: {
+              'ticket': ticket,
+              'password': password,
+              'passwordConfirm': password,
+            },
+          ) as Map,
+        ),
+      );
+
+  /// Сброс пароля - те же шаги, но другой срез: код, билет, новый пароль.
+  Future<void> requestPasswordCode(String email) async {
+    await client.post('/auth/password/code', body: {'email': email.trim()});
+  }
+
+  Future<String> confirmPasswordCode(String email, String code) async =>
+      _ticketFrom(
+        await client.post(
+          '/auth/password/verify',
+          body: {'email': email.trim(), 'code': code},
+        ),
+      );
+
+  Future<void> resetPassword(String ticket, String password) async {
+    await client.post(
+      '/auth/password/reset',
+      body: {
+        'ticket': ticket,
+        'password': password,
+        'passwordConfirm': password,
+      },
+    );
+  }
+
+  String _ticketFrom(dynamic payload) {
+    final ticket = Map<String, dynamic>.from(payload as Map)['ticket'];
+
+    if (ticket is! String || ticket.isEmpty) {
+      throw const ApiException(0, 'Сервер не выдал подтверждение, попробуй ещё раз.');
+    }
+
+    return ticket;
+  }
+
   Future<Profile?> profile() async {
     try {
       final payload = await client.get('/me/profile');
