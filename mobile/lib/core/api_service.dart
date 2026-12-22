@@ -95,6 +95,14 @@ class NormaApi {
     Map<String, dynamic>.from(await client.get('/weight/trend') as Map),
   );
 
+  /// Статистика за период: съеденное по дням, средние, отклонение от цели.
+  Future<StatsPeriod> stats(String from, String to) async =>
+      StatsPeriod.fromJson(
+        Map<String, dynamic>.from(
+          await client.get('/stats', query: {'from': from, 'to': to}) as Map,
+        ),
+      );
+
   Future<WeightEntry> addWeight(double kg, String date) async =>
       WeightEntry.fromJson(
         Map<String, dynamic>.from(
