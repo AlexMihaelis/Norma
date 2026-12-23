@@ -237,6 +237,60 @@ public sealed class MenuMathTests
         });
     }
 
+    [Fact]
+    public void Selected_meals_skip_the_rest_and_keep_the_target()
+    {
+        var result = MenuMath.Generate(new MenuRequest(
+            [
+                Recipe("Овсянка", RecipeTag.Breakfast),
+                Recipe("Курица с рисом", RecipeTag.Lunch),
+                Recipe("Курица с гречкой", RecipeTag.Lunch),
+                Recipe("Паста", RecipeTag.Lunch),
+                Recipe("Рыба с овощами", RecipeTag.Dinner),
+                Recipe("Рыба с картошкой", RecipeTag.Dinner),
+                Recipe("Котлеты", RecipeTag.Dinner),
+                Recipe("Йогурт", RecipeTag.Snack),
+                Recipe("Яблоко", RecipeTag.Snack),
+                Recipe("Орехи", RecipeTag.Snack),
+            ],
+            new MenuTarget(2000, 100, 70, 200),
+            Days: 1,
+            ExcludedAllergens: [],
+            Meals: [MenuMeal.Lunch, MenuMeal.Dinner]));
+
+        var day = Assert.Single(result.Days);
+        Assert.True(result.FitsCorridor);
+        Assert.DoesNotContain(
+            day.Meals,
+            meal => meal.Meal is MenuMeal.Breakfast
+                or MenuMeal.MorningSnack
+                or MenuMeal.AfternoonSnack
+                or MenuMeal.EveningSnack);
+        Assert.Equal(2000, day.Kcal, precision: 0);
+    }
+
+    [Fact]
+    public void Same_seed_keeps_the_first_day_when_switching_between_day_and_week()
+    {
+        var recipes = new List<MenuRecipe>();
+
+        foreach (var tag in new[] { RecipeTag.Breakfast, RecipeTag.Lunch, RecipeTag.Dinner, RecipeTag.Snack })
+        {
+            recipes.Add(Recipe($"{tag} 1", tag));
+            recipes.Add(Recipe($"{tag} 2", tag));
+        }
+
+        recipes.Add(Recipe("Snack 3", RecipeTag.Snack));
+
+        var target = new MenuTarget(2000, 100, 70, 200);
+        var day = MenuMath.Generate(new MenuRequest(recipes, target, Days: 1, ExcludedAllergens: [], Seed: 42));
+        var week = MenuMath.Generate(new MenuRequest(recipes, target, Days: 7, ExcludedAllergens: [], Seed: 42));
+
+        Assert.Equal(
+            day.Days[0].Meals.Select(meal => (meal.Meal, meal.Dish.SourceId, meal.Dish.Grams)),
+            week.Days[0].Meals.Select(meal => (meal.Meal, meal.Dish.SourceId, meal.Dish.Grams)));
+    }
+
     private static MenuRecipe Recipe(
         string name,
         RecipeTag tag,

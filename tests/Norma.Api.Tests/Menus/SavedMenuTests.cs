@@ -155,6 +155,46 @@ public sealed class SavedMenuTests
     }
 
     [Fact]
+    public async Task Whole_day_can_be_fixed_with_custom_grams()
+    {
+        var connectionString = await ResetAsync();
+        await using var app = await StartApiAsync(connectionString);
+
+        var alice = await RegisterAsync(app, "menu-fix-day-grams@example.com");
+        var food = await CreateFoodAsync(app, alice.Token);
+        var menu = await SaveMenuAsync(app, alice.Token, food, days: 1);
+
+        using var fix = await SendAsync(
+            app,
+            HttpMethod.Post,
+            $"/api/v1/menus/{menu.Id}/fix-day",
+            alice.Token,
+            new
+            {
+                dayNumber = 1,
+                meals = new[]
+                {
+                    new
+                    {
+                        meal = "Lunch",
+                        items = new[] { new { sourceId = food, grams = 110 } },
+                    },
+                },
+            });
+
+        fix.EnsureSuccessStatusCode();
+
+        var updated = await fix.Content.ReadFromJsonAsync<SavedMenuPayload>();
+        Assert.NotNull(updated);
+        Assert.Equal(100, updated.Progress.Percent);
+
+        using var diary = await SendAsync(app, HttpMethod.Get, "/api/v1/diary", alice.Token);
+        var day = await diary.Content.ReadFromJsonAsync<DiaryPayload>();
+        Assert.NotNull(day);
+        Assert.Equal(132, day.Totals.Kcal);
+    }
+
+    [Fact]
     public async Task Future_day_cannot_be_fixed_at_once()
     {
         var connectionString = await ResetAsync();
