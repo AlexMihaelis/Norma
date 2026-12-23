@@ -1,7 +1,36 @@
 .shared-menu {
-  width: min(820px, 100%);
+  width: min(1480px, 100%);
   margin: 0 auto;
   padding: 8px 0 40px;
+}
+
+.days-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+
+  &.single {
+    grid-template-columns: minmax(0, 820px);
+    justify-content: center;
+  }
+
+  .card {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 1180px) {
+  .days-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .days-grid,
+  .days-grid.single {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .shared-head {

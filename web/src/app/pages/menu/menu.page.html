@@ -28,8 +28,22 @@
   <section class="card controls">
     <div class="control-main">
       <div class="segmented" role="group" aria-label="На сколько дней меню">
-        <button type="button" [class.active]="days() === 1" (click)="setDays(1)">День</button>
-        <button type="button" [class.active]="days() === 7" (click)="setDays(7)">Неделя</button>
+        <button
+          type="button"
+          [class.active]="days() === 1"
+          [disabled]="busy()"
+          (click)="setDays(1)"
+        >
+          День
+        </button>
+        <button
+          type="button"
+          [class.active]="days() === 7"
+          [disabled]="busy()"
+          (click)="setDays(7)"
+        >
+          Неделя
+        </button>
       </div>
 
       <div class="target">
@@ -42,7 +56,12 @@
 
       <div class="control-actions">
         <button type="button" class="ghost-button" (click)="openCustom()">Моё меню</button>
-        <button type="button" class="primary-button" (click)="generate()" [disabled]="busy()">
+        <button
+          type="button"
+          class="primary-button"
+          (click)="generate()"
+          [disabled]="busy() || selectedMeals().length === 0"
+        >
           {{ busy() ? 'Собираю…' : menu() ? 'Пересобрать' : 'Составить меню' }}
         </button>
       </div>
@@ -72,6 +91,30 @@
       </p>
     }
 
+    <div class="meals-choice">
+      <span class="allergens-title">Приемы пищи</span>
+      <div class="allergen-list">
+        @for (meal of mealOrder; track meal) {
+          <label class="allergen" [class.active]="isMealSelected(meal)">
+            <input
+              type="checkbox"
+              [checked]="isMealSelected(meal)"
+              (change)="toggleMeal(meal)"
+            />
+            {{ titles[meal] }}
+          </label>
+        }
+      </div>
+    </div>
+
+    @if (selectedMeals().length === 0) {
+      <p class="hint-line">Выбери хотя бы один прием пищи - иначе меню не из чего собрать.</p>
+    } @else if (selectedMeals().length < mealOrder.length) {
+      <p class="hint-line">
+        Калории пропущенных приемов распределятся между выбранными - день останется в цели.
+      </p>
+    }
+
     @if (error(); as message) {
       <p class="error">{{ message }}</p>
     }
@@ -87,6 +130,44 @@
   }
 
   @if (menu(); as result) {
+    <section class="card menu-progress" aria-label="Прогресс по меню">
+      <div class="progress-head">
+        <span class="progress-title">
+          Прогресс по меню
+          <button
+            type="button"
+            class="info-button"
+            [attr.aria-label]="progressHint()"
+            aria-controls="menu-progress-hint"
+            [attr.aria-expanded]="progressHintOpen()"
+            (click)="toggleProgressHint()"
+            (blur)="closeProgressHint()"
+          >
+            ?
+          </button>
+        </span>
+        <strong>{{ progressLabel() }}</strong>
+        <p
+          id="menu-progress-hint"
+          class="progress-hint"
+          role="tooltip"
+          [class.open]="progressHintOpen()"
+        >
+          {{ progressHint() }}
+        </p>
+      </div>
+      <div
+        class="progress-track"
+        role="progressbar"
+        aria-label="Прогресс по меню"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="progress()?.percent"
+      >
+        <span [style.width.%]="progress()?.percent ?? 0"></span>
+      </div>
+    </section>
+
     <section class="card verdict" [class.good]="result.fitsCorridor" [class.warn]="!result.fitsCorridor">
       <div class="verdict-main">
         <span class="verdict-badge">{{ result.fitsCorridor ? 'В коридоре' : 'Ближайший вариант' }}</span>
@@ -125,27 +206,6 @@
         </button>
       </div>
 
-      @if (progress(); as menuProgress) {
-        <div class="menu-progress">
-          <div class="progress-head">
-            <span>Прогресс по меню</span>
-            <strong>{{ menuProgress.percent }}%</strong>
-          </div>
-          <div class="progress-track">
-            <span [style.width.%]="menuProgress.percent"></span>
-          </div>
-          <p class="progress-note">
-            Совпадений с дневником: {{ menuProgress.matchedItems }} из
-            {{ menuProgress.totalItems }}. Граммовки можно немного менять.
-          </p>
-          @if (!saved()) {
-            <p class="progress-note">
-              Меню пока не сохранено в историю, поэтому прогресс считается от сегодняшнего дня.
-            </p>
-          }
-        </div>
-      }
-
       @if (saveNotice(); as message) {
         <p class="menu-notice">{{ message }}</p>
       }
@@ -165,32 +225,43 @@
             type="button"
             class="day-fix-button"
             [disabled]="savedBusy()"
-            title="Записать весь день в Питание"
+            title="Зафиксировать день в Питании"
             (click)="fixWholeDay(day)"
           >
-            Зафиксировать рацион
+            Зафиксировать день
           </button>
         </header>
 
         <div class="meal-list">
           @for (group of groups(day); track group.meal) {
+            @let fixed = saved() !== null && mealFixed(day.dayNumber, group.meal);
+
             <div class="meal-group">
               <div class="meal-group-head">
                 <span class="meal-name">{{ mealTitle(group.meal) }}</span>
-                <span class="meal-group-kcal">{{ round(group.kcal) }} ккал</span>
 
                 <button
                   type="button"
                   class="fix-button"
-                  [class.fixed]="saved() !== null && mealFixed(day.dayNumber, group.meal)"
-                  [disabled]="savedBusy() || (saved() !== null && mealFixed(day.dayNumber, group.meal))"
+                  [class.fixed]="fixed"
+                  [disabled]="savedBusy() || fixed"
+                  [attr.aria-label]="fixed ? 'Приём уже зафиксирован' : 'Зафиксировать приём'"
+                  [attr.data-tip]="
+                    fixed
+                      ? 'Приём уже зафиксирован'
+                      : 'При нажатии на кнопку вы зафиксируете этот рацион в Питание'
+                  "
                   (click)="startFix(day, group)"
                 >
-                  {{
-                    saved() !== null && mealFixed(day.dayNumber, group.meal)
-                      ? 'Зафиксировано'
-                      : 'Зафиксировать'
-                  }}
+                  @if (fixed) {
+                    <svg viewBox="0 0 12 12" aria-hidden="true">
+                      <path d="M1.5 6.5l3 3 6-7" />
+                    </svg>
+                  } @else {
+                    <svg viewBox="0 0 12 12" aria-hidden="true">
+                      <path d="M6 1v10M1 6h10" />
+                    </svg>
+                  }
                 </button>
               </div>
 
@@ -287,41 +358,51 @@
     <section class="dialog fix-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
       <header class="dialog-head">
         <div>
-          <p class="eyebrow">Фиксация в дневник</p>
-          <h2>{{ mealTitle(fixMeal()) }} · {{ dayDateLabel(fixDay()) }}</h2>
+          <p class="eyebrow">Сохранение в Питание</p>
+          <h2>{{ fixTitle() }}</h2>
         </div>
         <button type="button" class="close-button" aria-label="Закрыть" (click)="closeFix()">×</button>
       </header>
 
       <div class="dialog-body fix-body">
-        <p class="muted">Блюда и граммовки из меню можно поправить - в дневник уйдет то, что стоит здесь.</p>
+        <p class="muted">
+          В дневник уйдет то, что стоит в полях. Граммовки уже подставлены из меню -
+          поправь, если порция была больше или меньше.
+        </p>
 
-        @for (item of fixItems(); track item.sourceId; let index = $index) {
-          <label class="fix-row">
-            <span class="fix-name">{{ item.name }}</span>
-            <span class="fix-input">
-              <input
-                type="text"
-                inputmode="decimal"
-                [value]="item.grams"
-                (input)="onFixGram(index, $any($event.target).value)"
-              />
-              <span class="fix-unit">{{ item.unit === 'Milliliter' ? 'мл' : 'г' }}</span>
-            </span>
-          </label>
+        @for (section of fixSections(); track section.meal; let sectionIndex = $index) {
+          @if (fixMode() === 'day') {
+            <h3 class="fix-meal-title">{{ section.title }}</h3>
+          }
+
+          @for (item of section.items; track item.sourceId; let itemIndex = $index) {
+            <label class="fix-row">
+              <span class="fix-name">{{ item.name }}</span>
+              <span class="fix-input">
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  [value]="item.grams"
+                  (input)="onFixGram(sectionIndex, itemIndex, $any($event.target).value)"
+                />
+                <span class="fix-unit">{{ item.unit === 'Milliliter' ? 'мл' : 'г' }}</span>
+              </span>
+            </label>
+          }
         }
 
-        @if (fixError(); as message) {
-          <p class="error">{{ message }}</p>
-        }
-
-        <footer class="dialog-actions">
-          <button type="button" class="ghost-button" (click)="closeFix()">Отмена</button>
-          <button type="button" class="primary-button" [disabled]="fixBusy()" (click)="submitFix()">
-            {{ fixBusy() ? 'Записываю…' : 'Зафиксировать в Питании' }}
-          </button>
-        </footer>
       </div>
+
+      @if (fixError(); as message) {
+        <p class="error fix-error">{{ message }}</p>
+      }
+
+      <footer class="dialog-actions fix-actions">
+        <button type="button" class="ghost-button" (click)="closeFix()">Отмена</button>
+        <button type="button" class="primary-button" [disabled]="fixBusy()" (click)="submitFix()">
+          {{ fixBusy() ? 'Сохраняю…' : 'Сохранить в Питание' }}
+        </button>
+      </footer>
     </section>
   </div>
 }

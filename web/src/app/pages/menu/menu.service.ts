@@ -1,4 +1,4 @@
-﻿import { HttpClient } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -28,6 +28,12 @@ export interface CustomMenuDayPayload {
   meals: CustomMenuMealPayload[];
 }
 
+/** Прием при сохранении целого дня: тип приема и его блюда. */
+export interface MenuFixMealPayload {
+  meal: MenuMeal;
+  items: MenuFixItem[];
+}
+
 /** Запросы экрана меню: справочник аллергенов, рекомендации и своё меню. */
 @Injectable({ providedIn: 'root' })
 export class MenuService {
@@ -41,8 +47,18 @@ export class MenuService {
     return this.http.get<{ items: FoodSummary[] }>(`${environment.apiUrl}/menu/foods`);
   }
 
-  generate(days: number, allergens: string[], seed: number): Observable<MenuResponse> {
-    return this.http.post<MenuResponse>(`${environment.apiUrl}/menu`, { days, allergens, seed });
+  generate(
+    days: number,
+    allergens: string[],
+    meals: MenuMeal[],
+    seed: number,
+  ): Observable<MenuResponse> {
+    return this.http.post<MenuResponse>(`${environment.apiUrl}/menu`, {
+      days,
+      allergens,
+      meals,
+      seed,
+    });
   }
 
   buildCustom(days: number, plan: CustomMenuDayPayload[]): Observable<MenuResponse> {
@@ -90,12 +106,17 @@ export class MenuService {
   }
 
   /**
-   * Фиксирует весь рацион (день меню) в дневник: все блюда всех приемов дня
-   * уходят одной операцией.
+   * Фиксирует весь рацион (день меню) в дневник одной операцией. Если переданы
+   * `meals`, сервер берет граммовки из них; иначе - из меню.
    */
-  fixDay(menuId: string, dayNumber: number): Observable<SavedMenu> {
+  fixDay(
+    menuId: string,
+    dayNumber: number,
+    meals?: MenuFixMealPayload[],
+  ): Observable<SavedMenu> {
     return this.http.post<SavedMenu>(`${environment.apiUrl}/menus/${menuId}/fix-day`, {
       dayNumber,
+      meals,
     });
   }
 
