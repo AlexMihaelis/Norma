@@ -1,9 +1,16 @@
-﻿using Norma.Api.Features.Foods;
+using Norma.Api.Features.Foods;
 
 namespace Norma.Api.Features.Menu;
 
-/// <summary>Запрос генерации меню: на сколько дней, какие аллергены исключить и seed для пересборки.</summary>
-public sealed record GenerateMenuRequest(int? Days, IReadOnlyList<string>? Allergens, int? Seed = null);
+/// <summary>
+/// Запрос генерации меню: на сколько дней, какие аллергены исключить, какие
+/// приемы нужны и seed для пересборки. Без <c>Meals</c> берутся все шесть.
+/// </summary>
+public sealed record GenerateMenuRequest(
+    int? Days,
+    IReadOnlyList<string>? Allergens,
+    int? Seed = null,
+    IReadOnlyList<string>? Meals = null);
 
 /// <summary>Одно блюдо своего меню: прием, тип (рецепт или продукт) и id источника.</summary>
 public sealed record CustomMenuMealRequest(string? Meal, string? Kind, Guid? SourceId);
@@ -113,8 +120,18 @@ public sealed record MenuProgressRequest(
 /// <summary>Блюдо при фиксации: id источника и граммовка (по умолчанию из меню).</summary>
 public sealed record FixMenuMealItemRequest(Guid? SourceId, double? Grams);
 
-/// <summary>Фиксация целого дня (рациона) меню в дневник.</summary>
-public sealed record FixMenuDayRequest(int? DayNumber);
+/// <summary>Прием при фиксации целого дня: тип приема и его блюда.</summary>
+public sealed record FixMenuDayMealRequest(
+    string? Meal,
+    IReadOnlyList<FixMenuMealItemRequest>? Items);
+
+/// <summary>
+/// Фиксация целого дня (рациона) меню в дневник. Если Meals не передан, блюда
+/// и граммовки берутся из меню; если передан - из запроса.
+/// </summary>
+public sealed record FixMenuDayRequest(
+    int? DayNumber,
+    IReadOnlyList<FixMenuDayMealRequest>? Meals = null);
 
 /// <summary>Фиксация приема меню в дневник.</summary>
 public sealed record FixMenuMealRequest(

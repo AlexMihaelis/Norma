@@ -1,59 +1,43 @@
-# Web
+# Веб-клиент «Нормы» (Angular 20)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.0.4.
+Одностраничное приложение для браузера. Ходит в тот же API, что и мобильный
+клиент: `src/Norma.Api`, префикс `/api/v1`. Авторизация - JWT, часовой пояс -
+заголовок `X-TimeZone`.
 
-## Development server
+## Запуск
 
-To start a local development server, run:
+Нужен запущенный API на `http://localhost:5150` (см. корневой README).
 
-```bash
-ng serve
+```powershell
+npm install   # один раз
+npm start     # http://localhost:4200
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Дев-сервер слушает `127.0.0.1:4200` (задано в `angular.json`), а не IPv6 `[::1]`:
+иначе браузер, идущий на `localhost` через IPv4, получает `ERR_CONNECTION_REFUSED`.
 
-## Code scaffolding
+## Сборка и проверки
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
+```powershell
+npm run build   # production-сборка в dist/web
+npm test        # Karma + Jasmine
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Устройство
 
-```bash
-ng generate --help
+```
+src/app/
+  core/        сервисы, модели, интерцепторы, разбор чисел и дат
+  pages/       экраны: home, diary, menu, recipes, weight, stats, profile, settings, login
+  ui/          переиспользуемые компоненты: date-picker, select-field, nutrition-ring, logo
+src/styles/    SCSS-токены и светлая/тёмная темы
 ```
 
-## Building
+- HTTP - через сервисы `pages/<экран>/*.service.ts`; компонент только решает,
+  что показать.
+- Цвета - только через `var(--color-*)` из `src/styles/_theme.scss`; иначе
+  ломается тёмная тема.
+- Экран «Меню»: `pages/menu/menu.page.ts` (состояние и прогресс) и
+  `menu-editor.component.ts` (своё меню).
 
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Подробная карта сервисов - в [../docs/CODE-MAP.md](../docs/CODE-MAP.md).

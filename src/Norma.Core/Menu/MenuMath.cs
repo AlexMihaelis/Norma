@@ -38,13 +38,17 @@ public sealed record MenuRecipe(
 /// <summary>Дневная цель по калориям и БЖУ.</summary>
 public sealed record MenuTarget(double Kcal, double ProteinG, double FatG, double CarbsG);
 
-/// <summary>Запрос генерации меню.</summary>
+/// <summary>
+/// Запрос генерации меню. <paramref name="Meals"/> - приемы, которые нужны
+/// пользователю: если пусто или null, берутся все шесть.
+/// </summary>
 public sealed record MenuRequest(
     IReadOnlyList<MenuRecipe> Recipes,
     MenuTarget Target,
     int Days,
     IReadOnlyList<string> ExcludedAllergens,
-    int Seed = 0);
+    int Seed = 0,
+    IReadOnlyList<MenuMeal>? Meals = null);
 
 /// <summary>Блюдо в меню: рецепт и подобранная граммовка.</summary>
 public sealed record MenuDish(
@@ -274,9 +278,25 @@ public static class MenuMath
                 : "Нет рецептов с составом - добавь рецепты, и меню появится.");
         }
 
+        var selected = request.Meals is { Count: > 0 }
+            ? Slots.Where(slot => request.Meals.Contains(slot.Meal)).ToList()
+            : Slots.ToList();
+
+        if (selected.Count == 0)
+        {
+            return Empty("Выбери хотя бы один прием пищи - иначе меню не из чего собрать.");
+        }
+
+        // Пропущенный прием отдаем остальным: доли пересчитываются, чтобы день
+        // по-прежнему попадал в цель, а не оставался на 600 ккал без завтрака.
+        var shareSum = selected.Sum(slot => slot.Share);
+        var slots = selected
+            .Select(slot => (slot.Meal, Share: slot.Share / shareSum))
+            .ToList();
+
         var pools = new Dictionary<MenuMeal, List<MenuRecipe>>();
 
-        foreach (var (meal, _) in Slots)
+        foreach (var (meal, _) in slots)
         {
             var pool = allowed.Where(recipe => recipe.Tags.Contains(TagOf(meal))).ToList();
 
@@ -294,7 +314,7 @@ public static class MenuMath
 
         for (var dayNumber = 1; dayNumber <= request.Days; dayNumber++)
         {
-            var choices = SelectDay(request, pools, usages);
+            var choices = SelectDay(request, pools, usages, slots);
 
             if (choices is null)
             {
@@ -358,11 +378,12 @@ public static class MenuMath
     private static List<Choice>? SelectDay(
         MenuRequest request,
         Dictionary<MenuMeal, List<MenuRecipe>> pools,
-        Dictionary<Guid, int> usages)
+        Dictionary<Guid, int> usages,
+        IReadOnlyList<(MenuMeal Meal, double Share)> slots)
     {
         var choices = new List<Choice>();
 
-        foreach (var (meal, share) in Slots)
+        foreach (var (meal, share) in slots)
         {
             var slotKcal = request.Target.Kcal * share;
             var candidates = pools[meal]
@@ -411,7 +432,7 @@ public static class MenuMath
                     var proposed = new Choice(
                         current.Meal,
                         candidate,
-                        MakeMenuDish(current.Meal, candidate, request.Target.Kcal * shareFor(current.Meal)));
+                        MakeMenuDish(current.Meal, candidate, request.Target.Kcal * ShareFor(current.Meal, slots)));
 
                     choices[index] = proposed;
 
@@ -440,7 +461,7 @@ public static class MenuMath
         var usedInDay = choices.Select(choice => choice.Recipe.Id).ToHashSet();
         var expanded = new List<Choice>();
 
-        foreach (var (meal, share) in Slots)
+        foreach (var (meal, share) in slots)
         {
             var baseChoice = choices.First(choice => choice.Meal == meal);
             expanded.Add(baseChoice);
@@ -472,8 +493,10 @@ public static class MenuMath
         return expanded;
     }
 
-    private static double shareFor(MenuMeal meal) =>
-        Slots.First(slot => slot.Meal == meal).Share;
+    private static double ShareFor(
+        MenuMeal meal,
+        IReadOnlyList<(MenuMeal Meal, double Share)> slots) =>
+        slots.First(slot => slot.Meal == meal).Share;
 
     private static double SlotScore(
         Choice choice,

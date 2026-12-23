@@ -119,6 +119,30 @@ public static class GenerateMenuEndpoint
             }
         }
 
+        var meals = new List<MenuMeal>();
+
+        if (request?.Meals is { } mealValues)
+        {
+            foreach (var raw in mealValues)
+            {
+                if (!Enum.TryParse<MenuMeal>(raw, ignoreCase: true, out var meal) || !Enum.IsDefined(meal))
+                {
+                    errors["meals"] = [$"Неизвестный прием пищи: {raw}."];
+                    break;
+                }
+
+                if (!meals.Contains(meal))
+                {
+                    meals.Add(meal);
+                }
+            }
+
+            if (meals.Count == 0)
+            {
+                errors["meals"] = ["Выбери хотя бы один прием пищи."];
+            }
+        }
+
         if (errors.Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
@@ -138,7 +162,8 @@ public static class GenerateMenuEndpoint
             target.Target!,
             days,
             allergens,
-            request?.Seed ?? 0));
+            request?.Seed ?? 0,
+            meals.Count > 0 ? meals : null));
 
         return TypedResults.Ok(MenuResponseMapper.ToResponse(result));
     }

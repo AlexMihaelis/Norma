@@ -12,7 +12,8 @@ namespace Norma.Api.Features.Menu.SavedMenus;
 /// </summary>
 /// <remarks>
 /// Будущие дни не фиксируются, пустой день - 400. Запись атомарная: либо все
-/// приемы дня попали в дневник, либо ничего.
+/// приемы дня попали в дневник, либо ничего. Если в запросе есть <c>Meals</c>,
+/// граммовки берутся из него, иначе - из меню (так работает мобильный клиент).
 /// </remarks>
 public static class FixMenuDayEndpoint
 {
@@ -74,6 +75,47 @@ public static class FixMenuDayEndpoint
             });
         }
 
+        var requestedMeals = request?.Meals ?? [];
+        var requestedByMeal = new Dictionary<string, FixMenuDayMealRequest>(
+            StringComparer.OrdinalIgnoreCase);
+
+        foreach (var mealRequest in requestedMeals)
+        {
+            var meal = mealRequest.Meal?.Trim();
+
+            if (string.IsNullOrWhiteSpace(meal))
+            {
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["meals"] = ["У приема потерялось название."],
+                });
+            }
+
+            if (!requestedByMeal.TryAdd(meal, mealRequest))
+            {
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["meals"] = [$"Прием {meal} передан дважды."],
+                });
+            }
+        }
+
+        var menuMeals = day.Meals
+            .Select(item => item.Meal)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var unknownMeals = requestedByMeal.Keys
+            .Where(meal => !menuMeals.Contains(meal))
+            .ToList();
+
+        if (unknownMeals.Count > 0)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["meals"] = [$"В дне нет приема: {string.Join(", ", unknownMeals)}."],
+            });
+        }
+
         var today = UserTime.Today(http, clock);
         var now = clock.GetUtcNow();
 
@@ -81,17 +123,43 @@ public static class FixMenuDayEndpoint
         {
             var lines = new List<MenuFixWriter.FixLine>();
 
-            foreach (var item in group)
+            if (requestedByMeal.TryGetValue(group.Key, out var requestedMeal))
             {
-                if (!Guid.TryParse(item.RecipeId, out var sourceId))
+                var requestedItems = requestedMeal.Items ?? [];
+
+                if (requestedItems.Count == 0)
                 {
                     return TypedResults.ValidationProblem(new Dictionary<string, string[]>
                     {
-                        ["dayNumber"] = ["У одного из блюд потерялся идентификатор."],
+                        ["meals"] = [$"В приеме {group.Key} нет блюд - фиксировать нечего."],
                     });
                 }
 
-                lines.Add(new MenuFixWriter.FixLine(sourceId, item.Grams));
+                if (requestedItems.Any(item => item.SourceId is null))
+                {
+                    return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+                    {
+                        ["meals"] = ["У блюда потерялся идентификатор."],
+                    });
+                }
+
+                lines.AddRange(requestedItems.Select(item =>
+                    new MenuFixWriter.FixLine(item.SourceId!.Value, item.Grams)));
+            }
+            else
+            {
+                foreach (var item in group)
+                {
+                    if (!Guid.TryParse(item.RecipeId, out var sourceId))
+                    {
+                        return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+                        {
+                            ["dayNumber"] = ["У одного из блюд потерялся идентификатор."],
+                        });
+                    }
+
+                    lines.Add(new MenuFixWriter.FixLine(sourceId, item.Grams));
+                }
             }
 
             var errors = await MenuFixWriter.WriteMealAsync(

@@ -18,9 +18,9 @@ import { parseDecimal } from '../../core/number';
 import { describeProblem } from '../../core/problem';
 import { PlanService } from '../../core/plan.service';
 import { MenuEditorComponent } from './menu-editor.component';
-import { MenuService } from './menu.service';
+import { MenuFixMealPayload, MenuService } from './menu.service';
 
-/** Черновик граммовки в окне фиксации приема. */
+/** Черновик граммовки в окне фиксации. */
 interface FixItemDraft {
   sourceId: string;
   name: string;
@@ -28,10 +28,18 @@ interface FixItemDraft {
   unit: string;
 }
 
+/** Один прием в окне фиксации: у дня их несколько, у приема - один. */
+interface FixSection {
+  meal: MenuMeal;
+  title: string;
+  items: FixItemDraft[];
+}
+
+type FixMode = 'meal' | 'day';
+
 interface MealGroup {
   meal: MenuMeal;
   dishes: MenuMealEntry[];
-  kcal: number;
 }
 
 /**
@@ -66,11 +74,25 @@ export class MenuPage implements OnInit {
 
   protected readonly allergens = signal<MenuAllergen[]>([]);
   protected readonly selectedAllergens = signal<string[]>([]);
+
+  /** Приемы, которые человек ест: остальные генератор пропускает. */
+  protected readonly selectedMeals = signal<MenuMeal[]>([
+    'Breakfast',
+    'MorningSnack',
+    'Lunch',
+    'AfternoonSnack',
+    'Dinner',
+    'EveningSnack',
+  ]);
+
   protected readonly days = signal(1);
 
   protected readonly menu = signal<MenuResponse | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  /** Seed последней сборки: с ним день и неделя начинаются с одного меню. */
+  private seed = 0;
   protected readonly customOpen = signal(false);
   protected readonly customMode = signal(false);
 
@@ -85,8 +107,41 @@ export class MenuPage implements OnInit {
    */
   private readonly previewProgress = signal<MenuProgress | null>(null);
 
+  /** Не удалось посчитать прогресс: шкала остается, но не врёт нулем. */
+  private readonly previewProgressFailed = signal(false);
+
   /** Что показать в шкале: у сохранённого меню прогресс с сервера приходит вместе с ним. */
   protected readonly progress = computed(() => this.saved()?.progress ?? this.previewProgress());
+
+  /** Подпись процента: пока считаем - 0%, при ошибке - прочерк. */
+  protected readonly progressLabel = computed(() => {
+    const value = this.progress()?.percent;
+
+    if (value !== undefined) {
+      return `${value}%`;
+    }
+
+    return this.previewProgressFailed() ? '—' : '0%';
+  });
+
+  /** Подсказка у шкалы: счет совпадений и оговорка про граммовки. */
+  protected readonly progressHint = computed(() => {
+    const progress = this.progress();
+    const matches = progress
+      ? `Совпадений с дневником: ${progress.matchedItems} из ${progress.totalItems}.`
+      : this.previewProgressFailed()
+        ? 'Не удалось посчитать прогресс по дневнику.'
+        : 'Совпадения с дневником ещё считаются.';
+    const grams = 'Могут быть небольшие расхождения в граммовках.';
+    const unsaved = this.saved()
+      ? ''
+      : ' Меню пока не сохранено в историю, поэтому прогресс считается от сегодняшнего дня.';
+
+    return `${matches} ${grams}${unsaved}`;
+  });
+
+  /** Подсказка открыта кликом: на телефоне наведения нет. */
+  protected readonly progressHintOpen = signal(false);
 
   /** Меню открыто из истории/по ссылке у пользователя без профиля: пересборка недоступна. */
   protected readonly previewOnly = signal(false);
@@ -95,13 +150,24 @@ export class MenuPage implements OnInit {
   protected readonly historyLoading = signal(false);
   protected readonly history = signal<SavedMenuSummary[]>([]);
 
-  /** Окно фиксации приема: блюда и граммовки можно поправить. */
+  /** Окно фиксации: прием или целый день, блюда и граммовки можно поправить. */
   protected readonly fixOpen = signal(false);
+  protected readonly fixMode = signal<FixMode>('meal');
   protected readonly fixDay = signal(1);
   protected readonly fixMeal = signal<MenuMeal>('Breakfast');
-  protected readonly fixItems = signal<FixItemDraft[]>([]);
+  protected readonly fixSections = signal<FixSection[]>([]);
   protected readonly fixBusy = signal(false);
   protected readonly fixError = signal<string | null>(null);
+
+  /** Заголовок окна: «Завтрак · 22 дек.» или «День 1 · 22 дек.». */
+  protected readonly fixTitle = computed(() => {
+    const date = this.dayDateLabel(this.fixDay());
+    const suffix = date ? ` · ${date}` : '';
+
+    return this.fixMode() === 'day'
+      ? `День ${this.fixDay()}${suffix}`
+      : `${this.mealTitle(this.fixMeal())}${suffix}`;
+  });
 
   protected readonly targetKcal = computed(() => Math.round(this.plan()?.targetKcal ?? 0));
   protected readonly targetProtein = computed(() => Math.round(this.plan()?.macros?.proteinG ?? 0));
@@ -144,7 +210,8 @@ export class MenuPage implements OnInit {
     }
 
     this.days.set(value);
-    this.generate();
+    // Тот же seed: первый день недели и дневное меню остаются одним и тем же.
+    this.generate(false);
   }
 
   protected toggleAllergen(code: string): void {
@@ -157,9 +224,38 @@ export class MenuPage implements OnInit {
     return this.selectedAllergens().includes(code);
   }
 
-  protected generate(): void {
+  protected toggleMeal(meal: MenuMeal): void {
+    this.selectedMeals.update((current) =>
+      current.includes(meal)
+        ? current.filter((item) => item !== meal)
+        : [...current, meal],
+    );
+  }
+
+  protected isMealSelected(meal: MenuMeal): boolean {
+    return this.selectedMeals().includes(meal);
+  }
+
+  protected toggleProgressHint(): void {
+    this.progressHintOpen.update((open) => !open);
+  }
+
+  protected closeProgressHint(): void {
+    this.progressHintOpen.set(false);
+  }
+
+  /**
+   * Собирает меню. `regenerate` = true для кнопки «Пересобрать»: новый seed даст
+   * другой вариант. Переключение «День/Неделя» идет с тем же seed, поэтому
+   * первый день не меняется.
+   */
+  protected generate(regenerate = true): void {
     if (this.busy() || this.plan() === null) {
       return;
+    }
+
+    if (regenerate || this.seed === 0) {
+      this.seed = this.nextSeed();
     }
 
     this.customMode.set(false);
@@ -168,9 +264,10 @@ export class MenuPage implements OnInit {
     this.previewOnly.set(false);
     this.saved.set(null);
     this.previewProgress.set(null);
+    this.previewProgressFailed.set(false);
     this.saveNotice.set(null);
 
-    this.menus.generate(this.days(), this.selectedAllergens(), this.nextSeed()).subscribe({
+    this.menus.generate(this.days(), this.selectedAllergens(), this.selectedMeals(), this.seed).subscribe({
       next: (menu) => {
         this.busy.set(false);
         this.menu.set(menu);
@@ -208,6 +305,7 @@ export class MenuPage implements OnInit {
     this.menu.set(menu);
     this.saved.set(null);
     this.previewProgress.set(null);
+    this.previewProgressFailed.set(false);
     this.saveNotice.set(null);
     this.refreshProgress(menu.days);
   }
@@ -215,9 +313,14 @@ export class MenuPage implements OnInit {
   /** Считает прогресс для меню, которого ещё нет в истории: шкала видна сразу. */
   private refreshProgress(days: MenuDay[]): void {
     this.menus.progress(days).subscribe({
-      // Ошибка здесь не важна: шкала просто останется пустой, меню показывается.
-      next: (progress) => this.previewProgress.set(progress),
-      error: () => this.previewProgress.set(null),
+      next: (progress) => {
+        this.previewProgressFailed.set(false);
+        this.previewProgress.set(progress);
+      },
+      error: () => {
+        this.previewProgressFailed.set(true);
+        this.previewProgress.set(null);
+      },
     });
   }
 
@@ -244,11 +347,7 @@ export class MenuPage implements OnInit {
       .map((meal) => {
         const dishes = day.meals.filter((item) => item.meal === meal);
 
-        return {
-          meal,
-          dishes,
-          kcal: dishes.reduce((sum, item) => sum + item.kcal, 0),
-        };
+        return { meal, dishes };
       })
       .filter((group) => group.dishes.length > 0);
   }
@@ -343,57 +442,63 @@ export class MenuPage implements OnInit {
     );
   }
 
-  /** Фиксирует весь рацион: все приемы дня уходят в дневник одной операцией. */
+  /** Открывает окно фиксации всего дня: все приемы и блюда с граммовками. */
   protected fixWholeDay(day: MenuDay): void {
     if (this.savedBusy()) {
       return;
     }
 
-    this.withSaved((saved) => {
-      this.savedBusy.set(true);
-      this.error.set(null);
-
-      this.menus.fixDay(saved.id, day.dayNumber).subscribe({
-        next: (updated) => {
-          this.savedBusy.set(false);
-          this.applySaved(updated);
-          this.saveNotice.set(
-            `Рацион дня ${day.dayNumber} записан в Питание - прогресс обновился.`,
-          );
-        },
-        error: (error: HttpErrorResponse) => {
-          this.savedBusy.set(false);
-          this.error.set(describeProblem(error));
-        },
-      });
-    });
-  }
-
-  /** Открывает окно фиксации приема с блюдами и граммовками из меню. */
-  protected startFix(day: MenuDay, group: MealGroup): void {
     this.withSaved(() => {
+      this.fixMode.set('day');
       this.fixDay.set(day.dayNumber);
-      this.fixMeal.set(group.meal);
-      this.fixItems.set(
-        group.dishes.map((dish) => ({
-          sourceId: dish.recipeId,
-          name: dish.recipeName,
-          grams: String(Math.round(dish.grams)),
-          unit: dish.unit,
-        })),
-      );
+      this.fixMeal.set('Breakfast');
+      this.fixSections.set(this.groups(day).map((group) => this.fixSection(group)));
       this.fixError.set(null);
       this.fixOpen.set(true);
     });
+  }
+
+  /** Открывает окно фиксации приема: название приема и его блюда. */
+  protected startFix(day: MenuDay, group: MealGroup): void {
+    this.withSaved(() => {
+      this.fixMode.set('meal');
+      this.fixDay.set(day.dayNumber);
+      this.fixMeal.set(group.meal);
+      this.fixSections.set([this.fixSection(group)]);
+      this.fixError.set(null);
+      this.fixOpen.set(true);
+    });
+  }
+
+  private fixSection(group: MealGroup): FixSection {
+    return {
+      meal: group.meal,
+      title: this.mealTitle(group.meal),
+      items: group.dishes.map((dish) => ({
+        sourceId: dish.recipeId,
+        name: dish.recipeName,
+        grams: String(Math.round(dish.grams)),
+        unit: dish.unit,
+      })),
+    };
   }
 
   protected closeFix(): void {
     this.fixOpen.set(false);
   }
 
-  protected onFixGram(index: number, raw: string): void {
-    this.fixItems.update((items) =>
-      items.map((item, position) => (position === index ? { ...item, grams: raw } : item)),
+  protected onFixGram(sectionIndex: number, itemIndex: number, raw: string): void {
+    this.fixSections.update((sections) =>
+      sections.map((section, position) =>
+        position === sectionIndex
+          ? {
+              ...section,
+              items: section.items.map((item, itemPosition) =>
+                itemPosition === itemIndex ? { ...item, grams: raw } : item,
+              ),
+            }
+          : section,
+      ),
     );
   }
 
@@ -404,33 +509,56 @@ export class MenuPage implements OnInit {
       return;
     }
 
-    const items: MenuFixItem[] = [];
+    const meals: MenuFixMealPayload[] = [];
 
-    for (const item of this.fixItems()) {
-      const grams = parseDecimal(item.grams);
+    for (const section of this.fixSections()) {
+      const items: MenuFixItem[] = [];
 
-      if (grams === null || grams < 1 || grams > 5000) {
-        this.fixError.set('Граммовка должна быть от 1 до 5000.');
+      for (const item of section.items) {
+        const grams = parseDecimal(item.grams);
+
+        if (grams === null || grams < 1 || grams > 5000) {
+          this.fixError.set(`Граммовка должна быть от 1 до 5000: ${item.name}.`);
+          return;
+        }
+
+        items.push({ sourceId: item.sourceId, grams });
+      }
+
+      if (items.length === 0) {
+        this.fixError.set(`В приеме «${section.title}» нет блюд.`);
         return;
       }
 
-      items.push({ sourceId: item.sourceId, grams });
+      meals.push({ meal: section.meal, items });
     }
 
-    if (items.length === 0) {
-      this.fixError.set('В приеме нет блюд.');
+    if (meals.length === 0) {
+      this.fixError.set('В дне нет блюд - фиксировать нечего.');
       return;
     }
+
+    const mode = this.fixMode();
+    const dayNumber = this.fixDay();
+    const meal = this.fixMeal();
+    const request =
+      mode === 'day'
+        ? this.menus.fixDay(saved.id, dayNumber, meals)
+        : this.menus.fixMeal(saved.id, dayNumber, meal, meals[0].items);
 
     this.fixBusy.set(true);
     this.fixError.set(null);
 
-    this.menus.fixMeal(saved.id, this.fixDay(), this.fixMeal(), items).subscribe({
+    request.subscribe({
       next: (updated) => {
         this.fixBusy.set(false);
         this.fixOpen.set(false);
         this.applySaved(updated);
-        this.saveNotice.set('Прием зафиксирован в дневнике - прогресс обновился.');
+        this.saveNotice.set(
+          mode === 'day'
+            ? `Рацион дня ${dayNumber} записан в Питание - прогресс обновился.`
+            : 'Прием зафиксирован в дневнике - прогресс обновился.',
+        );
       },
       error: (error: HttpErrorResponse) => {
         this.fixBusy.set(false);

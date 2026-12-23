@@ -143,7 +143,8 @@
   }
 }
 
-.allergens {
+.allergens,
+.meals-choice {
   display: grid;
   gap: 8px;
 }
@@ -285,17 +286,10 @@
 
 .meal-group-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   margin-bottom: 4px;
-}
-
-.meal-group-kcal {
-  color: var(--color-text);
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
 }
 
 .meal-row {
@@ -433,45 +427,118 @@
 }
 
 .menu-progress {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--color-row-border);
+  padding: clamp(16px, 1vw, 22px) clamp(18px, 1.2vw, 26px);
+  border: 1px solid var(--color-violet-border);
+  background: linear-gradient(135deg, var(--color-violet-soft) 0%, var(--color-surface) 60%);
 }
 
 .progress-head {
+  position: relative;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  color: var(--color-text-muted);
-  font-size: 12.5px;
 
   strong {
     color: var(--color-violet);
-    font-size: 15px;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1;
   }
 }
 
+.progress-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Кружок «?» рядом с подписью: подсказка про прогресс и граммовки. */
+.info-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--color-violet-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-violet);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--color-violet);
+    background: var(--color-violet-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-violet);
+    outline-offset: 2px;
+  }
+}
+
+/* Подсказка лежит под шапкой и не вылезает за карточку на узком экране. */
+.progress-hint {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  width: min(100%, 440px);
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-violet-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-pop);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-2px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    visibility 0.15s ease;
+  pointer-events: none;
+}
+
+.menu-progress:has(.info-button:hover) .progress-hint,
+.menu-progress:has(.info-button:focus-visible) .progress-hint,
+.progress-hint.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
 .progress-track {
-  height: 8px;
-  margin-top: 6px;
+  height: 14px;
+  margin-top: 10px;
   overflow: hidden;
+  border: 1px solid var(--color-violet-border);
   border-radius: 999px;
-  background: var(--color-track);
+  background: var(--color-field-border);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 22%);
 
   span {
     display: block;
     height: 100%;
     border-radius: inherit;
     background: linear-gradient(90deg, var(--color-violet) 0%, #a596ff 100%);
-    transition: width 0.25s ease;
+    box-shadow: 0 0 12px rgb(108 92 231 / 35%);
+    transition: width 0.3s ease;
   }
-}
-
-.progress-note {
-  margin: 6px 0 0;
-  color: var(--color-muted);
-  font-size: 11.5px;
 }
 
 .menu-notice {
@@ -486,15 +553,62 @@
 }
 
 .fix-button {
-  margin-left: auto;
-  padding: 5px 10px;
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
   border: 1px solid var(--color-violet-border);
-  border-radius: 999px;
+  border-radius: 50%;
   background: var(--color-violet-soft);
   color: var(--color-violet);
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+
+  &::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 8px);
+    z-index: 40;
+    width: max-content;
+    max-width: min(420px, calc(100vw - 72px));
+    padding: 8px 10px;
+    border: 1px solid var(--color-violet-border);
+    border-radius: 10px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-pop);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(2px, -50%);
+    transition:
+      opacity 0.15s ease,
+      transform 0.15s ease,
+      visibility 0.15s ease;
+    pointer-events: none;
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(0, -50%);
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-violet);
+    background: var(--color-violet-track);
+  }
 
   &.fixed {
     border-color: transparent;
@@ -504,6 +618,16 @@
 
   &:disabled {
     cursor: default;
+  }
+
+  svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 }
 
@@ -610,6 +734,39 @@
   font-weight: 600;
 }
 
+.fix-dialog {
+  width: min(620px, 100%);
+}
+
+.fix-dialog .fix-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.fix-actions {
+  flex: 0 0 auto;
+  margin-top: 0;
+  padding: 14px 22px 20px;
+  border-top: 1px solid var(--color-row-border);
+}
+
+.fix-error {
+  margin: 0 22px 10px;
+}
+
+.fix-meal-title {
+  margin: 14px 0 2px;
+  color: var(--color-violet);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  &:first-of-type {
+    margin-top: 10px;
+  }
+}
+
 .fix-row {
   display: flex;
   align-items: center;
@@ -672,6 +829,14 @@
     }
   }
 
+  .fix-actions {
+    padding: 12px 16px 16px;
+  }
+
+  .fix-error {
+    margin: 0 16px 10px;
+  }
+
   .fix-row {
     align-items: flex-start;
     flex-direction: column;
@@ -693,6 +858,7 @@
   color: var(--color-violet);
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.18s ease;
 
